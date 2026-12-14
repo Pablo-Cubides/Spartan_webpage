@@ -177,6 +177,45 @@ async function main() {
   assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits, 0)
   console.log(`[evidence] E11 seis usos simultaneos con 1 credito: saldo 1 -> 0; exitos ${consumed.filter(Boolean).length}`)
 
+  // Paquetes aprobados (scripts/seed-credit-packages.js): idempotente, nunca borra, dry-run no escribe.
+  {
+    const { spawnSync } = await import('node:child_process')
+    const path = await import('node:path')
+    const script = path.resolve(process.cwd(), 'scripts/seed-credit-packages.js')
+    const approvedNames = ['Paquete Iniciación', 'Paquete Guerrero', 'Paquete Leónidas']
+    const runSeed = (...args: string[]) => {
+      const run = spawnSync(process.execPath, [script, ...args], { env: { ...process.env, DATABASE_URL: databaseUrl }, encoding: 'utf8' })
+      assert.equal(run.status, 0, run.stderr)
+      return run.stdout
+    }
+    const approvedCount = () => prisma.creditPackage.count({ where: { name: { in: approvedNames }, is_active: true } })
+    const totalBefore = await prisma.creditPackage.count()
+    assert.equal(await approvedCount(), 0)
+
+    const dry = runSeed()
+    assert.match(dry, /host 127\.0\.0\.1/)
+    assert.doesNotMatch(dry, /test_only|postgresql:\/\//, 'never prints the full URL or password')
+    assert.equal(await prisma.creditPackage.count(), totalBefore, '--dry-run must not write')
+
+    runSeed('--apply')
+    assert.equal(await approvedCount(), 3)
+    runSeed('--apply')
+    assert.equal(await approvedCount(), 3, 'second run must not duplicate')
+    assert.equal(await prisma.creditPackage.count(), totalBefore + 3, 'nothing deleted, nothing duplicated')
+    assert.ok(await prisma.creditPackage.findUnique({ where: { id: pack.id } }), 'existing packages are kept')
+
+    const guerrero = await prisma.creditPackage.findFirstOrThrow({ where: { name: 'Paquete Guerrero' } })
+    await prisma.creditPackage.update({ where: { id: guerrero.id }, data: { price: 1 } })
+    runSeed('--apply')
+    assert.equal((await prisma.creditPackage.findUniqueOrThrow({ where: { id: guerrero.id } })).price, 1, 'no update without --update-existing')
+    runSeed('--dry-run', '--update-existing')
+    assert.equal((await prisma.creditPackage.findUniqueOrThrow({ where: { id: guerrero.id } })).price, 1, 'dry-run wins over --update-existing')
+    runSeed('--apply', '--update-existing')
+    assert.equal((await prisma.creditPackage.findUniqueOrThrow({ where: { id: guerrero.id } })).price, 30000)
+    assert.equal(await prisma.creditPackage.count(), totalBefore + 3)
+    console.log(`[evidence] seed paquetes: total ${totalBefore} -> ${await prisma.creditPackage.count()} (+3 aprobados); 2.a ejecucion sin cambios; dry-run sin escrituras; nada borrado`)
+  }
+
   // Coach (cobro atomico cada 5 mensajes y cifrado): se rescata con el grupo del coach.
   console.log('Payment and credit certification passed')
   await prisma.$disconnect()

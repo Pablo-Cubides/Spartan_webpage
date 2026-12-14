@@ -189,3 +189,48 @@ historial de uso del usuario sirven de evidencia para disputarlo en MercadoPago.
 | `STRIPE_SECRET_KEY` | API key de Stripe (`sk_live_...`) | Dashboard Stripe → API Keys |
 | `STRIPE_WEBHOOK_SECRET` | Secret para validar webhooks Stripe (`whsec_...`) | Dashboard Stripe → Webhooks |
 | `BREVO_TEMPLATE_PURCHASE` | ID de template de email de compra (default: 2) | Brevo → Templates |
+
+---
+
+## 7. Crear los paquetes de créditos (producción vacía)
+
+Síntoma: `GET /api/credits/packages` devuelve `{"packages":[]}` y la página de créditos no ofrece
+nada que comprar. La ruta solo lista paquetes con `is_active = true`.
+
+Usa **`frontend/scripts/seed-credit-packages.js`**. **No** uses `scripts/update-packages.js`: borra todos
+los paquetes (`deleteMany`) y lee `.env.local` sin decir a qué BD apunta.
+
+Paquetes aprobados por el dueño (2026-12-14): 5 créditos por 10 000 COP, 20 por 30 000 y 100 por 100 000.
+
+El script:
+- crea solo los que falten, buscando por nombre;
+- nunca borra;
+- por defecto no escribe (dry-run);
+- lee `DATABASE_URL` solo del entorno del proceso, sin cargar `.env`;
+- imprime solo el host de la BD.
+
+Lo ejecuta el dueño desde `frontend/` en **su** terminal (PowerShell), con la cadena de conexión de
+producción. Esa cadena está en Vercel: Project, Settings, Environment Variables, `DATABASE_URL`, entorno Production.
+**No la pegues en el chat.**
+
+```powershell
+cd frontend
+$env:DATABASE_URL = Read-Host "DATABASE_URL de produccion"   # pega la cadena; no queda en el historial
+node scripts/seed-credit-packages.js                         # 1) DRY-RUN: revisa el host y la lista
+```
+
+Comprueba que el host impreso es el de producción y que la lista dice «crear» los 3 paquetes. Entonces:
+
+```powershell
+node scripts/seed-credit-packages.js --apply                 # 2) crea los que falten
+node scripts/seed-credit-packages.js                         # 3) comprobación: los 3 «sin cambios»
+Remove-Item Env:DATABASE_URL
+```
+
+Si un paquete ya existe con otros créditos o precio, el script lo dice y no lo toca. Para corregirlo,
+repite con `--apply --update-existing`, después de un dry-run con `--update-existing`.
+Si hay nombres duplicados, no toca nada: hay que revisarlo a mano.
+
+Verificación: `curl.exe -s https://www.triarvon.com/api/credits/packages` debe listar los 3 paquetes
+con `is_active: true`. Ojo: hasta que se publique R1, producción usa la ruta antigua, que lista **todos**
+los paquetes, activos o no.
