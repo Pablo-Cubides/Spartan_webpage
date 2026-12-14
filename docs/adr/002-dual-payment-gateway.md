@@ -1,6 +1,6 @@
 # ADR 002 — Dual Payment Gateway: MercadoPago + Stripe
 
-Status: Accepted
+Status: Superseded by `docs/adr/004-mercadopago-only.md` (2026-12-14)
 Date: 2024-Q4
 
 ---

@@ -77,7 +77,9 @@ Status: 200
 
 ---
 
-## POST /api/credits/buy-stripe — Initiate Stripe checkout
+## POST /api/credits/buy-stripe — Initiate Stripe checkout (apagado)
+
+> **Stripe está apagado** (`docs/adr/004-mercadopago-only.md`). Mientras `FLAGS.PAYMENT_STRIPE_ENABLED` sea `false` (por defecto), la ruta responde `404 { "error": "Not found" }` antes de comprobar la sesión o la BD. El resto de este contrato aplica solo con la bandera encendida.
 
 ```
 Method:   POST
@@ -109,6 +111,7 @@ Status: 200
 
 | Status | `error` code | Condition |
 |--------|-------------|-----------|
+| 404 | `Not found` | `PAYMENT_STRIPE_ENABLED` apagada (por defecto) |
 | 400 | `missing_package_id` | `packageId` absent |
 | 401 | `unauthorized` | Token missing or invalid |
 | 404 | `package_not_found` | No package with given ID |

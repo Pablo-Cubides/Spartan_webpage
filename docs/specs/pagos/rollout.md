@@ -3,7 +3,8 @@
 ## Release
 
 - Deploy only after payment tests, spec gates, Prisma validation, typecheck, and build pass.
-- Confirm `MERCADOPAGO_*`, `STRIPE_*`, database, and email secrets exist in the target environment.
+- Confirm `MERCADOPAGO_*`, database, and email secrets exist in the target environment. `STRIPE_*` only matter if Stripe is switched back on.
+- If Harness Feature Flags is active, confirm `payment_stripe_enabled` is OFF there (it overrides `flags.ts`).
 - Smoke-test package listing and sandbox checkout/webhook flows.
 
 ## Rollback

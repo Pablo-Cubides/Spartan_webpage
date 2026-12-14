@@ -26,6 +26,9 @@ async function runAllTests() {
 
     // Firma de los webhooks de MercadoPago (sin BD)
     await import('./payments/signature.test.js');
+    // Pagos solo con MercadoPago: buy-stripe 404, checkout en COP, preferencia en COP (sin BD ni red)
+    const mpOnlyRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'payments', 'mercadopago-only.test.ts')], { stdio: 'inherit', env: process.env });
+    if (mpOnlyRun.status !== 0) throw new Error('MercadoPago-only test failed');
     // Test 1: Asesor Estilo Config (no DB required)
     console.log('\n--- [1/3] Asesor Estilo Config Test ---');
     const { runAsesorEstiloConfigTest } = await import('./asesor-estilo/config.test.js');

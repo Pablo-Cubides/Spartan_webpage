@@ -1,6 +1,8 @@
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/server/prisma";
 import { verifyIdToken } from "@/lib/server/firebaseAdmin";
+import { FLAGS } from "@/lib/feature-flags/flags";
+import { isFlagEnabled } from "@/lib/feature-flags/server";
 import {
   withErrorHandler,
   AuthenticationError,
@@ -23,6 +25,11 @@ const BuyStripeSchema = z.object({
 });
 
 const handler = async (request: NextRequest) => {
+  // Stripe está apagado (docs/adr/004-mercadopago-only.md): se comprueba antes de la sesión y de la BD.
+  if (!(await isFlagEnabled(FLAGS.PAYMENT_STRIPE_ENABLED))) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   // Verify authentication
   const auth = request.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) {

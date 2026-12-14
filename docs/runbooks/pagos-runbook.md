@@ -1,6 +1,6 @@
 # Pagos Runbook
 
-Sistema: MercadoPago + Stripe | Modelo: `Purchase` | Env: `MERCADOPAGO_*`, `STRIPE_*`
+Sistema: MercadoPago (COP); Stripe apagado tras `PAYMENT_STRIPE_ENABLED`, ver `docs/adr/004-mercadopago-only.md` | Modelo: `Purchase` | Env: `MERCADOPAGO_*`, `STRIPE_*`
 
 ## Sesiones Stripe creadas antes de registrar el importe en metadata
 

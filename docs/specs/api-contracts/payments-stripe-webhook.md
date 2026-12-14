@@ -9,6 +9,8 @@ Idempotent: yes — completed status check prevents double-credit
 
 Implementation: `frontend/src/app/api/payments/stripe/webhook/route.ts`
 
+> **Stripe está apagado** (`docs/adr/004-mercadopago-only.md`): `buy-stripe` responde `404` y no se crean sesiones de checkout nuevas. El webhook sigue desplegado y verificando firmas; sin sesiones nuevas no debería recibir eventos. Si se quita el endpoint en el panel de Stripe, mejor.
+
 ---
 
 ## Request
