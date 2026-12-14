@@ -1,183 +1,206 @@
-import { NextResponse } from 'next/server'
-import { prisma } from '@/lib/server/prisma'
-import sendTemplateEmail from '@/lib/server/email'
-import crypto from 'crypto'
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/server/prisma";
+import sendTemplateEmail from "@/lib/server/email";
+import { verifyMercadopagoSignature } from "@/lib/server/mercadopago-signature";
 
 /**
  * Verify MercadoPago webhook signature
  * MercadoPago sends X-Signature and X-Request-Id headers
  * We verify by reconstructing the hash with our secret
  */
-function verifyMercadopagoSignature(
-  body: string,
-  xSignature: string | null,
-  requestId: string | null,
-  secret: string
-): boolean {
-  if (!xSignature || !requestId) {
-    console.warn('Missing MercadoPago signature headers');
-    return false;
-  }
-
-  // Extract the timestamp and hash from X-Signature
-  // Format: "ts=TIMESTAMP,v1=HASH"
-  const parts = xSignature.split(',');
-  let timestamp = '';
-  let providedHash = '';
-
-  for (const part of parts) {
-    if (part.startsWith('ts=')) {
-      timestamp = part.substring(3);
-    } else if (part.startsWith('v1=')) {
-      providedHash = part.substring(3);
-    }
-  }
-
-  if (!timestamp || !providedHash) {
-    console.warn('Invalid X-Signature format');
-    return false;
-  }
-
-  // Reconstruct the hash: SHA256(id,timestamp,secret)
-  const data = `${requestId}${timestamp}${secret}`;
-  const hash = crypto.createHash('sha256').update(data).digest('hex');
-
-  // Compare hashes (constant-time comparison to prevent timing attacks)
-  return crypto.timingSafeEqual(
-    Buffer.from(hash),
-    Buffer.from(providedHash)
-  );
-}
-
 export async function POST(request: Request) {
   try {
     // Verify webhook signature
-    const xSignature = request.headers.get('x-signature');
-    const xRequestId = request.headers.get('x-request-id');
+    const xSignature = request.headers.get("x-signature");
+    const xRequestId = request.headers.get("x-request-id");
     const mpWebhookSecret = process.env.MERCADOPAGO_WEBHOOK_SECRET;
 
     if (!mpWebhookSecret) {
-      console.error('[Webhook] MERCADOPAGO_WEBHOOK_SECRET not configured');
-      return NextResponse.json({ error: 'webhook_not_configured' }, { status: 500 });
+      console.error("[Webhook] MERCADOPAGO_WEBHOOK_SECRET not configured");
+      return NextResponse.json(
+        { error: "webhook_not_configured" },
+        { status: 500 },
+      );
     }
 
     if (!xSignature || !xRequestId) {
-      console.warn('[Webhook] Missing signature headers');
-      return NextResponse.json({ error: 'missing_signature' }, { status: 401 });
+      console.warn("[Webhook] Missing signature headers");
+      return NextResponse.json({ error: "missing_signature" }, { status: 401 });
     }
 
     const isValid = verifyMercadopagoSignature(
-      await request.clone().text(),
+      new URL(request.url).searchParams.get("data.id") || "",
       xSignature,
       xRequestId,
-      mpWebhookSecret
+      mpWebhookSecret,
     );
 
     if (!isValid) {
-      console.warn('[Webhook] Invalid MercadoPago signature');
-      return NextResponse.json({ error: 'invalid_signature' }, { status: 403 });
+      console.warn("[Webhook] Invalid MercadoPago signature");
+      return NextResponse.json({ error: "invalid_signature" }, { status: 403 });
     }
 
-    const body = await request.json()
+    const body = await request.json();
 
     // MercadoPago webhook: validate by fetching payment resource using access token
-    const data = body?.data || body?.resource || body
-    const paymentId = data?.id || data?.payment_id || body?.id
+    const data = body?.data || body?.resource || body;
+    const paymentId = data?.id || data?.payment_id || body?.id;
     if (!paymentId) {
-      return NextResponse.json({ error: 'missing_payment_id' }, { status: 400 })
+      return NextResponse.json(
+        { error: "missing_payment_id" },
+        { status: 400 },
+      );
+    }
+    if (
+      String(paymentId).toLowerCase() !==
+      new URL(request.url).searchParams.get("data.id")?.toLowerCase()
+    ) {
+      return NextResponse.json(
+        { error: "payment_id_mismatch" },
+        { status: 400 },
+      );
     }
 
-    const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN
-    if (!mpToken) return NextResponse.json({ error: 'mp_token_not_configured' }, { status: 500 })
+    const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
+    if (!mpToken)
+      return NextResponse.json(
+        { error: "mp_token_not_configured" },
+        { status: 500 },
+      );
 
     // Fetch payment details from MercadoPago to verify status
-    const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
-      headers: { Authorization: `Bearer ${mpToken}` },
-    })
-    const mpData = await mpRes.json()
+    const mpRes = await fetch(
+      `https://api.mercadopago.com/v1/payments/${paymentId}`,
+      {
+        headers: { Authorization: `Bearer ${mpToken}` },
+      },
+    );
+    const mpData = await mpRes.json();
     if (!mpRes.ok) {
-      return NextResponse.json({ error: 'mp_verify_error', details: mpData }, { status: 502 })
+      return NextResponse.json(
+        { error: "mp_verify_error", details: mpData },
+        { status: 502 },
+      );
     }
 
-    const status = mpData.status || mpData.payment_status || mpData.status_detail
-    const externalReference = mpData.external_reference
+    const status =
+      mpData.status || mpData.payment_status || mpData.status_detail;
+    const externalReference = mpData.external_reference;
 
-    let purchase = null
+    let purchase = null;
     if (externalReference) {
       purchase = await prisma.purchase.findUnique({
         where: { id: Number(externalReference) },
-        include: { user: true, package: true }
-      })
+        include: { user: true, package: true },
+      });
     }
 
     // Fallback: try to find by payment_id if external_reference didn't work
     if (!purchase) {
       purchase = await prisma.purchase.findFirst({
         where: { payment_id: String(paymentId) },
-        include: { user: true, package: true }
-      })
+        include: { user: true, package: true },
+      });
     }
+    if (!purchase)
+      return NextResponse.json(
+        { error: "purchase_not_found" },
+        { status: 500 },
+      );
+    if (purchase.payment_method !== "mercadopago")
+      return NextResponse.json({ error: "purchase_mismatch" }, { status: 400 });
 
-    if (status === 'approved' || status === 'authorized' || status === 'paid') {
-      if (purchase && purchase.status !== 'completed') {
-        // Update purchase status
-        await prisma.purchase.update({
-          where: { id: purchase.id },
-          data: { 
-            status: 'completed', 
-            completed_at: new Date(),
-            payment_id: String(paymentId)
-          }
-        })
-
-        // Add credits to user
-        if (purchase.user_id && purchase.credits_received > 0) {
-          await prisma.user.update({
-            where: { id: purchase.user_id },
-            data: { credits: { increment: purchase.credits_received } }
-          })
+    let newlyCompleted = false;
+    if (status === "approved") {
+      if (purchase && purchase.status !== "completed") {
+        if (
+          purchase.payment_method !== "mercadopago" ||
+          mpData.currency_id !== "COP" ||
+          Number(mpData.transaction_amount) !== purchase.amount_paid
+        ) {
+          return NextResponse.json(
+            { error: "purchase_mismatch" },
+            { status: 400 },
+          );
         }
+        const currentPurchase = purchase;
+        newlyCompleted = await prisma.$transaction(async (tx) => {
+          // Update purchase status
+          const claimed = await tx.purchase.updateMany({
+            where: {
+              id: currentPurchase.id,
+              status: { in: ["pending", "failed"] },
+            },
+            data: {
+              status: "completed",
+              completed_at: new Date(),
+              payment_id: String(paymentId),
+            },
+          });
+          if (claimed.count !== 1) return false;
+
+          // Add credits to user
+          if (currentPurchase.user_id && currentPurchase.credits_received > 0) {
+            await tx.user.update({
+              where: { id: currentPurchase.user_id },
+              data: {
+                credits: { increment: currentPurchase.credits_received },
+              },
+            });
+          }
+          return true;
+        });
       }
-    } else if (status === 'pending') {
+    } else if (status === "pending") {
       if (purchase) {
-        await prisma.purchase.update({ 
-          where: { id: purchase.id }, 
-          data: { status: 'pending', payment_id: String(paymentId) } 
-        })
+        await prisma.purchase.updateMany({
+          where: { id: purchase.id, status: "pending" },
+          data: { status: "pending", payment_id: String(paymentId) },
+        });
       }
-    } else {
+    } else if (status === "rejected" || status === "cancelled") {
       if (purchase) {
-        await prisma.purchase.update({ 
-          where: { id: purchase.id }, 
-          data: { status: 'failed', payment_id: String(paymentId) } 
-        })
+        await prisma.purchase.updateMany({
+          where: { id: purchase.id, status: "pending" },
+          data: { status: "failed", payment_id: String(paymentId) },
+        });
       }
     }
 
     // Reload purchase to get latest data for email
     if (purchase) {
-       purchase = await prisma.purchase.findUnique({ where: { id: purchase.id }, include: { user: true, package: true } })
+      purchase = await prisma.purchase.findUnique({
+        where: { id: purchase.id },
+        include: { user: true, package: true },
+      });
     }
 
     // Send confirmation email for approved purchases
-    if (purchase && purchase.user?.email && (status === 'approved' || status === 'paid')) {
+    if (newlyCompleted && purchase && purchase.user?.email) {
       try {
         const templateId = Number(process.env.BREVO_TEMPLATE_PURCHASE) || 2;
-        await sendTemplateEmail(purchase.user.email, templateId, { 
-          NAME: purchase.user.name || 'Triarvon',
-          PACKAGE_NAME: purchase.package?.name || 'Paquete de Créditos',
+        await sendTemplateEmail(purchase.user.email, templateId, {
+          NAME: purchase.user.name || "Triarvon",
+          PACKAGE_NAME: purchase.package?.name || "Paquete de Créditos",
           CREDITS: String(purchase.credits_received),
-          AMOUNT: String(purchase.amount_paid)
-        })
-        console.log('[Webhook] Purchase confirmation email sent to:', purchase.user.email)
+          AMOUNT: String(purchase.amount_paid),
+        });
+        console.log(
+          "[Webhook] Purchase confirmation email sent to:",
+          purchase.user.email,
+        );
       } catch (emailErr) {
-        console.error('[Webhook] Failed to send email:', emailErr)
+        console.error("[Webhook] Failed to send email:", emailErr);
         // Don't fail the webhook for email errors
       }
     }
 
-    return NextResponse.json({ ok: true, mp_status: status })
+    return NextResponse.json({ ok: true, mp_status: status });
   } catch (err: unknown) {
-    return NextResponse.json({ error: 'webhook_error', details: (err as Error).message }, { status: 500 })
+    console.error(
+      "[Webhook] Processing failed:",
+      err instanceof Error ? err.message : "unknown error",
+    );
+    return NextResponse.json({ error: "webhook_error" }, { status: 500 });
   }
 }

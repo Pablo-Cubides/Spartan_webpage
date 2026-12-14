@@ -1,36 +1,39 @@
-import { prisma } from './prisma'
-import { Prisma } from '@prisma/client'
+import { prisma } from "./prisma";
+import { Prisma } from "@prisma/client";
 
-export async function hasSufficientCredits(userId: number, amount: number): Promise<boolean> {
+export async function hasSufficientCredits(
+  userId: number,
+  amount: number,
+): Promise<boolean> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { credits: true }
-  })
-  return (user?.credits ?? 0) >= amount
+    select: { credits: true },
+  });
+  return (user?.credits ?? 0) >= amount;
 }
 
 export async function consumeCredits(
   userId: number,
   amount: number,
   operation: string,
-  metadata?: Prisma.InputJsonValue
+  metadata?: Prisma.InputJsonValue,
 ): Promise<boolean> {
   try {
     return await prisma.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({
-        where: { id: userId },
-        select: { credits: true }
-      })
-
-      if (!user || user.credits < amount) {
-        return false
+      if (!Number.isInteger(amount) || amount <= 0) return false;
+      const claimed = await tx.user.updateMany({
+        where: { id: userId, credits: { gte: amount } },
+        data: { credits: { decrement: amount } },
+      });
+      if (claimed.count !== 1) {
+        return false;
       }
 
       // Decrement credits
-      const updatedUser = await tx.user.update({
+      const updatedUser = await tx.user.findUniqueOrThrow({
         where: { id: userId },
-        data: { credits: { decrement: amount } }
-      })
+        select: { credits: true },
+      });
 
       // Log usage to CreditUsage table
       await tx.creditUsage.create({
@@ -40,15 +43,14 @@ export async function consumeCredits(
           operation: operation,
           description: `Used ${amount} credit(s) for ${operation}`,
           balance_after: updatedUser.credits,
-          metadata: metadata ?? undefined
-        }
-      })
+          metadata: metadata ?? undefined,
+        },
+      });
 
-      return true
-    })
+      return true;
+    });
   } catch (error) {
-    console.error('Error consuming credits:', error)
-    return false
+    console.error("Error consuming credits:", error);
+    return false;
   }
 }
-

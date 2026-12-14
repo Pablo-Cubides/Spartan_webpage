@@ -1,6 +1,6 @@
 # Test Scenarios — Pagos
 
-Test file: `frontend/tests/payments/flow.test.ts`  
+Test files: `frontend/tests/payments/flow.test.ts` and `frontend/tests/payments/certification.test.ts`
 Implementation: `frontend/src/app/api/payments/webhook/route.ts`, `frontend/src/app/api/payments/stripe/webhook/route.ts`
 
 ---

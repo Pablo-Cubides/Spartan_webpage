@@ -2,6 +2,10 @@
 
 Implementation: `frontend/src/app/api/credits/`
 
+`GET /api/credits/status?purchase_id=<id>` requires a Firebase bearer token and returns the owner's purchase status, current balance and purchased credits. Other users receive 404. Responses are not cached.
+
+`GET /api/credits/packages` returns active packages with `usdCents` calculated server-side, plus `costs.analysis` and `costs.generation` for the current deployment. Final debits remain enforced by the operation endpoints.
+
 ---
 
 ## GET /api/credits/packages — List credit packages

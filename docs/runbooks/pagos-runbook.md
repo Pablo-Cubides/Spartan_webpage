@@ -2,6 +2,12 @@
 
 Sistema: MercadoPago + Stripe | Modelo: `Purchase` | Env: `MERCADOPAGO_*`, `STRIPE_*`
 
+## Sesiones Stripe creadas antes de registrar el importe en metadata
+
+El webhook acepta una sesión anterior si el `payment_id` guardado coincide con la sesión, el pago está confirmado y el importe USD coincide con la conversión COP/USD configurada. Si cambió `USD_COP_EXCHANGE_RATE` desde la compra, no se puede reconstruir el importe pactado con certeza: verifica manualmente la sesión y la compra en Stripe y en la base, y utiliza el procedimiento de reconciliación autorizado. No modifiques la tasa ni acredites créditos sin confirmar que no hayan sido abonados.
+
+Los eventos aprobados posteriores a un intento rechazado en MercadoPago pueden completar la compra. `completed` nunca vuelve a `pending` o `failed`.
+
 ---
 
 ## 1. Webhook no llega / pago queda en `pending`
@@ -14,7 +20,7 @@ Sistema: MercadoPago + Stripe | Modelo: `Purchase` | Env: `MERCADOPAGO_*`, `STRI
 
 ```sql
 -- Ver purchases pendientes recientes
-SELECT id, user_id, payment_id, status, gateway, created_at
+SELECT id, user_id, payment_id, status, payment_method, created_at
 FROM "Purchase"
 WHERE status = 'pending'
 ORDER BY created_at DESC
@@ -41,17 +47,21 @@ Verifica logs del servidor (Vercel → Functions → `/api/payments/webhook`):
 
 ### Resolución manual (último recurso)
 
-Si el pago está confirmado en el portal del proveedor pero el webhook no llega:
+Si el pago está confirmado en el portal del proveedor pero el webhook no llega, verifica proveedor, moneda, importe, referencia y que la compra no haya sido abonada. Registra la autorización y el ID del pago antes de actuar. La siguiente sentencia actualiza el saldo solo si consigue completar la compra; repetirla no vuelve a abonar:
 
 ```sql
--- Solo ejecutar si el pago está CONFIRMADO en el portal del proveedor
-UPDATE "Purchase"
-SET status = 'completed', completed_at = NOW(), payment_id = '<id_del_proveedor>'
-WHERE id = <purchase_id> AND status = 'pending';
-
+-- Solo ejecutar tras verificar el pago y el importe con el proveedor.
+WITH completed AS (
+  UPDATE "Purchase"
+  SET status = 'completed', completed_at = NOW(), payment_id = '<id_del_proveedor>'
+  WHERE id = <purchase_id> AND status IN ('pending', 'failed')
+  RETURNING user_id, credits_received
+)
 UPDATE "User"
-SET credits = credits + <credits_received>
-WHERE id = <user_id>;
+SET credits = "User".credits + completed.credits_received
+FROM completed
+WHERE "User".id = completed.user_id
+RETURNING "User".id, "User".credits;
 ```
 
 Documentar el ajuste manual en el canal de operaciones.

@@ -34,10 +34,10 @@ Proveer un sistema de pagos dual (MercadoPago + Stripe) que: crea una `Purchase`
 
 - Un usuario autenticado puede ver los paquetes de créditos disponibles. {@test: frontend/tests/payments/flow.test.ts}
 - Al seleccionar un paquete, el sistema crea una `Purchase` con `status: pending` y redirige al checkout del proveedor. {@test: frontend/tests/payments/flow.test.ts}
-- Cuando MercadoPago o Stripe notifica el pago aprobado, los créditos se otorgan **exactamente una vez** (idempotencia garantizada). {@test: frontend/tests/payments/flow.test.ts}
-- El webhook retorna `200` aunque el email falle — el pago no se revierte por errores de email. {@test: frontend/tests/payments/flow.test.ts}
+- Cuando MercadoPago o Stripe notifica el pago aprobado, los créditos se otorgan **exactamente una vez** (idempotencia garantizada). {@test: frontend/tests/payments/certification.test.ts}
+- El webhook retorna `200` aunque el email falle — el pago no se revierte por errores de email. {@test: frontend/tests/payments/certification.test.ts}
 - El usuario recibe un email de confirmación con el nombre del paquete y los créditos comprados. {@test: frontend/tests/payments/flow.test.ts}
-- Los webhooks con firma inválida son rechazados con `401/403` (no procesados). {@test: frontend/tests/payments/flow.test.ts}
+- Los webhooks con firma inválida son rechazados con `401/403` (no procesados). {@test: frontend/tests/payments/signature.test.ts}
 - En admin, un administrador puede ver todas las `Purchase` con su estado y proveedor. {@test: frontend/tests/payments/flow.test.ts}
 
 ## Payment State Machine
@@ -50,11 +50,12 @@ Proveer un sistema de pagos dual (MercadoPago + Stripe) que: crea una `Purchase`
         │                                              (credits granted,
         │                                               email sent)
         └──── webhook: failed/rejected ──────► status: failed
-                                                    (terminal)
 
 completed ──── (no transitions — terminal)
-failed    ──── (no transitions — terminal)
+failed    ──── MercadoPago: another approved attempt ────► completed
 ```
+
+An approved MercadoPago payment may follow a rejected attempt for the same checkout. A completed purchase is terminal; crediting and completion are committed atomically. Stripe expired or asynchronous-failure sessions are terminal.
 
 ## API Contracts
 

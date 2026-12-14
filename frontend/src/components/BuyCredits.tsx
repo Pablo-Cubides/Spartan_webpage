@@ -3,13 +3,13 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useAuth } from "@/lib/firebase";
-import { getTokenCookie } from "@/lib/api";
 
 interface CreditPackage {
-  id: string;
+  id: number;
   name: string;
   credits: number;
   price: number;
+  usdCents: number;
   description?: string;
 }
 
@@ -32,17 +32,62 @@ export default function BuyCredits() {
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
   const [userCredits, setUserCredits] = useState<number>(0);
+  const [paymentStatus, setPaymentStatus] = useState("");
 
-  // Fixed USD prices
-  const usdPriceMap: Record<string, number> = {
-    "Paquete Iniciación": 3,
-    "Paquete Guerrero": 8,
-    "Paquete Leónidas": 30,
-  };
+  useEffect(() => {
+    if (
+      !firebaseUser ||
+      new URLSearchParams(window.location.search).get("status") !== "success"
+    )
+      return;
+    const purchaseId = sessionStorage.getItem("pending_credit_purchase");
+    if (!purchaseId) {
+      setPaymentStatus(
+        "Estamos confirmando tu pago. Revisa tu saldo en unos minutos.",
+      );
+      return;
+    }
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let attempts = 0;
+    const check = async () => {
+      try {
+        const token = await firebaseUser.getIdToken();
+        const response = await fetch(
+          `/api/credits/status?purchase_id=${encodeURIComponent(purchaseId)}`,
+          { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" },
+        );
+        if (!response.ok) throw new Error("status_unavailable");
+        const data = await response.json();
+        if (stopped) return;
+        if (data.status === "completed") {
+          setUserCredits(data.credits);
+          setPaymentStatus(
+            `Pago confirmado. Se añadieron ${data.credits_received} créditos.`,
+          );
+          sessionStorage.removeItem("pending_credit_purchase");
+          return;
+        }
+        if (data.status === "failed") {
+          setPaymentStatus("El pago no fue completado.");
+          return;
+        }
+      } catch {
+        if (stopped) return;
+      }
+      setPaymentStatus(
+        "Pago pendiente de confirmación. Tu saldo se actualizará al recibir la notificación.",
+      );
+      if (++attempts < 12) timer = setTimeout(check, 5000);
+    };
+    check();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [firebaseUser]);
 
-  const getUSDPrice = (pkgName: string) => {
-    return usdPriceMap[pkgName] || Math.round(10000 / 4000); // fallback
-  };
+  const getUSDPrice = (pkg: CreditPackage) => (pkg.usdCents / 100).toFixed(2);
 
   const formatCOP = (amount: number) => {
     return new Intl.NumberFormat("es-CO").format(amount);
@@ -95,6 +140,10 @@ export default function BuyCredits() {
 
   const handleBuyCredits = async () => {
     if (!selectedPackage || !paymentMethod) return;
+    if (!firebaseUser) {
+      setError("Inicia sesión para comprar créditos");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -116,7 +165,7 @@ export default function BuyCredits() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${getTokenCookie()}`,
+          Authorization: `Bearer ${await firebaseUser?.getIdToken()}`,
         },
         body: JSON.stringify({
           package_id: selectedPackage.id,
@@ -137,6 +186,10 @@ export default function BuyCredits() {
               data.preference?.sandbox_init_point;
 
         if (paymentUrl) {
+          sessionStorage.setItem(
+            "pending_credit_purchase",
+            String(data.purchase.id),
+          );
           window.location.href = paymentUrl;
         } else {
           setError("No se pudo obtener la URL de pago");
@@ -270,6 +323,11 @@ export default function BuyCredits() {
       )}
 
       {/* Step 1: Package Selection */}
+      {paymentStatus && (
+        <p role="status" className="mb-4 text-sm text-white">
+          {paymentStatus}
+        </p>
+      )}
       {currentStep === "package" && (
         <div>
           <h2 className="text-2xl font-bold text-white text-center mb-6">
@@ -309,7 +367,7 @@ export default function BuyCredits() {
                     ${formatCOP(pkg.price)} COP
                   </div>
                   <div className="text-sm text-[#b2a4a4] mb-6">
-                    ~${getUSDPrice(pkg.name)} USD
+                    ~${getUSDPrice(pkg)} USD
                   </div>
 
                   <button className="w-full bg-[#c20909] hover:bg-red-700 text-white py-3 px-4 rounded-xl font-bold transition-colors">
@@ -406,7 +464,7 @@ export default function BuyCredits() {
                 débito de cualquier país.
               </p>
               <div className="text-xl font-bold text-white">
-                ${getUSDPrice(selectedPackage.name)} USD
+                ${getUSDPrice(selectedPackage)} USD
               </div>
             </div>
           </div>
@@ -452,7 +510,7 @@ export default function BuyCredits() {
                   <span className="text-[#b2a4a4]">Total a pagar</span>
                   <span className="text-white font-bold text-2xl">
                     {paymentMethod === "stripe"
-                      ? `$${getUSDPrice(selectedPackage.name)} USD`
+                      ? `$${getUSDPrice(selectedPackage)} USD`
                       : `$${formatCOP(selectedPackage.price)} COP`}
                   </span>
                 </div>
