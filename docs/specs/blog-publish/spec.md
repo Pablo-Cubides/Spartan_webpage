@@ -1,8 +1,8 @@
 ---
-version: "1.1"
+version: "1.2"
 status: active
 owner: engineering
-last_changed: "2026-04-29"
+last_changed: "2026-12-14"
 ---
 
 # Spec: Blog Publish
@@ -39,6 +39,7 @@ Definir un flujo de publicación de posts que garantice: metadata completa y vá
 - Un post marcado como `is_published: true` en el panel admin aparece en `GET /api/blog` y en el sitemap. {@test: frontend/tests/production-checklist.ts}
 - Los datos estáticos del blog (`static-data.ts`) se regeneran en cada build. {@test: frontend/tests/production-checklist.ts}
 - `qa:content:validate` y `qa:images:validate` pasan sin errores en main. {@test: frontend/tests/production-checklist.ts}
+- La página de artículo no añade ningún bloque genérico de «Fuentes y Referencias» por categoría: las fuentes de cada artículo van dentro de su contenido y el resto del artículo no cambia. {@test: frontend/tests/blog/no-generic-sources.test.ts}
 
 ## Frontmatter Required Fields
 
@@ -84,6 +85,7 @@ author: string (optional, defaults to "Spartan Club")
 | Sitemap dinámico | `frontend/src/app/seo/sitemap/route.ts` (servido en `/sitemap.xml` por rewrite; contenido en `frontend/src/lib/seo/sitemap.ts`) |
 | Schema Markdown a JSON | `frontend/src/lib/blog/utils.ts` |
 | Schema de blog (Prisma) | `frontend/prisma/schema.prisma` |
+| Plantilla de artículo (sin bloque de fuentes genéricas) | `frontend/src/app/blog/[category]/[slug]/page.tsx` |
 | Panel admin blog | `frontend/src/app/api/admin/blog/route.ts` |
 | Edición de post | `frontend/src/app/api/admin/blog/[id]/route.ts` |
 
