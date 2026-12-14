@@ -96,7 +96,7 @@ An approved MercadoPago payment may follow a rejected attempt for the same check
 ## Constraints
 - Idempotencia: verificar `purchase.status !== 'completed'` antes de otorgar créditos.
 - Seguridad: validar firma de webhook antes de procesar payload (timing-safe comparison).
-- Trazabilidad: el campo `gateway` en `Purchase` identifica qué proveedor procesó el pago.
+- Trazabilidad: el campo `payment_method` en `Purchase` identifica qué proveedor procesó el pago.
 
 ## Non-Functional Requirements
 - Resiliencia: errores de email no deben fallar el webhook — proveedores reintentarán en 5xx.

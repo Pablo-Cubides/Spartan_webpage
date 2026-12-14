@@ -148,7 +148,7 @@ AND p.completed_at > NOW() - INTERVAL '30 days'
 ORDER BY p.completed_at DESC;
 
 -- Compras pending de más de 24h (posible webhook perdido)
-SELECT id, user_id, payment_id, gateway, created_at
+SELECT id, user_id, payment_id, payment_method, created_at
 FROM "Purchase"
 WHERE status = 'pending'
 AND created_at < NOW() - INTERVAL '24 hours';
