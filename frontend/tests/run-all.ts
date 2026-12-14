@@ -26,6 +26,9 @@ async function runAllTests() {
 
     // Plantilla de artículo sin bloque de fuentes genéricas (sin BD)
     await import('./blog/no-generic-sources.test.js');
+    // Estado de los artículos estáticos y retirados (BD en memoria; proceso aparte porque fija global.__prisma)
+    const staticRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'static-override.test.ts')], { stdio: 'inherit', env: process.env });
+    if (staticRun.status !== 0) throw new Error('Static blog override test failed');
     // Test 1: Asesor Estilo Config (no DB required)
     console.log('\n--- [1/3] Asesor Estilo Config Test ---');
     const { runAsesorEstiloConfigTest } = await import('./asesor-estilo/config.test.js');

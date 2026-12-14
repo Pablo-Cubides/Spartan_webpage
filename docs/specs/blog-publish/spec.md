@@ -1,5 +1,5 @@
 ---
-version: "1.2"
+version: "1.3"
 status: active
 owner: engineering
 last_changed: "2026-12-14"
@@ -40,6 +40,8 @@ Definir un flujo de publicación de posts que garantice: metadata completa y vá
 - Los datos estáticos del blog (`static-data.ts`) se regeneran en cada build. {@test: frontend/tests/production-checklist.ts}
 - `qa:content:validate` y `qa:images:validate` pasan sin errores en main. {@test: frontend/tests/production-checklist.ts}
 - La página de artículo no añade ningún bloque genérico de «Fuentes y Referencias» por categoría: las fuentes de cada artículo van dentro de su contenido y el resto del artículo no cambia. {@test: frontend/tests/blog/no-generic-sources.test.ts}
+- Pausar, poner en borrador o borrar un artículo estático (`static-data.ts`) desde la API guarda su estado en la BD (fila de `BlogPost` con el mismo slug y `source: "static"`), y ese estado lo oculta de su página, los listados del blog y de categoría, la portada, el sitemap y `llms*.txt`. {@test: frontend/tests/blog/static-override.test.ts}
+- Un artículo retirado (`ARTICLE_REDIRECTS` en `frontend/src/lib/blog/retired.ts`) redirige con 308 directo a su destino (sin cadena ni barra final) y no aparece en listados, sitemap ni `llms*.txt`. {@test: frontend/tests/blog/static-override.test.ts}
 
 ## Frontmatter Required Fields
 
@@ -85,6 +87,8 @@ author: string (optional, defaults to "Spartan Club")
 | Sitemap dinámico | `frontend/src/app/seo/sitemap/route.ts` (servido en `/sitemap.xml` por rewrite; contenido en `frontend/src/lib/seo/sitemap.ts`) |
 | Schema Markdown a JSON | `frontend/src/lib/blog/utils.ts` |
 | Schema de blog (Prisma) | `frontend/prisma/schema.prisma` |
+| Estado de los artículos estáticos en la BD | `frontend/src/lib/blog/service.ts` (`persistStaticOverride`) |
+| Artículos retirados y redirecciones 308 | `frontend/src/lib/blog/retired.ts`, `frontend/next.config.ts` |
 | Plantilla de artículo (sin bloque de fuentes genéricas) | `frontend/src/app/blog/[category]/[slug]/page.tsx` |
 | Panel admin blog | `frontend/src/app/api/admin/blog/route.ts` |
 | Edición de post | `frontend/src/app/api/admin/blog/[id]/route.ts` |
