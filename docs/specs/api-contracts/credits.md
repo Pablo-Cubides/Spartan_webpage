@@ -4,7 +4,7 @@ Implementation: `frontend/src/app/api/credits/`
 
 `GET /api/credits/status?purchase_id=<id>` requires a Firebase bearer token and returns the owner's purchase status, current balance and purchased credits. Other users receive 404. Responses are not cached.
 
-`GET /api/credits/packages` returns active packages with `usdCents` calculated server-side, plus `costs.analysis` and `costs.generation` for the current deployment. Final debits remain enforced by the operation endpoints.
+`GET /api/credits/packages` returns active packages (`price` in COP; MercadoPago charges in COP), plus `costs.analysis` and `costs.generation` for the current deployment. Final debits remain enforced by the operation endpoints.
 
 ---
 
@@ -26,13 +26,15 @@ Status: 200
   "packages": [
     {
       "id": 1,
-      "name": "Starter",
-      "credits": 100,
-      "price": 9.99,
-      "currency": "USD",
-      "description": "string"
+      "name": "Paquete Iniciación",
+      "credits": 5,
+      "price": 10000,
+      "is_active": true,
+      "created_at": "2026-01-01T00:00:00.000Z",
+      "updated_at": null
     }
-  ]
+  ],
+  "costs": { "analysis": 1, "generation": 1 }
 }
 ```
 

@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/server/prisma";
 import { withErrorHandler } from "@/lib/api/error-handler";
-import { copToUsdCents } from "@/lib/server/stripe";
 import { APP_CONFIG } from "@/lib/asesor-estilo/config/app.config";
 
 const getHandler = async () => {
@@ -10,10 +9,7 @@ const getHandler = async () => {
     orderBy: { created_at: "desc" },
   });
   return NextResponse.json({
-    packages: packages.map((pack) => ({
-      ...pack,
-      usdCents: copToUsdCents(pack.price),
-    })),
+    packages,
     costs: {
       analysis: APP_CONFIG.credits.COST_PER_ANALYSIS,
       generation: APP_CONFIG.credits.COST_PER_GENERATION,
