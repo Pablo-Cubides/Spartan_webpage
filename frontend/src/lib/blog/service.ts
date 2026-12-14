@@ -46,6 +46,11 @@ interface PrismaBlogPostDelegate {
     data: Record<string, unknown>;
   }) => Promise<Record<string, unknown>>;
   delete: (args: { where: { id: number } }) => Promise<unknown>;
+  upsert: (args: {
+    where: { slug: string };
+    create: Record<string, unknown>;
+    update: Record<string, unknown>;
+  }) => Promise<Record<string, unknown>>;
 }
 
 interface PrismaWithBlog {
@@ -165,6 +170,49 @@ function writeLocalArticles(articles: BlogArticle[]): void {
   } catch (err) {
     console.error("Failed to write to local agent-articles.json:", err);
   }
+}
+
+/**
+ * Guarda en la BD el estado de un artículo estático (static-data.ts) para que se respete en producción.
+ *
+ * Antes, pausar o borrar un estático solo escribía un "override" en src/data/agent-articles.json: ese archivo
+ * no persiste en Vercel y además solo se lee si la BD falla, así que la API respondía bien pero el estático
+ * seguía publicado. Ahora se crea (o actualiza) una fila de BlogPost con el mismo slug y source "static";
+ * getAllUnifiedArticles ya hace que la fila de la BD sustituya al estático, de modo que un estado
+ * paused/draft lo oculta en la página, los listados, el sitemap y llms.
+ */
+async function persistStaticOverride(
+  base: BlogArticle,
+  updates: Partial<BlogArticle>,
+): Promise<BlogArticle> {
+  const merged: BlogArticle = { ...base, ...updates, slug: base.slug };
+  const status = merged.status;
+  const isPublished = status === "published" || status === "scheduled";
+  const category = normalizeCategorySlug(merged.category_slug);
+  const fields = {
+    title: merged.title,
+    content: merged.content,
+    excerpt: merged.excerpt ?? null,
+    cover_image: merged.cover_image ?? null,
+    category_slug: category,
+    keywords: merged.keywords || [],
+    author_name: merged.author?.name || "Andrés Guerrero",
+    status,
+    is_published: isPublished,
+    reading_time: merged.reading_time || calculateReadingTime(merged.content),
+    published_at: new Date(merged.published_at),
+  };
+  const row = await prismaBlog.blogPost.upsert({
+    where: { slug: base.slug },
+    create: { slug: base.slug, source: "static", ...fields },
+    update: fields,
+  });
+  return {
+    ...merged,
+    id: row.id as number | string,
+    category_slug: category,
+    category_name: getCategoryEpicName(category),
+  };
 }
 
 // Transform static posts to unified BlogArticle format
@@ -614,12 +662,27 @@ export async function updateBlogArticle(
     return updated;
   }
 
-  // If it is a static article being toggled, create a dynamic override in local storage
+  // Artículo estático: su estado se guarda en la BD (ver persistStaticOverride)
   const statics = getStaticArticles();
   const foundStatic = statics.find(
     (s) => s.id === idOrSlug || s.slug === idOrSlug,
   );
   if (foundStatic) {
+    try {
+      return await persistStaticOverride(foundStatic, updates);
+    } catch (error: unknown) {
+      console.error(
+        "[BlogService:updateBlogArticle] Error al guardar el estado del artículo estático en PostgreSQL (Prisma):",
+        error,
+      );
+      if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+        const errMsg = error instanceof Error ? error.message : String(error);
+        throw new Error(
+          `Error al actualizar el artículo estático en la base de datos: ${errMsg}`,
+        );
+      }
+      // Solo en desarrollo: override en el JSON local
+    }
     const overridden: BlogArticle = {
       ...foundStatic,
       ...updates,
@@ -677,12 +740,28 @@ export async function deleteBlogArticle(
     return true;
   }
 
-  // If static, mark as paused/hidden
+  // Artículo estático: no se puede borrar del código; se pausa en la BD (ver persistStaticOverride)
   const statics = getStaticArticles();
   const foundStatic = statics.find(
     (s) => s.id === idOrSlug || s.slug === idOrSlug,
   );
   if (foundStatic) {
+    try {
+      await persistStaticOverride(foundStatic, { status: "paused" });
+      return true;
+    } catch (error: unknown) {
+      console.error(
+        "[BlogService:deleteBlogArticle] Error al pausar el artículo estático en PostgreSQL (Prisma):",
+        error,
+      );
+      if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
+        const errMsg = error instanceof Error ? error.message : String(error);
+        throw new Error(
+          `Error al retirar el artículo estático en la base de datos: ${errMsg}`,
+        );
+      }
+      // Solo en desarrollo: override en el JSON local
+    }
     const hidden: BlogArticle = {
       ...foundStatic,
       id: `override-${foundStatic.id}`,

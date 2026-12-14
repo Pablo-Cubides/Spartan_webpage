@@ -5,6 +5,16 @@
 // salen de las listas y del sitemap por estar aqui.
 
 export const ARTICLE_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
+  // 2026-12-14 (encargo 4f, confirmado por el dueño): dos estáticos competían con artículos de la BD sobre el mismo tema.
+  // Su contenido único pasó a los artículos que quedan (ids 37 y 31) y redirigen ahí con 308.
+  {
+    from: "/blog/mentalidad-y-disciplina/hacer-amigos-hombres-adultos-valores",
+    to: "/blog/mentalidad-y-disciplina/la-soledad-masculina-por-que-necesitas-un-circulo-de-hierro-y-como-crearlo",
+  },
+  {
+    from: "/blog/mentalidad-y-disciplina/como-ser-mas-disciplinado-en-la-vida",
+    to: "/blog/mentalidad-y-disciplina/el-sistema-spartan-de-disciplina-como-ser-constante-cuando-se-acaba-la-motivacion",
+  },
   // 2026-11-24: dos pares de articulos competian por la misma busqueda. La guia de moda (1.700 palabras) absorbe a la mas corta
   // (sus secciones de oficina a vida social y plan de accion pasaron a la guia) y "barba segun forma de rostro" absorbe a
   // "estilos de barba segun forma de cara", que ya estaba en "rastreada, sin indexar".

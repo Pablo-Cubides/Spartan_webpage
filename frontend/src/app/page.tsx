@@ -1,12 +1,19 @@
 // Server component: fetches home content server-side
 import Link from "next/link";
 import Image from "next/image";
-import { getRecentPosts } from "@/lib/blog/static-data";
+import { getAllPosts } from "@/lib/blog/static-data";
+import { getPublicBlogArticles } from "@/lib/blog/service";
 import NewsletterForm from "@/components/NewsletterForm";
 
 export default async function Home() {
-  // Use real posts from static data for articles section (ADR 003)
-  const posts = getRecentPosts(3);
+  // Use real posts from static data for articles section (ADR 003).
+  // Solo los que siguen públicos: fuera los retirados (retired.ts) y los pausados desde la API (estado en la BD).
+  const publicSlugs = new Set(
+    (await getPublicBlogArticles()).map((article) => article.slug),
+  );
+  const posts = getAllPosts()
+    .filter((post) => publicSlugs.has(post.slug))
+    .slice(0, 3);
 
   return (
     <div className="bg-triarvon-dark text-triarvon-text font-sans selection:bg-triarvon-red selection:text-white">

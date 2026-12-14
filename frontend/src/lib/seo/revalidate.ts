@@ -21,14 +21,14 @@ interface ArticleLocation {
 }
 
 /**
- * Invalida todo lo publico que lista un articulo: indice del blog, su categoria, su pagina, el sitemap y los llms.
+ * Invalida todo lo publico que lista un articulo: portada, indice del blog, su categoria, su pagina, el sitemap y los llms.
  * Pasar la ubicacion antigua y la nueva cuando un articulo cambia de slug o de categoria.
  * No lanza: un fallo de revalidacion no debe tumbar la publicacion (la copia caduca sola en 1 h).
  */
 export function revalidateBlogSurfaces(
   ...articles: Array<ArticleLocation | null | undefined>
 ): void {
-  const paths = new Set<string>(["/blog", ...SEO_FEED_PATHS]);
+  const paths = new Set<string>(["/", "/blog", ...SEO_FEED_PATHS]);
   for (const article of articles) {
     if (!article?.category_slug) continue;
     paths.add(`/blog/${article.category_slug}`);
