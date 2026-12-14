@@ -8,6 +8,7 @@ import {
   parseJsonBody,
 } from "@/lib/api/error-handler";
 import { getAllUnifiedArticles, createBlogArticle } from "@/lib/blog/service";
+import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
 
 const getHandler = async (request: NextRequest) => {
   const user = await verifyAdmin(request);
@@ -80,6 +81,8 @@ const postHandler = async (request: NextRequest) => {
     source: "manual",
     author_name: user.name || "Admin Triarvon",
   });
+
+  revalidateBlogSurfaces(created);
 
   return NextResponse.json(created);
 };

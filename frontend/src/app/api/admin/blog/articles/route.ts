@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
 import { verifyAdminOrAgentKey } from "@/lib/server/auth";
 import {
   getAllUnifiedArticles,
@@ -142,15 +142,7 @@ export async function POST(request: NextRequest) {
       keywords: Array.isArray(keywords) ? keywords : [],
     });
 
-    try {
-      revalidatePath("/blog");
-      revalidatePath(`/blog/${createdArticle.category_slug}`);
-      revalidatePath(
-        `/blog/${createdArticle.category_slug}/${createdArticle.slug}`,
-      );
-    } catch {
-      // Non-blocking cache revalidation
-    }
+    revalidateBlogSurfaces(createdArticle);
 
     return NextResponse.json(
       {

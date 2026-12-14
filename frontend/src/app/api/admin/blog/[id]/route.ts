@@ -1,12 +1,20 @@
-
-
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/server/prisma";
 import { verifyAdmin } from "@/lib/server/auth";
+import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
 import { UpdateBlogPostSchema } from "@/lib/validation/schemas";
-import { AuthorizationError, NotFoundError, ValidationError, parseJsonBody, handleError } from "@/lib/api/error-handler";
+import {
+  AuthorizationError,
+  NotFoundError,
+  ValidationError,
+  parseJsonBody,
+  handleError,
+} from "@/lib/api/error-handler";
 
-export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   try {
     const user = await verifyAdmin(request);
     if (!user) {
@@ -17,7 +25,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const postId = parseInt(id);
 
     if (isNaN(postId)) {
-      throw new ValidationError('Invalid post ID', { id: 'Must be a valid number' });
+      throw new ValidationError("Invalid post ID", {
+        id: "Must be a valid number",
+      });
     }
 
     const post = await prisma.blogPost.findUnique({
@@ -34,7 +44,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   try {
     const user = await verifyAdmin(request);
     if (!user) {
@@ -45,20 +58,33 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const postId = parseInt(id);
 
     if (isNaN(postId)) {
-      throw new ValidationError('Invalid post ID', { id: 'Must be a valid number' });
+      throw new ValidationError("Invalid post ID", {
+        id: "Must be a valid number",
+      });
     }
 
-    const body = await parseJsonBody<Record<string, unknown>>(request, UpdateBlogPostSchema);
+    const body = await parseJsonBody<Record<string, unknown>>(
+      request,
+      UpdateBlogPostSchema,
+    );
+    const previous = await prisma.blogPost.findUnique({
+      where: { id: postId },
+      select: { slug: true, category_slug: true },
+    });
 
     const post = await prisma.blogPost.update({
       where: { id: postId },
-      data: Object.entries(body).reduce((acc, [key, value]) => {
-        if (value !== undefined) {
-          acc[key as keyof typeof acc] = value;
-        }
-        return acc;
-      }, {} as Record<string, unknown>),
+      data: Object.entries(body).reduce(
+        (acc, [key, value]) => {
+          if (value !== undefined) {
+            acc[key as keyof typeof acc] = value;
+          }
+          return acc;
+        },
+        {} as Record<string, unknown>,
+      ),
     });
+    revalidateBlogSurfaces(previous, post);
 
     return NextResponse.json(post);
   } catch (error) {
@@ -66,7 +92,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   try {
     const user = await verifyAdmin(request);
     if (!user) {
@@ -77,12 +106,15 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const postId = parseInt(id);
 
     if (isNaN(postId)) {
-      throw new ValidationError('Invalid post ID', { id: 'Must be a valid number' });
+      throw new ValidationError("Invalid post ID", {
+        id: "Must be a valid number",
+      });
     }
 
-    await prisma.blogPost.delete({
+    const deleted = await prisma.blogPost.delete({
       where: { id: postId },
     });
+    revalidateBlogSurfaces(deleted);
 
     return NextResponse.json({ success: true });
   } catch (error) {

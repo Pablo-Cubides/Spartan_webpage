@@ -81,7 +81,7 @@ author: string (optional, defaults to "Spartan Club")
 | Validación de imágenes | `scripts/validate-image-urls.js` |
 | Datos estáticos del blog | `frontend/src/lib/blog/static-data.ts` |
 | Parser de Markdown | `frontend/src/lib/blog/utils.ts` |
-| Sitemap dinámico | `frontend/src/app/sitemap.ts` |
+| Sitemap dinámico | `frontend/src/app/seo/sitemap/route.ts` (servido en `/sitemap.xml` por rewrite; contenido en `frontend/src/lib/seo/sitemap.ts`) |
 | Schema Markdown a JSON | `frontend/src/lib/blog/utils.ts` |
 | Schema de blog (Prisma) | `frontend/prisma/schema.prisma` |
 | Panel admin blog | `frontend/src/app/api/admin/blog/route.ts` |
@@ -120,7 +120,7 @@ author: string (optional, defaults to "Spartan Club")
 - [x] `qa:content:validate` pasa en CI — `scripts/validate-blog-content.js`
 - [x] `qa:images:validate` pasa en CI — `scripts/validate-image-urls.js`
 - [x] Datos estáticos generados en build — `frontend/src/lib/blog/static-data.ts`
-- [x] Sitemap dinámico funcional — `frontend/src/app/sitemap.ts`
+- [x] Sitemap dinámico funcional — `frontend/src/app/seo/sitemap/route.ts`
 - [x] ADR de migración estática — `docs/adr/003-blog-static-migration.md`
 - [x] Contratos de API documentados — `docs/specs/api-contracts/blog.md`
 - [ ] Scheduling de publicación (backlog)

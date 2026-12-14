@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
 import { verifyAdminOrAgentKey } from "@/lib/server/auth";
 import {
   updateBlogArticle,
@@ -8,6 +8,19 @@ import {
 } from "@/lib/blog/service";
 
 export const dynamic = "force-dynamic";
+
+/** Ubicacion actual del articulo, para invalidar tambien su categoria y su pagina antiguas. */
+async function findArticleLocation(id: string) {
+  try {
+    const articles = await getAllUnifiedArticles();
+    const found = articles.find((a) => String(a.id) === id || a.slug === id);
+    return found
+      ? { category_slug: found.category_slug, slug: found.slug }
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function GET(
   request: NextRequest,
@@ -50,6 +63,7 @@ export async function PATCH(
 
     const { id } = await params;
     const body = await request.json().catch(() => ({}));
+    const previous = await findArticleLocation(id);
 
     const updated = await updateBlogArticle(id, body);
     if (!updated) {
@@ -59,13 +73,7 @@ export async function PATCH(
       );
     }
 
-    try {
-      revalidatePath("/blog");
-      revalidatePath(`/blog/${updated.category_slug}`);
-      revalidatePath(`/blog/${updated.category_slug}/${updated.slug}`);
-    } catch {
-      // Non-blocking cache revalidation
-    }
+    revalidateBlogSurfaces(previous, updated);
 
     return NextResponse.json({
       success: true,
@@ -90,6 +98,7 @@ export async function DELETE(
     }
 
     const { id } = await params;
+    const previous = await findArticleLocation(id);
     const deleted = await deleteBlogArticle(id);
 
     if (!deleted) {
@@ -99,11 +108,7 @@ export async function DELETE(
       );
     }
 
-    try {
-      revalidatePath("/blog");
-    } catch {
-      // Non-blocking cache revalidation
-    }
+    revalidateBlogSurfaces(previous);
 
     return NextResponse.json({
       success: true,

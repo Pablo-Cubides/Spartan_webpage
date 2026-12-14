@@ -50,6 +50,6 @@ La DB sigue siendo usada para:
 - **Build time:** El script de parse de markdown corre en build. Si hay un post malformado, el build falla — esto es deseable (falla rápido).
 - **Sin hot-reload de posts:** Añadir un nuevo post requiere redeploy. Aceptable dado el ritmo de publicación actual.
 - **Sin búsqueda full-text en DB:** La búsqueda de posts se hace en memoria sobre el array estático. Suficiente para el volumen actual (< 200 posts). Si crece, migrar a Algolia/Meilisearch.
-- **Sitemap dinámico:** `frontend/src/app/sitemap.ts` usa los datos estáticos para generar el sitemap — no requiere DB.
+- **Sitemap dinámico:** el generador del sitemap (hoy `frontend/src/lib/seo/sitemap.ts`, servido por `frontend/src/app/seo/sitemap/route.ts`; antes `app/sitemap.ts`) usa los datos estáticos para generar el sitemap — no requiere DB.
 - **Admin panel:** Las rutas de admin (`/api/admin/blog`) siguen leyendo/escribiendo en DB para gestión. La sincronización DB → markdown es responsabilidad del proceso de administración (ver `docs/runbooks/blog-publish-runbook.md`).
 - **Validación en CI:** `scripts/validate-blog-content.js` valida el frontmatter de todos los posts en cada push — previene posts malformados en producción.
