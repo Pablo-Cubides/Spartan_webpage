@@ -27,7 +27,8 @@ Proveer un sistema de pagos con MercadoPago en COP que: crea una `Purchase` pend
 
 ### Out
 - Suscripciones o pagos recurrentes
-- Reembolsos automáticos (proceso manual por ahora)
+- Iniciar reembolsos desde la app (el reembolso se hace en el panel de MercadoPago; la app solo reacciona a la notificación)
+- Reembolsos parciales: MercadoPago mantiene `status: approved`; no se descuentan créditos (revisión manual)
 - Pagos en efectivo (OXXO, Baloto) — backlog
 - Multi-moneda en el mismo checkout
 - Pagos internacionales con Stripe mientras la bandera esté apagada
@@ -44,6 +45,7 @@ Proveer un sistema de pagos con MercadoPago en COP que: crea una `Purchase` pend
 - La preferencia de MercadoPago cobra en COP (`currency_id: 'COP'` en cada ítem). {@test: frontend/tests/payments/mercadopago-only.test.ts}
 - Con `PAYMENT_STRIPE_ENABLED` apagada (por defecto), `POST /api/credits/buy-stripe` responde `404` antes de mirar la sesión o la BD. {@test: frontend/tests/payments/mercadopago-only.test.ts}
 - El checkout de créditos (`BuyCredits`) solo ofrece MercadoPago y solo muestra precios en COP. {@test: frontend/tests/payments/mercadopago-only.test.ts}
+- Un reembolso total (`refunded`) o contracargo (`charged_back`) de MercadoPago descuenta los créditos de esa compra **una sola vez**, nunca deja el saldo en negativo y deja una fila en `CreditUsage` (`purchase_refund` / `purchase_chargeback`) con `deducted` y `shortfall` (créditos ya gastados). La compra pasa a `refunded` / `charged_back`, estados terminales. {@test: frontend/tests/payments/certification.test.ts}
 
 ## Payment State Machine
 
@@ -56,9 +58,14 @@ Proveer un sistema de pagos con MercadoPago en COP que: crea una `Purchase` pend
         │                                               email sent)
         └──── webhook: failed/rejected ──────► status: failed
 
-completed ──── (no transitions — terminal)
+completed ──── MercadoPago: refunded ─────► refunded      (créditos descontados una vez,
+          └─── MercadoPago: charged_back ─► charged_back   saldo mínimo 0, fila en CreditUsage)
+pending/failed ── MercadoPago: refunded/charged_back ──► refunded/charged_back (sin tocar saldo)
 failed    ──── MercadoPago: another approved attempt ────► completed
+refunded, charged_back ──── (terminal — un approved tardío no los reabre)
 ```
+
+Política de créditos ya gastados (Pagos, 2026-12-14): se descuenta `min(saldo, credits_received)`. Lo que el usuario ya gastó no se convierte en deuda; queda como `shortfall` en `CreditUsage.metadata` para revisión manual (y como evidencia ante un contracargo).
 
 An approved MercadoPago payment may follow a rejected attempt for the same checkout. A completed purchase is terminal; crediting and completion are committed atomically. Stripe expired or asynchronous-failure sessions are terminal.
 

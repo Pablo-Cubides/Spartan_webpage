@@ -114,3 +114,19 @@ Test: `frontend/tests/payments/mercadopago-only.test.ts`
 
 Reference: `frontend/src/components/BuyCredits.tsx`, `frontend/src/lib/server/mercadopago.ts`  
 Test: `frontend/tests/payments/mercadopago-only.test.ts`
+
+---
+
+## Scenario 10 — Reembolso o contracargo de MercadoPago descuenta una vez (D6)
+
+**Given** una `Purchase` de MercadoPago en `status: completed` que abonó N créditos  
+**When** MercadoPago notifica (una o varias veces, también en paralelo) que el pago está `refunded` o `charged_back`  
+**Then** la `Purchase` pasa a `refunded` / `charged_back`  
+**And** el saldo baja `min(saldo, N)` una sola vez y nunca queda negativo  
+**And** se crea una sola fila `CreditUsage` (`purchase_refund` / `purchase_chargeback`) con `deducted` y `shortfall`  
+**And** un `approved` posterior no reabre la compra ni vuelve a abonar  
+**And** si la compra nunca se completó, se cierra con el nuevo estado sin tocar el saldo  
+
+Reference: `frontend/src/lib/server/credits.ts` (`reversePurchaseCredits`), `frontend/src/app/api/payments/webhook/route.ts`  
+Test: `frontend/tests/payments/certification.test.ts`
+

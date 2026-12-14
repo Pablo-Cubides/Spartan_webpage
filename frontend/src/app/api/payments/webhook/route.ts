@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/server/prisma";
 import sendTemplateEmail from "@/lib/server/email";
 import { verifyMercadopagoSignature } from "@/lib/server/mercadopago-signature";
+import { reversePurchaseCredits } from "@/lib/server/credits";
 
 /**
  * Verify MercadoPago webhook signature
@@ -157,6 +158,20 @@ export async function POST(request: Request) {
           where: { id: purchase.id, status: "pending" },
           data: { status: "pending", payment_id: String(paymentId) },
         });
+      }
+    } else if (status === "refunded" || status === "charged_back") {
+      // D6: a full refund or a chargeback takes back this purchase's credits once,
+      // never below zero, and leaves a CreditUsage record (see reversePurchaseCredits).
+      // Partial refunds keep status "approved" in MercadoPago and are not reversed here.
+      const reversal = await reversePurchaseCredits(
+        purchase.id,
+        status,
+        String(paymentId),
+      );
+      if (reversal.reversed && reversal.shortfall > 0) {
+        console.warn(
+          `[Webhook] Purchase ${purchase.id} ${status}: ${reversal.shortfall} credit(s) already spent, flagged in CreditUsage`,
+        );
       }
     } else if (status === "rejected" || status === "cancelled") {
       if (purchase) {

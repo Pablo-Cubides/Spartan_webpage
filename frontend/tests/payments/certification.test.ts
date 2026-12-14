@@ -54,15 +54,47 @@ async function main() {
   const mpPurchase = await prisma.purchase.create({ data: { user_id: user.id, package_id: pack.id, amount_paid: 4000, credits_received: 10, payment_method: 'mercadopago', status: 'pending' } })
   const originalFetch = globalThis.fetch
   let mpStatus = 'approved'
+  let mpCurrency = 'COP'
+  let mpAmount = 4000
   globalThis.fetch = async input => {
     assert.equal(String(input), 'https://api.mercadopago.com/v1/payments/123456')
-    return Response.json({ status: mpStatus, external_reference: String(mpPurchase.id), currency_id: 'COP', transaction_amount: 4000 })
+    return Response.json({ status: mpStatus, external_reference: String(mpPurchase.id), currency_id: mpCurrency, transaction_amount: mpAmount })
   }
+  const balance = async () => (await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits
+  const evidence = (scenario: string, before: number, after: number, detail: string) => console.log(`[evidence] ${scenario}: saldo ${before} -> ${after}; ${detail}`)
   try {
     const hash = crypto.createHmac('sha256', process.env.MERCADOPAGO_WEBHOOK_SECRET!).update('id:123456;request-id:request-1;ts:123;').digest('hex')
     const mpRequest = () => new Request('http://localhost/api/payments/webhook?data.id=123456', { method: 'POST', headers: { 'x-signature': `ts=123,v1=${hash}`, 'x-request-id': 'request-1', 'content-type': 'application/json' }, body: JSON.stringify({ data: { id: '123456' } }) })
     const wrongBody = new Request('http://localhost/api/payments/webhook?data.id=123456', { method: 'POST', headers: { 'x-signature': `ts=123,v1=${hash}`, 'x-request-id': 'request-1', 'content-type': 'application/json' }, body: JSON.stringify({ data: { id: '999' } }) })
     assert.equal((await mpRoute.POST(wrongBody)).status, 400)
+
+    // E6: invalid / missing MercadoPago signature is rejected and changes nothing.
+    let before = await balance()
+    const badHash = crypto.createHmac('sha256', 'wrong-secret').update('id:123456;request-id:request-1;ts:123;').digest('hex')
+    const badSig = await mpRoute.POST(new Request('http://localhost/api/payments/webhook?data.id=123456', { method: 'POST', headers: { 'x-signature': `ts=123,v1=${badHash}`, 'x-request-id': 'request-1', 'content-type': 'application/json' }, body: JSON.stringify({ data: { id: '123456' } }) }))
+    assert.equal(badSig.status, 403)
+    const shortSig = await mpRoute.POST(new Request('http://localhost/api/payments/webhook?data.id=123456', { method: 'POST', headers: { 'x-signature': 'ts=123,v1=abcd', 'x-request-id': 'request-1', 'content-type': 'application/json' }, body: JSON.stringify({ data: { id: '123456' } }) }))
+    assert.equal(shortSig.status, 403)
+    const noSig = await mpRoute.POST(new Request('http://localhost/api/payments/webhook?data.id=123456', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ data: { id: '123456' } }) }))
+    assert.equal(noSig.status, 401)
+    assert.equal(await balance(), before)
+    assert.equal((await prisma.purchase.findUniqueOrThrow({ where: { id: mpPurchase.id } })).status, 'pending')
+    evidence('E6 firma MP invalida', before, await balance(), `HTTP ${badSig.status}/${shortSig.status}/${noSig.status}, compra sigue pending`)
+
+    // E7: approved payment whose currency or amount does not match the purchase is not credited.
+    before = await balance()
+    mpCurrency = 'USD'
+    const wrongCurrency = await mpRoute.POST(mpRequest())
+    assert.equal(wrongCurrency.status, 400)
+    mpCurrency = 'COP'
+    mpAmount = 1
+    const wrongAmount = await mpRoute.POST(mpRequest())
+    assert.equal(wrongAmount.status, 400)
+    mpAmount = 4000
+    assert.equal(await balance(), before)
+    assert.equal((await prisma.purchase.findUniqueOrThrow({ where: { id: mpPurchase.id } })).status, 'pending')
+    evidence('E7 importe/moneda manipulados MP', before, await balance(), `HTTP ${wrongCurrency.status} (USD) y ${wrongAmount.status} (importe 1), compra sigue pending`)
+
     mpStatus = 'rejected'
     assert.equal((await mpRoute.POST(mpRequest())).status, 200)
     assert.equal((await prisma.purchase.findUniqueOrThrow({ where: { id: mpPurchase.id } })).status, 'failed')
@@ -70,12 +102,55 @@ async function main() {
     const mpResponses = await Promise.all(Array.from({ length: 6 }, () => mpRoute.POST(mpRequest())))
     assert.ok(mpResponses.every(response => response.status === 200))
     assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits, 30, 'MercadoPago retries must credit once')
+    evidence('E1b+E4b aprobado MP con 6 entregas simultaneas', before, await balance(), 'abono unico de 10 (antes: rechazado -> failed)')
     mpStatus = 'pending'
     assert.equal((await mpRoute.POST(mpRequest())).status, 200)
     assert.equal((await prisma.purchase.findUniqueOrThrow({ where: { id: mpPurchase.id } })).status, 'completed', 'Out-of-order notifications must not reopen purchases')
     mpStatus = 'approved'
     assert.equal((await mpRoute.POST(mpRequest())).status, 200)
     assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits, 30)
+    evidence('E5 fuera de orden MP (pending tras approved, approved repetido)', 30, await balance(), 'compra sigue completed, sin segundo abono')
+
+    // D6: full refund takes back this purchase's 10 credits exactly once, with a ledger row.
+    mpStatus = 'refunded'
+    const refundResponses = await Promise.all(Array.from({ length: 6 }, () => mpRoute.POST(mpRequest())))
+    assert.ok(refundResponses.every(response => response.status === 200))
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits, 20, 'Refund retries must deduct once')
+    assert.equal((await prisma.purchase.findUniqueOrThrow({ where: { id: mpPurchase.id } })).status, 'refunded')
+    const refundRows = await prisma.creditUsage.findMany({ where: { user_id: user.id, operation: 'purchase_refund' } })
+    assert.equal(refundRows.length, 1, 'Exactly one refund ledger row')
+    assert.equal(refundRows[0].amount, 10)
+    assert.equal(refundRows[0].balance_after, 20)
+    evidence('E8 reembolso MP con 6 entregas simultaneas', 30, await balance(), 'compra refunded, una fila purchase_refund de 10')
+    // A late "approved" notification cannot reopen a refunded purchase or credit it again.
+    mpStatus = 'approved'
+    assert.equal((await mpRoute.POST(mpRequest())).status, 200)
+    assert.equal((await prisma.purchase.findUniqueOrThrow({ where: { id: mpPurchase.id } })).status, 'refunded')
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits, 20)
+
+    // D6: chargeback after the user spent part of the credits: balance floors at 0, shortfall recorded.
+    await prisma.user.update({ where: { id: user.id }, data: { credits: 3 } })
+    await prisma.purchase.update({ where: { id: mpPurchase.id }, data: { status: 'completed' } })
+    mpStatus = 'charged_back'
+    const chargebackResponses = await Promise.all(Array.from({ length: 4 }, () => mpRoute.POST(mpRequest())))
+    assert.ok(chargebackResponses.every(response => response.status === 200))
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits, 0, 'Balance must never go negative')
+    assert.equal((await prisma.purchase.findUniqueOrThrow({ where: { id: mpPurchase.id } })).status, 'charged_back')
+    const chargebackRows = await prisma.creditUsage.findMany({ where: { user_id: user.id, operation: 'purchase_chargeback' } })
+    assert.equal(chargebackRows.length, 1, 'Exactly one chargeback ledger row')
+    assert.equal(chargebackRows[0].amount, 3)
+    assert.equal((chargebackRows[0].metadata as { shortfall: number }).shortfall, 7)
+    evidence('E8b contracargo MP con creditos ya gastados', 3, await balance(), 'descontados 3, shortfall 7 registrado, compra charged_back')
+
+    // D6: refund of a purchase that never completed closes it without touching the balance.
+    await prisma.user.update({ where: { id: user.id }, data: { credits: 5 } })
+    await prisma.purchase.update({ where: { id: mpPurchase.id }, data: { status: 'pending' } })
+    mpStatus = 'refunded'
+    assert.equal((await mpRoute.POST(mpRequest())).status, 200)
+    assert.equal((await prisma.purchase.findUniqueOrThrow({ where: { id: mpPurchase.id } })).status, 'refunded')
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits, 5)
+    assert.equal(await prisma.creditUsage.count({ where: { user_id: user.id, operation: 'purchase_refund' } }), 1)
+    evidence('E8c reembolso de compra nunca completada', 5, await balance(), 'compra refunded sin tocar saldo')
   } finally { globalThis.fetch = originalFetch }
 
   process.env.NEXT_PUBLIC_FIREBASE_API_KEY = 'local-test-only'
@@ -100,6 +175,7 @@ async function main() {
   const consumed = await Promise.all(Array.from({ length: 6 }, () => consumeCredits(user.id, 1, 'test')))
   assert.equal(consumed.filter(Boolean).length, 1, 'Only one concurrent debit should succeed')
   assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits, 0)
+  console.log(`[evidence] E11 seis usos simultaneos con 1 credito: saldo 1 -> 0; exitos ${consumed.filter(Boolean).length}`)
 
   // Coach (cobro atomico cada 5 mensajes y cifrado): se rescata con el grupo del coach.
   console.log('Payment and credit certification passed')

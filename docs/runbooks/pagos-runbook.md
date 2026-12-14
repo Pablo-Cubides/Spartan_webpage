@@ -158,6 +158,28 @@ Para cada `pending` de más de 24h: verificar manualmente en el portal del prove
 
 ---
 
+## 5b. Reembolsos y contracargos (MercadoPago)
+
+El reembolso se hace **en el panel de MercadoPago** (total). La app reacciona a la notificación:
+la compra pasa a `refunded` (o `charged_back` si es contracargo) y se descuentan sus créditos una
+sola vez, sin bajar de 0. Los reembolsos **parciales** no descuentan créditos (MP mantiene `approved`):
+ajustar a mano si procede.
+
+```sql
+-- Reversiones con créditos ya gastados (shortfall > 0): revisar caso a caso
+SELECT cu.created_at, cu.user_id, cu.operation, cu.amount AS deducted,
+       cu.metadata->>'purchase_id' AS purchase_id, cu.metadata->>'shortfall' AS shortfall
+FROM "CreditUsage" cu
+WHERE cu.operation IN ('purchase_refund', 'purchase_chargeback')
+  AND (cu.metadata->>'shortfall')::int > 0
+ORDER BY cu.created_at DESC;
+```
+
+Política: lo ya gastado no se convierte en deuda. En un contracargo, la fila de `CreditUsage` y el
+historial de uso del usuario sirven de evidencia para disputarlo en MercadoPago.
+
+---
+
 ## 6. Variables de entorno requeridas
 
 | Variable | Descripción | Quién la configura |
