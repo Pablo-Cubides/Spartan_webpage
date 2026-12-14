@@ -4,7 +4,7 @@ import ToolSeoContent from "@/components/seo/ToolSeoContent";
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
 export const metadata: Metadata = {
-  title: "Asesor Personal de Estilo con IA | Triarvon Club",
+  title: "Asesor Personal de Estilo con IA | Triarvon",
   description:
     "Recibe recomendaciones de estilo masculino y combinaciones de ropa según tu cuerpo y morfología con Inteligencia Artificial. Optimiza tu imagen personal.",
   keywords: [
@@ -17,12 +17,12 @@ export const metadata: Metadata = {
     "triarvon club",
   ],
   openGraph: {
-    title: "Asesor Personal de Estilo con IA | Triarvon Club",
+    title: "Asesor Personal de Estilo con IA | Triarvon",
     description:
       "Recomendaciones personalizadas de vestimenta y estilo masculino según tu morfología.",
     type: "website",
     url: `${BASE_URL}/herramientas/asesor-estilo`,
-    siteName: "Triarvon Club",
+    siteName: "Triarvon",
     images: [
       {
         url: `${BASE_URL}/Herramientas/Seleccionar ropa tool.webp`,
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Asesor Personal de Estilo con IA | Triarvon Club",
+    title: "Asesor Personal de Estilo con IA | Triarvon",
     description:
       "Recomendaciones personalizadas de vestimenta y estilo masculino según tu morfología.",
     images: [`${BASE_URL}/Herramientas/Seleccionar ropa tool.webp`],

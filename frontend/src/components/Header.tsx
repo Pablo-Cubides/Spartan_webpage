@@ -17,6 +17,7 @@ export default function Header() {
   const [modalOpen, setModalOpen] = useState(false);
   const { user, loading } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
 
@@ -57,6 +58,16 @@ export default function Header() {
     }
   }, [user, loading, mounted]);
 
+  // Cerrar el menú móvil con Escape
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNavOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+
   const handleSignOut = async () => {
     await signOut();
     removeTokenCookie();
@@ -68,52 +79,52 @@ export default function Header() {
   const AuthSkeleton = () => (
     <button
       disabled
-      className="flex min-w-[84px] max-w-[480px] cursor-default items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-[#303030] text-transparent text-sm font-bold leading-normal tracking-[0.015em] animate-pulse"
+      className="flex min-w-[84px] max-w-[480px] cursor-default items-center justify-center overflow-hidden rounded-lg h-11 px-4 bg-[#303030] text-transparent text-sm font-bold leading-normal tracking-[0.015em] animate-pulse"
     >
       <span className="truncate">Cargando...</span>
     </button>
   );
 
+  const navLinks = [
+    { href: "/blog", label: "Blog" },
+    { href: "/herramientas", label: "Herramientas" },
+    { href: "/nosotros", label: "Nosotros" },
+  ];
+
   return (
     <>
-      <header className="flex items-center justify-between whitespace-nowrap border-b border-solid border-b-[#303030] px-10 py-3">
-        <div className="flex items-center gap-4 text-white">
-          <Link href="/" className="flex items-center gap-3 text-white">
+      <header className="relative flex items-center justify-between gap-2 border-b border-solid border-b-[#303030] px-4 py-2 md:px-10 md:py-3">
+        <div className="flex items-center text-white">
+          <Link
+            href="/"
+            className="flex min-h-11 min-w-11 items-center gap-3 text-white"
+          >
             <Image
               width={32}
               height={32}
               src="/Triarvon/triarvon-mark-one-color-transparent.png"
-              alt="Logo Triarvon"
-              className="object-contain"
+              alt="Triarvon, ir al inicio"
+              className="object-contain shrink-0"
             />
             <span className="hidden sm:inline-block font-display font-bold tracking-wider text-xl">
               TRIARVON
             </span>
           </Link>
         </div>
-        <div className="flex justify-end flex-1 gap-8">
+        <div className="flex items-center justify-end flex-1 gap-2 md:gap-8">
           <nav
             aria-label="Navegación principal"
-            className="flex items-center gap-9"
+            className="hidden md:flex items-center gap-9"
           >
-            <Link
-              href="/blog"
-              className="text-sm font-medium leading-normal text-white hover:text-gray-300 transition-colors"
-            >
-              Blog
-            </Link>
-            <Link
-              href="/herramientas"
-              className="text-sm font-medium leading-normal text-white hover:text-gray-300 transition-colors"
-            >
-              Herramientas
-            </Link>
-            <Link
-              href="/nosotros"
-              className="text-sm font-medium leading-normal text-white hover:text-gray-300 transition-colors"
-            >
-              Nosotros
-            </Link>
+            {navLinks.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="flex min-h-11 items-center text-sm font-medium leading-normal text-white hover:text-gray-300 transition-colors"
+              >
+                {l.label}
+              </Link>
+            ))}
           </nav>
           <div className="flex gap-2">
             {!mounted || loading ? (
@@ -122,9 +133,10 @@ export default function Header() {
               <div className="relative">
                 <button
                   onClick={() => setMenuOpen(!menuOpen)}
-                  className="flex items-center gap-2 cursor-pointer overflow-hidden rounded-lg h-10 px-4 bg-[#303030] text-white text-sm font-bold leading-normal tracking-[0.015em] hover:bg-[#404040] transition-colors"
+                  aria-expanded={menuOpen}
+                  className="flex items-center gap-2 cursor-pointer overflow-hidden rounded-lg h-11 px-3 md:px-4 bg-[#303030] text-white text-sm font-bold leading-normal tracking-[0.015em] hover:bg-[#404040] transition-colors"
                 >
-                  <span className="truncate max-w-[150px]">
+                  <span className="truncate max-w-[110px] md:max-w-[150px]">
                     {userProfile?.alias ||
                       userProfile?.name ||
                       user.displayName ||
@@ -132,6 +144,7 @@ export default function Header() {
                       "Usuario"}
                   </span>
                   <svg
+                    aria-hidden="true"
                     className={`w-4 h-4 transition-transform ${menuOpen ? "rotate-180" : ""}`}
                     fill="none"
                     stroke="currentColor"
@@ -150,7 +163,7 @@ export default function Header() {
                     <Link
                       href="/perfil"
                       onClick={() => setMenuOpen(false)}
-                      className="block px-4 py-2 text-sm text-white hover:bg-[#303030] transition-colors"
+                      className="block px-4 py-3 text-sm text-white hover:bg-[#303030] transition-colors"
                     >
                       Mi Perfil
                     </Link>
@@ -158,14 +171,14 @@ export default function Header() {
                       <Link
                         href="/admin"
                         onClick={() => setMenuOpen(false)}
-                        className="block px-4 py-2 text-sm text-amber-400 hover:bg-[#303030] transition-colors"
+                        className="block px-4 py-3 text-sm text-amber-400 hover:bg-[#303030] transition-colors"
                       >
                         ⚙️ Panel Admin
                       </Link>
                     )}
                     <button
                       onClick={handleSignOut}
-                      className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#303030] transition-colors"
+                      className="w-full text-left px-4 py-3 text-sm text-red-400 hover:bg-[#303030] transition-colors"
                     >
                       Cerrar Sesión
                     </button>
@@ -175,13 +188,59 @@ export default function Header() {
             ) : (
               <button
                 onClick={() => setModalOpen(true)}
-                className="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-[#303030] text-white text-sm font-bold leading-normal tracking-[0.015em] hover:bg-[#404040] transition-colors"
+                className="flex cursor-pointer items-center justify-center rounded-lg h-11 px-3 md:px-4 bg-[#303030] text-white text-sm font-bold leading-normal tracking-[0.015em] whitespace-nowrap hover:bg-[#404040] transition-colors"
               >
-                <span className="truncate">Iniciar Sesión</span>
+                Iniciar Sesión
               </button>
             )}
           </div>
+          <button
+            type="button"
+            onClick={() => setNavOpen((v) => !v)}
+            aria-expanded={navOpen}
+            aria-controls="menu-movil"
+            aria-label={navOpen ? "Cerrar menú" : "Abrir menú"}
+            className="md:hidden flex h-11 w-11 items-center justify-center rounded-lg text-white hover:bg-[#303030] transition-colors"
+          >
+            <svg
+              aria-hidden="true"
+              width={24}
+              height={24}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              viewBox="0 0 24 24"
+            >
+              {navOpen ? (
+                <path d="M6 6l12 12M18 6L6 18" />
+              ) : (
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              )}
+            </svg>
+          </button>
         </div>
+        {navOpen && (
+          <nav
+            id="menu-movil"
+            aria-label="Navegación principal (móvil)"
+            className="md:hidden absolute left-0 right-0 top-full z-40 border-b border-[#303030] bg-[#141414] px-4 py-2"
+          >
+            <ul className="flex flex-col">
+              {navLinks.map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    onClick={() => setNavOpen(false)}
+                    className="flex min-h-11 items-center text-base font-medium text-white hover:text-gray-300"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </header>
       <ModalLogin open={modalOpen} onClose={() => setModalOpen(false)} />
     </>

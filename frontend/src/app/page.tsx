@@ -39,10 +39,11 @@ export default async function Home() {
               destinado a ser: fuerte, disciplinado y con un propósito
               inquebrantable.
             </p>
-            <Link href="/blog" className="inline-block">
-              <button className="bg-triarvon-red hover:bg-red-700 text-white font-display font-bold py-3 px-8 rounded-sm tracking-widest uppercase transition-all duration-300 transform hover:scale-105 border border-red-800 shadow-[0_0_20px_rgba(217,35,35,0.4)]">
-                Inicia tu Transformación
-              </button>
+            <Link
+              href="/blog"
+              className="inline-block bg-triarvon-red hover:bg-red-700 text-white font-display font-bold py-3 px-8 rounded-sm tracking-widest uppercase transition-all duration-300 transform hover:scale-105 border border-red-800 shadow-[0_0_20px_rgba(217,35,35,0.4)]"
+            >
+              Inicia tu Transformación
             </Link>
           </div>
 
@@ -143,7 +144,8 @@ export default async function Home() {
                       href={`/blog/${p.category_slug}/${p.slug}`}
                       className="inline-block text-triarvon-red text-sm font-bold uppercase tracking-wider hover:text-white transition-colors"
                     >
-                      Leer Más &rarr;
+                      Leer Más<span className="sr-only">: {p.title}</span>{" "}
+                      <span aria-hidden="true">&rarr;</span>
                     </Link>
                   </div>
                 </article>

@@ -10,7 +10,6 @@ import type { IteratePayload } from "@/lib/asesor-estilo/types/ai";
 import {
   getApiUrl,
   UPLOAD_CONFIG,
-  UI_CONFIG,
 } from "../../../lib/asesor-estilo/config/api";
 import ModalLogin from "@/components/ModalLogin";
 import BuyCredits from "@/components/BuyCredits";
@@ -583,7 +582,7 @@ export default function Page() {
         setShowCreditsModal(true);
         setMessages((m) => [
           ...m,
-          { from: "system", text: "Insufficient credits." },
+          { from: "system", text: "No tienes créditos suficientes." },
         ]);
       } else {
         setMessages((m) => [...m, { from: "system", text: `Error: ${msg}` }]);
@@ -638,7 +637,7 @@ export default function Page() {
             ...m,
             {
               from: "system",
-              text: "The image editing service is not available for now.",
+              text: "El servicio de edición de imágenes no está disponible en este momento.",
               action: {
                 type: "retry-iterate",
                 payload,
@@ -649,7 +648,7 @@ export default function Page() {
           // Already handled
           setMessages((m) => [
             ...m,
-            { from: "system", text: "Insufficient credits." },
+            { from: "system", text: "No tienes créditos suficientes." },
           ]);
         } else {
           setMessages((m) => [
@@ -689,7 +688,7 @@ export default function Page() {
     // show a small system message indicating retry started
     setMessages((m) => [
       ...m,
-      { from: "system", text: "Retrying the edit..." },
+      { from: "system", text: "Reintentando la edición..." },
     ]);
 
     try {
@@ -701,13 +700,13 @@ export default function Page() {
             ...m,
             {
               from: "system",
-              text: "The editing service is still unavailable. Please try again later.",
+              text: "El servicio de edición sigue sin estar disponible. Inténtalo de nuevo más tarde.",
             },
           ]);
         } else if (result.status === 402) {
           setMessages((m) => [
             ...m,
-            { from: "system", text: "Insufficient credits." },
+            { from: "system", text: "No tienes créditos suficientes." },
           ]);
         } else {
           setMessages((m) => [
@@ -840,10 +839,10 @@ export default function Page() {
                     className="object-contain"
                   />
                 </div>
-                <h1 className="chat-title">{UI_CONFIG.APP_NAME}</h1>
+                <h1 className="chat-title">Asesor Personal de Estilo</h1>
                 <p className="chat-sub">
-                  Get recommendations on garments, combinations, and how to
-                  enhance your silhouette.
+                  Recibe recomendaciones de prendas, combinaciones y cómo
+                  favorecer tu silueta.
                 </p>
               </div>
             ) : (
@@ -864,10 +863,10 @@ export default function Page() {
                       className="object-contain"
                     />
                   </div>
-                  <h1 className="chat-title">{UI_CONFIG.APP_NAME}</h1>
+                  <h1 className="chat-title">Asesor Personal de Estilo</h1>
                   <p className="chat-sub">
-                    Get recommendations on garments, combinations, and how to
-                    enhance your silhouette.
+                    Recibe recomendaciones de prendas, combinaciones y cómo
+                    favorecer tu silueta.
                   </p>
                 </div>
                 <div
@@ -900,7 +899,7 @@ export default function Page() {
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4 w-full">
                 <button
-                  aria-label="Select image"
+                  aria-label="Cargar foto"
                   onClick={handleUploadClick}
                   disabled={loading}
                   className="btn-accent flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3"
@@ -916,7 +915,7 @@ export default function Page() {
                 </button>
 
                 <button
-                  aria-label="Take photo"
+                  aria-label="Tomar foto"
                   onClick={() => setShowCamera(true)}
                   disabled={loading}
                   className="flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-3 rounded-lg font-semibold text-white bg-white/10 hover:bg-white/20 transition-colors border border-white/10"
@@ -926,7 +925,7 @@ export default function Page() {
                 </button>
 
                 <input
-                  aria-label="Select image file"
+                  aria-label="Elegir archivo de imagen"
                   type="file"
                   accept="image/*"
                   ref={fileInputRef}
@@ -1064,7 +1063,9 @@ export default function Page() {
               {/* Suggestions are only shown after an edited image exists to avoid confusion */}
               {editedUrl ? (
                 <>
-                  <h3 className="mb-2 text-sm font-medium">Try these ideas</h3>
+                  <h3 className="mb-2 text-sm font-medium">
+                    Prueba estas ideas
+                  </h3>
                   <div className="space-y-2">
                     {suggestions.map((s) => (
                       <button
@@ -1072,7 +1073,7 @@ export default function Page() {
                         className="suggestion"
                         onClick={() => handleSuggestionClick(s)}
                         disabled={loading}
-                        aria-label={`Suggestion: ${s}`}
+                        aria-label={`Sugerencia: ${s}`}
                       >
                         {s}
                       </button>
@@ -1132,7 +1133,7 @@ export default function Page() {
         </div>
       )}
 
-      <section className="chat-shell" aria-label="Style advisor">
+      <section className="chat-shell" aria-label="Asesor de estilo">
         <header className="chat-header">
           <h1 className="text-3xl font-bold mt-4 tracking-tight">
             Tu Asesor Personal de Estilo
@@ -1276,7 +1277,7 @@ export default function Page() {
             e.preventDefault();
             handleGenerate();
           }}
-          aria-label="Input controls"
+          aria-label="Controles de entrada"
         >
           <textarea
             value={prompt}
@@ -1560,20 +1561,20 @@ function CameraModal({
             <div className="mb-6 bg-red-500/20 p-4 rounded-full w-16 h-16 flex items-center justify-center mx-auto text-red-500">
               <Camera size={32} />
             </div>
-            <h3 className="text-xl font-bold mb-2">Camera problem</h3>
+            <h3 className="text-xl font-bold mb-2">Problema con la cámara</h3>
             <p className="mb-6 text-gray-300 whitespace-pre-wrap">{error}</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={() => setFacingMode((prev) => prev)}
                 className="btn-accent px-6 py-2 rounded-lg"
               >
-                Try again
+                Reintentar
               </button>
               <button
                 onClick={onClose}
                 className="px-6 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
               >
-                Cancel
+                Cancelar
               </button>
             </div>
           </div>
@@ -1589,6 +1590,7 @@ function CameraModal({
             <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-black/90 via-black/50 to-transparent flex justify-between items-center">
               <button
                 onClick={onClose}
+                aria-label="Cerrar cámara"
                 className="p-3 rounded-full bg-white/10 text-white hover:bg-white/20 backdrop-blur-md transition-all"
               >
                 <X size={24} />
@@ -1596,6 +1598,7 @@ function CameraModal({
 
               <button
                 onClick={handleCapture}
+                aria-label="Tomar la foto"
                 className="p-1 rounded-full border-4 border-white/30 hover:border-white/50 transition-all transform hover:scale-105"
               >
                 <div className="w-16 h-16 rounded-full bg-white hover:bg-gray-200 transition-colors"></div>
@@ -1603,6 +1606,7 @@ function CameraModal({
 
               <button
                 onClick={toggleCamera}
+                aria-label="Cambiar de cámara"
                 className="p-3 rounded-full bg-white/10 text-white hover:bg-white/20 backdrop-blur-md transition-all"
               >
                 <SwitchCamera size={24} />

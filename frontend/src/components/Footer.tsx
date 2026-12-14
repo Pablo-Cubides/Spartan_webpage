@@ -30,11 +30,11 @@ export default function Footer() {
           <h2 className="uppercase text-red-500 text-xs font-bold mb-3 tracking-widest">
             Navegación
           </h2>
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col">
             <li>
               <Link
                 href="/blog"
-                className="text-gray-200 hover:text-white transition text-sm"
+                className="inline-flex min-h-11 items-center text-gray-200 hover:text-white transition text-sm"
               >
                 Blog
               </Link>
@@ -42,7 +42,7 @@ export default function Footer() {
             <li>
               <Link
                 href="/herramientas"
-                className="text-gray-200 hover:text-white transition text-sm"
+                className="inline-flex min-h-11 items-center text-gray-200 hover:text-white transition text-sm"
               >
                 Herramientas
               </Link>
@@ -50,7 +50,7 @@ export default function Footer() {
             <li>
               <Link
                 href="/nosotros"
-                className="text-gray-200 hover:text-white transition text-sm"
+                className="inline-flex min-h-11 items-center text-gray-200 hover:text-white transition text-sm"
               >
                 Nosotros
               </Link>
@@ -93,7 +93,7 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Síguenos en X (Twitter)"
-              className="text-gray-300 hover:text-white transition"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-300 hover:text-white transition"
             >
               {/* X */}
               <svg
@@ -118,7 +118,7 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Síguenos en Instagram"
-              className="text-gray-300 hover:text-white transition"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-300 hover:text-white transition"
             >
               {/* Instagram */}
               <svg
@@ -152,7 +152,7 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Síguenos en Facebook"
-              className="text-gray-300 hover:text-white transition"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-300 hover:text-white transition"
             >
               {/* Facebook */}
               <svg
@@ -173,7 +173,7 @@ export default function Footer() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Síguenos en TikTok"
-              className="text-gray-300 hover:text-white transition"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-300 hover:text-white transition"
             >
               {/* TikTok */}
               <svg
@@ -198,13 +198,13 @@ export default function Footer() {
           <div className="flex gap-4">
             <Link
               href="/terminos-y-condiciones"
-              className="text-gray-300 hover:text-white transition"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-300 hover:text-white transition"
             >
               Términos y Condiciones
             </Link>
             <Link
               href="/politica-de-privacidad"
-              className="text-gray-300 hover:text-white transition"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-300 hover:text-white transition"
             >
               Política de Privacidad
             </Link>
