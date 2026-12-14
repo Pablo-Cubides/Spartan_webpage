@@ -115,6 +115,11 @@ const nextConfig: NextConfig = {
         source: "/api/v1/:path*",
         destination: "/api/:path*",
       },
+      // Sitemap y llms se generan en rutas normales para poder invalidarlas con revalidatePath sobre el destino
+      // al publicar o pausar (lib/seo/revalidate.ts).
+      { source: "/sitemap.xml", destination: "/seo/sitemap" },
+      { source: "/llms.txt", destination: "/seo/llms" },
+      { source: "/llms-full.txt", destination: "/seo/llms-full" },
     ],
   }),
 

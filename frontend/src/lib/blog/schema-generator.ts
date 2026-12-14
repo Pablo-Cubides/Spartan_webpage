@@ -4,6 +4,7 @@
  */
 
 import { BlogBreadcrumb } from "@/types/blog";
+import { AUTHOR_SLUG } from "@/lib/seo/authors";
 
 interface SchemaOptions {
   baseUrl: string;
@@ -45,7 +46,7 @@ export function generateBlogPostingSchema(
         name:
           ((typedPost.author as Record<string, unknown>).name as
             string | null) || "Triarvon",
-        url: `${options.baseUrl}/autor/${((typedPost.author as Record<string, unknown>).name as string | null)?.toLowerCase().replace(/\s+/g, "-")}`,
+        url: `${options.baseUrl}/autor/${AUTHOR_SLUG(((typedPost.author as Record<string, unknown>).name as string | null) || "Triarvon")}`,
         image: (typedPost.author as Record<string, unknown>).avatar_id
           ? {
               "@type": "ImageObject",
@@ -252,7 +253,7 @@ export function generatePersonSchema(
     "@context": "https://schema.org",
     "@type": "Person",
     name: author.name,
-    url: `${baseUrl}/autor/${author.name.toLowerCase().replace(/\s+/g, "-")}`,
+    url: `${baseUrl}/autor/${AUTHOR_SLUG(author.name)}`,
     image: author.avatar,
     description: author.bio,
     knowsAbout: author.expertise_areas || [],
