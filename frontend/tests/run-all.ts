@@ -24,6 +24,8 @@ async function runAllTests() {
     const authRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'auth', 'agent-key.test.ts')], { stdio: 'inherit', env: process.env });
     if (authRun.status !== 0) throw new Error('Admin auth test failed');
 
+    // Plantilla de artículo sin bloque de fuentes genéricas (sin BD)
+    await import('./blog/no-generic-sources.test.js');
     // Test 1: Asesor Estilo Config (no DB required)
     console.log('\n--- [1/3] Asesor Estilo Config Test ---');
     const { runAsesorEstiloConfigTest } = await import('./asesor-estilo/config.test.js');
