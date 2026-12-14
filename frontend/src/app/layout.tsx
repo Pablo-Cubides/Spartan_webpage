@@ -271,10 +271,17 @@ export default function RootLayout({
       </head>
       <body className="relative flex size-full min-h-screen flex-col bg-[#141414] text-white font-sans">
         <SectionBreadcrumbSchema />
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-3 focus:text-black focus:font-bold"
+        >
+          Saltar al contenido
+        </a>
         <Header />
         <main
           id="main-content"
-          className="flex-1 flex flex-col min-h-[calc(100vh-160px)]"
+          tabIndex={-1}
+          className="flex-1 flex flex-col min-h-[calc(100vh-160px)] focus:outline-none"
         >
           {children}
         </main>

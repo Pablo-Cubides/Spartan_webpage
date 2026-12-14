@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import {
   signInWithEmailAndPassword,
@@ -101,10 +101,67 @@ export default function ModalLogin({
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // onClose suele ser una función nueva en cada render del padre: se guarda en
+  // una ref para que el efecto de foco no se reinicie (y no robe el foco).
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   // Limpiar mensaje al cambiar de tab
   useEffect(() => {
     setMsg(null);
   }, [tab]);
+
+  // Accesibilidad: Escape cierra, el foco queda atrapado dentro del diálogo
+  // y vuelve al elemento que lo abrió al cerrarse.
+  useEffect(() => {
+    if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialogRef.current
+      ?.querySelector<HTMLInputElement>("[data-autofocus]")
+      ?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (
+        e.shiftKey &&
+        (active === first || !dialogRef.current.contains(active))
+      ) {
+        e.preventDefault();
+        last.focus();
+      } else if (
+        !e.shiftKey &&
+        (active === last || !dialogRef.current.contains(active))
+      ) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+      previouslyFocused?.focus?.();
+    };
+  }, [open]);
 
   if (!open) return null;
 
@@ -202,15 +259,38 @@ export default function ModalLogin({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl bg-[#181111] p-8 border border-[#392828] shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-login-titulo"
+        className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl bg-[#181111] px-5 py-8 sm:p-8 border border-[#392828] shadow-2xl"
+      >
+        <h2 id="modal-login-titulo" className="sr-only">
+          {tab === "login"
+            ? "Iniciar sesión en Triarvon"
+            : "Crear cuenta en Triarvon"}
+        </h2>
         {/* Cerrar */}
         <button
-          className="absolute right-5 top-5 text-[#ba9c9c] hover:text-white"
+          type="button"
+          className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-lg text-[#ba9c9c] hover:text-white hover:bg-[#392828]"
           onClick={onClose}
-          aria-label="Close"
+          aria-label="Cerrar"
         >
-          <svg width={24} height={24} fill="currentColor" viewBox="0 0 24 24">
+          <svg
+            aria-hidden="true"
+            width={24}
+            height={24}
+            fill="currentColor"
+            viewBox="0 0 24 24"
+          >
             <path
               d="M6 6l12 12M18 6l-12 12"
               stroke="currentColor"
@@ -306,8 +386,10 @@ export default function ModalLogin({
           <input
             type="email"
             required
-            autoFocus
+            data-autofocus
             placeholder="Correo Electrónico"
+            aria-label="Correo electrónico"
+            autoComplete="email"
             className="rounded-lg bg-[#222] border border-[#392828] px-3 py-2 text-sm text-white placeholder-[#888] focus:outline-none focus:border-[#c20909]"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -316,6 +398,8 @@ export default function ModalLogin({
             type="password"
             required
             placeholder="Contraseña"
+            aria-label="Contraseña"
+            autoComplete={tab === "login" ? "current-password" : "new-password"}
             minLength={6}
             className="rounded-lg bg-[#222] border border-[#392828] px-3 py-2 text-sm text-white placeholder-[#888] focus:outline-none focus:border-[#c20909]"
             value={password}
