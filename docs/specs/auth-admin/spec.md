@@ -55,6 +55,9 @@ Proveer un sistema de autenticación basado en Firebase con roles en DB (user, e
 - El cambio de rol es efectivo inmediatamente (no requiere logout/login del afectado en el servidor — el token se revalida en cada request). {@test: frontend/tests/users/signup-bonus.test.ts}
 - Al hacer login, `POST /api/auth/sync` crea o actualiza el registro en DB. {@test: frontend/tests/users/signup-bonus.test.ts}
 - Al hacer logout, la cookie `__session` es eliminada. {@test: frontend/tests/users/signup-bonus.test.ts}
+- La clave del agente de publicación solo se acepta si `BLOG_AGENT_API_KEY` está definida y no es el valor que se publicó en el repositorio; se compara en tiempo constante. Sin variable, cualquier Bearer de agente recibe `401`. {@test: frontend/tests/auth/agent-key.test.ts}
+- El rol de administrador sale solo de la BD. Si la consulta falla, se deniega el acceso (`401`), aunque el email del token contenga «admin». {@test: frontend/tests/auth/agent-key.test.ts}
+- El panel de blog solo envía el ID token de Firebase de la sesión; sin sesión pide iniciar sesión y no llama a la API. {@test: frontend/tests/auth/agent-key.test.ts} (comprobación sobre el código fuente del panel: no contiene la clave ni un respaldo cuando falta el token)
 
 ## API Contracts
 

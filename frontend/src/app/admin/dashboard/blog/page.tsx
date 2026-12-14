@@ -78,6 +78,16 @@ const CATEGORIES = [
   },
 ];
 
+const SESSION_REQUIRED =
+  "Inicia sesión con tu cuenta de administrador para gestionar los artículos.";
+
+/** ID token de Firebase del administrador, o null si no hay sesión. El panel nunca usa la clave del agente. */
+async function getAdminIdToken(): Promise<string | null> {
+  if (!auth) return null;
+  await auth.authStateReady();
+  return (await auth.currentUser?.getIdToken()) ?? null;
+}
+
 export default function AdminBlogManagement() {
   const [articles, setArticles] = useState<BlogArticle[]>([]);
   const [metrics, setMetrics] = useState<BlogMetrics>({
@@ -88,6 +98,7 @@ export default function AdminBlogManagement() {
     byAgent: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
@@ -123,8 +134,11 @@ export default function AdminBlogManagement() {
   const fetchArticles = async () => {
     try {
       setLoading(true);
-      const token =
-        (await auth?.currentUser?.getIdToken()) || "triarvon-agent-key-2026";
+      const token = await getAdminIdToken();
+      if (!token) {
+        setSessionError(SESSION_REQUIRED);
+        return;
+      }
 
       const res = await fetch("/api/admin/blog/articles", {
         headers: {
@@ -156,8 +170,11 @@ export default function AdminBlogManagement() {
     setActionLoadingId(article.id);
 
     try {
-      const token =
-        (await auth?.currentUser?.getIdToken()) || "triarvon-agent-key-2026";
+      const token = await getAdminIdToken();
+      if (!token) {
+        setSessionError(SESSION_REQUIRED);
+        return;
+      }
       const res = await fetch(`/api/admin/blog/articles/${article.id}`, {
         method: "PATCH",
         headers: {
@@ -198,8 +215,11 @@ export default function AdminBlogManagement() {
   const handleDeleteArticle = async (id: number | string) => {
     setActionLoadingId(id);
     try {
-      const token =
-        (await auth?.currentUser?.getIdToken()) || "triarvon-agent-key-2026";
+      const token = await getAdminIdToken();
+      if (!token) {
+        setSessionError(SESSION_REQUIRED);
+        return;
+      }
       const res = await fetch(`/api/admin/blog/articles/${id}`, {
         method: "DELETE",
         headers: {
@@ -229,8 +249,11 @@ export default function AdminBlogManagement() {
     setManualError(null);
 
     try {
-      const token =
-        (await auth?.currentUser?.getIdToken()) || "triarvon-agent-key-2026";
+      const token = await getAdminIdToken();
+      if (!token) {
+        setManualError(SESSION_REQUIRED);
+        return;
+      }
       const res = await fetch("/api/admin/blog/articles", {
         method: "POST",
         headers: {
@@ -311,7 +334,8 @@ export default function AdminBlogManagement() {
     typeof window !== "undefined"
       ? `${window.location.origin}/api/admin/blog/articles`
       : "https://triarvon.com/api/admin/blog/articles";
-  const apiKey = "triarvon-agent-key-2026";
+  // La clave real vive solo en BLOG_AGENT_API_KEY (Vercel) y en el agente. El panel muestra el nombre, nunca el valor.
+  const apiKey = "<valor de BLOG_AGENT_API_KEY>";
 
   const codeSnippets = {
     python: `# Script para publicar desde tu Agente (Python / CrewAI / LangChain)
@@ -387,6 +411,14 @@ curl -X POST "${endpointUrl}" \\
 
   return (
     <div className="min-h-screen pb-16 space-y-8">
+      {sessionError && (
+        <p
+          role="alert"
+          className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+        >
+          {sessionError}
+        </p>
+      )}
       {/* Top Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-gray-800 pb-6">
         <div>

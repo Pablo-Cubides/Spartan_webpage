@@ -1,7 +1,11 @@
 import { verifyIdToken } from "./firebaseAdmin";
 import { prisma } from "./prisma";
+import { createHash, timingSafeEqual } from "crypto";
 
-export const BLOG_AGENT_DEFAULT_KEY = "triarvon-agent-key-2026";
+// SHA-256 de la clave que estuvo escrita en el codigo (repo publico) y sigue en .env.example. Si alguien la
+// configura como BLOG_AGENT_API_KEY, se trata como no configurada: es publica y no protege nada.
+const PUBLISHED_AGENT_KEY_SHA256 =
+  "14daa6b022547db63a05a28def6ed86f22b388f516182c8a877eab0a6bc4affc";
 
 export interface AuthenticatedUser {
   id?: number;
@@ -10,6 +14,27 @@ export interface AuthenticatedUser {
   email?: string;
   role: string;
   isAgent?: boolean;
+}
+
+/**
+ * Compara el token con BLOG_AGENT_API_KEY en tiempo constante. Falla cerrado: sin variable (o vacia), nunca coincide.
+ */
+export function isAgentKey(token: string): boolean {
+  const configured = process.env.BLOG_AGENT_API_KEY?.trim();
+  if (!configured || !token) return false;
+  if (
+    createHash("sha256").update(configured).digest("hex") ===
+    PUBLISHED_AGENT_KEY_SHA256
+  ) {
+    console.error(
+      "[auth] BLOG_AGENT_API_KEY tiene el valor publicado en el repositorio: clave de agente desactivada.",
+    );
+    return false;
+  }
+  const expected = Buffer.from(configured, "utf8");
+  const received = Buffer.from(token, "utf8");
+  if (expected.length !== received.length) return false;
+  return timingSafeEqual(expected, received);
 }
 
 /**
@@ -26,10 +51,8 @@ export async function verifyAdminOrAgentKey(
   const token = authHeader.split("Bearer ")[1]?.trim();
   if (!token) return null;
 
-  // Check Agent API Key
-  const configuredApiKey =
-    process.env.BLOG_AGENT_API_KEY || BLOG_AGENT_DEFAULT_KEY;
-  if (token === configuredApiKey) {
+  // Clave del agente que publica articulos. Sin BLOG_AGENT_API_KEY configurada, esta via se rechaza siempre.
+  if (isAgentKey(token)) {
     return {
       role: "admin",
       name: "Agente Autónomo Triarvon",
@@ -42,6 +65,7 @@ export async function verifyAdminOrAgentKey(
     const decoded = await verifyIdToken(token);
     const uid = decoded.uid;
 
+    // El rol sale solo de la BD. Si la consulta falla, se deniega (antes, un email que contuviera «admin» bastaba).
     try {
       const user = await prisma.user.findUnique({
         where: { uid },
@@ -50,16 +74,11 @@ export async function verifyAdminOrAgentKey(
       if (user && user.role === "admin") {
         return user;
       }
-    } catch {
-      // If DB is not connected locally but Firebase says it's admin or email is admin
-      if (decoded.email && decoded.email.includes("admin")) {
-        return {
-          uid,
-          email: decoded.email,
-          name: decoded.name || "Admin",
-          role: "admin",
-        };
-      }
+    } catch (error) {
+      console.error(
+        "[auth] No se pudo comprobar el rol en la BD; acceso denegado:",
+        error instanceof Error ? error.message : "error desconocido",
+      );
     }
 
     return null;

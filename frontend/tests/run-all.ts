@@ -1,6 +1,7 @@
 
 import dotenv from 'dotenv';
 import path from 'path';
+import { spawnSync } from 'child_process';
 
 // Load environment FIRST, before anything else
 const envPath = path.resolve(process.cwd(), '.env.local');
@@ -18,6 +19,11 @@ async function runAllTests() {
   let failedTests = 0;
 
   try {
+    // Seguridad de la autenticación de administración (no usa BD real: la simula caída). Proceso aparte.
+    console.log('\n--- Admin Auth Test ---');
+    const authRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'auth', 'agent-key.test.ts')], { stdio: 'inherit', env: process.env });
+    if (authRun.status !== 0) throw new Error('Admin auth test failed');
+
     // Test 1: Asesor Estilo Config (no DB required)
     console.log('\n--- [1/3] Asesor Estilo Config Test ---');
     const { runAsesorEstiloConfigTest } = await import('./asesor-estilo/config.test.js');
