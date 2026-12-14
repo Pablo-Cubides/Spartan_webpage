@@ -49,6 +49,7 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 
 | Variable | Criticality | Visibility | Feature Spec | Notes |
 |----------|-------------|------------|--------------|-------|
+| `BLOG_AGENT_API_KEY` | `critical` | server | [docs/specs/auth-admin/spec.md](auth-admin/spec.md) | Clave Bearer del agente que publica artículos (`/api/admin/**`, rol admin). Sin ella la vía de agente queda cerrada; el valor que estuvo en el repositorio se rechaza siempre. **Never log or expose**; rotar si se filtra. |
 | `NEXT_PUBLIC_FIREBASE_API_KEY` | `critical` | public | [docs/specs/auth-admin/spec.md](auth-admin/spec.md) | Firebase web client key |
 | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | `critical` | public | [docs/specs/auth-admin/spec.md](auth-admin/spec.md) | |
 | `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | `critical` | public | [docs/specs/auth-admin/spec.md](auth-admin/spec.md) | |
