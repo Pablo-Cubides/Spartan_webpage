@@ -102,9 +102,9 @@ export default function TerminosPage() {
           </li>
           <li>
             <strong>Procesamiento de pagos:</strong> Los paquetes de créditos se
-            comercializan a través de pasarelas de pago seguras y reconocidas
-            internacionalmente (Stripe y MercadoPago), las cuales garantizan el
-            cifrado de extremo a extremo de las transacciones.
+            comercializan a través de una pasarela de pago segura y reconocida
+            internacionalmente (MercadoPago), la cual garantiza el cifrado de
+            extremo a extremo de las transacciones.
           </li>
           <li>
             <strong>Condición no reembolsable:</strong> Debido a que el

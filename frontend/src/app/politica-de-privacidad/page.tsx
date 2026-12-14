@@ -58,7 +58,7 @@ export default function PrivacidadPage() {
               <strong className="text-white">Pagos y Transacciones:</strong> No
               almacenamos números de tarjetas de crédito ni credenciales
               bancarias en nuestros servidores; todos los cobros se gestionan
-              mediante pasarelas cifradas certificadas (Stripe y MercadoPago).
+              mediante una pasarela cifrada certificada (MercadoPago).
             </li>
             <li>
               <strong className="text-white">Derechos del Usuario:</strong>{" "}
