@@ -1,5 +1,5 @@
 ---
-version: "1.5"
+version: "1.6"
 status: active
 owner: engineering
 last_changed: "2026-12-21"
@@ -66,7 +66,7 @@ Proveer un sistema de autenticación basado en Firebase con roles en DB (user, e
 - `prisma/seed.ts` (borra todos los `BlogPost`) se niega a ejecutarse en producción o en Vercel, y sin `SEED_CONFIRM_DELETE_BLOG_POSTS` igual al host de `DATABASE_URL`. {@test: frontend/tests/security/f1b-backend.test.ts}
 - Las pruebas no leen `.env.local`: `DATABASE_URL` es una BD inexistente salvo que se defina `TEST_DATABASE_URL` (las pruebas que escriben en BD la exigen). `qa:security:deps` falla con vulnerabilidades high/critical de producción que no estén en `scripts/audit-exceptions.json` con motivo y fecha de revisión vigente. {@test: frontend/tests/security/f1b-backend.test.ts}
 - Google Analytics solo se carga y envía datos si la persona pulsa «Aceptar» en el aviso de cookies (`localStorage.cookie_consent = "accepted"`). Con «Rechazar» (`"rejected"`) o sin elección no se pide gtag.js ni sale ninguna petición a Google. El valor antiguo `"true"` (el aviso solo tenía «Aceptar») cuenta como sin elección. Consent Mode v2: `analytics_storage` en denied hasta aceptar y las señales de publicidad siempre en denied. {@test: frontend/tests/privacy/consent.test.ts}
-- Al guardar «Rechazar» (también después de haber aceptado, desde «Preferencias de cookies» en el pie), se borran las cookies `_ga` y `_ga_*` en el host y en cada dominio padre (p. ej. `.triarvon.com`), con path `/`. Las demás cookies no se tocan. {@test: frontend/tests/privacy/ga-cookies.test.ts}
+- Al guardar «Rechazar» (también después de haber aceptado, desde «Preferencias de cookies» en el pie), se borran las cookies `_ga` y `_ga_*` en el host y en cada dominio padre (p. ej. `.triarvon.com`), con path `/`, después de pasar `analytics_storage` a denied si gtag ya estaba cargado. Como gtag puede reescribir `_ga_<id>` al descargar la página, el script de arranque las vuelve a borrar en cada carga con «rejected». Las demás cookies no se tocan. {@test: frontend/tests/privacy/ga-cookies.test.ts}
 - La CSP permite los dominios de GA4 sin funciones de publicidad de la guía de Google: `script-src` www.googletagmanager.com; `img-src` www.googletagmanager.com y `*.google-analytics.com`; `connect-src` los mismos más `*.google.com`. {@test: frontend/tests/privacy/consent.test.ts}
 
 ## API Contracts
