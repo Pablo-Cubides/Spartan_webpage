@@ -207,7 +207,8 @@ export default function PrivacidadPage() {
         <p>
           Usamos cookies esenciales para mantener tu sesión iniciada. Las
           cookies analíticas (Google Analytics) solo se activan si las aceptas
-          en el aviso de cookies, y puedes rechazarlas.
+          en el aviso de cookies. Puedes rechazarlas o cambiar tu elección en
+          cualquier momento en «Preferencias de cookies», en el pie de página.
         </p>
 
         <h2 className="text-2xl font-bold text-white pt-4">6. Tus derechos</h2>

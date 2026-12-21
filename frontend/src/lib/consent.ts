@@ -10,6 +10,8 @@
  *   arranque carga GA en ese momento, sin recargar la página.
  * - Consent Mode v2: `analytics_storage` pasa a granted al aceptar; las señales de publicidad quedan siempre en denied
  *   (no usamos Google Ads).
+ * - Al guardar `"rejected"` se borran las cookies de Google Analytics (`_ga` y `_ga_*`) que hubiera dejado una
+ *   aceptación anterior, en el host y en cada dominio padre (p. ej. `.triarvon.com`), con path `/`.
  */
 export const CONSENT_STORAGE_KEY = "cookie_consent";
 export const CONSENT_EVENT = "triarvon:cookie-consent";
@@ -26,11 +28,54 @@ export function readConsent(
   }
 }
 
+/** Nombres de las cookies de Google Analytics presentes en `document.cookie`: `_ga` y `_ga_<id>`. */
+export function analyticsCookieNames(cookieString: string): string[] {
+  return cookieString
+    .split(";")
+    .map((part) => part.split("=")[0].trim())
+    .filter((name) => name === "_ga" || name.startsWith("_ga_"));
+}
+
+/**
+ * Dominios en los que pudo quedar una cookie de GA para este host: el host y cada dominio padre con al menos dos
+ * etiquetas (www.triarvon.com → www.triarvon.com, triarvon.com). GA la pone por defecto en el dominio más alto
+ * posible (`.triarvon.com`). Con una IP o `localhost`, solo el host.
+ */
+export function cookieDomainsFor(hostname: string): string[] {
+  if (!hostname.includes(".") || /^[\d.]+$/.test(hostname)) return [hostname];
+  const labels = hostname.split(".");
+  const domains: string[] = [];
+  for (let i = 0; i <= labels.length - 2; i++)
+    domains.push(labels.slice(i).join("."));
+  return domains;
+}
+
+/** Borra `_ga` y `_ga_*`: una escritura caducada sin dominio (cookie del host) y otra por cada dominio, con path `/`. */
+export function clearAnalyticsCookies(
+  doc: Pick<Document, "cookie"> = document,
+  hostname: string = window.location.hostname,
+): void {
+  const expired = "expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=/";
+  for (const name of analyticsCookieNames(doc.cookie)) {
+    doc.cookie = `${name}=; ${expired}`;
+    for (const domain of cookieDomainsFor(hostname)) {
+      doc.cookie = `${name}=; ${expired}; domain=.${domain}`;
+    }
+  }
+}
+
 export function saveConsent(value: ConsentValue): void {
   try {
     localStorage.setItem(CONSENT_STORAGE_KEY, value);
   } catch {
     // Sin localStorage (modo privado estricto): la elección vale solo para esta página.
+  }
+  if (value === "rejected") {
+    try {
+      clearAnalyticsCookies();
+    } catch {
+      // Sin acceso a document.cookie: no hay nada que borrar.
+    }
   }
   window.dispatchEvent(new CustomEvent(CONSENT_EVENT, { detail: value }));
 }

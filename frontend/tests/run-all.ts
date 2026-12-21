@@ -37,6 +37,9 @@ async function runAllTests() {
     // F3/A1: Google Analytics solo con consentimiento y CSP de GA4
     const consentRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'privacy', 'consent.test.ts')], { stdio: 'inherit', env: process.env });
     if (consentRun.status !== 0) throw new Error('Consent (A1) test failed');
+    // F3/P11: al rechazar se borran las cookies de GA
+    const gaCookiesRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'privacy', 'ga-cookies.test.ts')], { stdio: 'inherit', env: process.env });
+    if (gaCookiesRun.status !== 0) throw new Error('GA cookies (P11) test failed');
     // F3/A2 y A4: informe del coach sin mensajes y registros sin datos personales
     const privacyRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'privacy', 'a2-a4.test.ts')], { stdio: 'inherit', env: process.env });
     if (privacyRun.status !== 0) throw new Error('Privacy A2/A4 test failed');
