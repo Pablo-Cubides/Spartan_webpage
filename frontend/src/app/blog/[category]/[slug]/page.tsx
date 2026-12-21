@@ -4,6 +4,7 @@ import { generateBlogPostingSchema } from "@/lib/blog/schema-generator";
 import { fitTitle } from "@/lib/seo/title";
 import { AUTHOR_SLUG } from "@/lib/seo/authors";
 import FAQSchema, { FAQItem } from "@/components/seo/FAQSchema";
+import ShareButton from "@/components/ShareButton";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -437,10 +438,13 @@ export default async function BlogPostPage({ params }: PageProps) {
               <span>Volver a {epicName}</span>
             </Link>
 
-            <button className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 text-gray-300 hover:bg-white/20 hover:text-white transition">
-              <Share2 className="w-4 h-4" />
+            <ShareButton
+              title={post.title}
+              className="flex min-h-11 items-center gap-2 px-4 py-2 rounded-lg bg-white/10 text-gray-300 hover:bg-white/20 hover:text-white transition"
+            >
+              <Share2 className="w-4 h-4" aria-hidden="true" />
               <span>Compartir</span>
-            </button>
+            </ShareButton>
           </div>
         </section>
 
