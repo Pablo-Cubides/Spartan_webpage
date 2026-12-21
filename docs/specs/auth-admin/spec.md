@@ -1,5 +1,5 @@
 ---
-version: "1.3"
+version: "1.4"
 status: active
 owner: engineering
 last_changed: "2026-12-21"
@@ -65,6 +65,8 @@ Proveer un sistema de autenticación basado en Firebase con roles en DB (user, e
 - `PUT /api/users/profile` no cambia el email (es el de la cuenta de Firebase): un email distinto del actual → `400 EMAIL_CHANGE_NOT_ALLOWED` sin cambiar nada; el mismo email se ignora. Tampoco acepta `avatar_id`. {@test: frontend/tests/security/f1b-backend.test.ts}
 - `prisma/seed.ts` (borra todos los `BlogPost`) se niega a ejecutarse en producción o en Vercel, y sin `SEED_CONFIRM_DELETE_BLOG_POSTS` igual al host de `DATABASE_URL`. {@test: frontend/tests/security/f1b-backend.test.ts}
 - Las pruebas no leen `.env.local`: `DATABASE_URL` es una BD inexistente salvo que se defina `TEST_DATABASE_URL` (las pruebas que escriben en BD la exigen). `qa:security:deps` falla con vulnerabilidades high/critical de producción que no estén en `scripts/audit-exceptions.json` con motivo y fecha de revisión vigente. {@test: frontend/tests/security/f1b-backend.test.ts}
+- Google Analytics solo se carga y envía datos si la persona pulsa «Aceptar» en el aviso de cookies (`localStorage.cookie_consent = "accepted"`). Con «Rechazar» (`"rejected"`) o sin elección no se pide gtag.js ni sale ninguna petición a Google. El valor antiguo `"true"` (el aviso solo tenía «Aceptar») cuenta como sin elección. Consent Mode v2: `analytics_storage` en denied hasta aceptar y las señales de publicidad siempre en denied. {@test: frontend/tests/privacy/consent.test.ts}
+- La CSP permite los dominios de GA4 sin funciones de publicidad de la guía de Google: `script-src` www.googletagmanager.com; `img-src` www.googletagmanager.com y `*.google-analytics.com`; `connect-src` los mismos más `*.google.com`. {@test: frontend/tests/privacy/consent.test.ts}
 
 ## API Contracts
 

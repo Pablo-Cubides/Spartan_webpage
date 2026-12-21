@@ -79,6 +79,10 @@ const nextConfig: NextConfig = {
           key: "Permissions-Policy",
           value: "camera=(self), microphone=(), geolocation=()",
         },
+        // CSP de Google Analytics 4 sin funciones de publicidad (F3/A1), según la guía de Google
+        // https://developers.google.com/tag-platform/security/guides/csp : script www.googletagmanager.com;
+        // img www.googletagmanager.com y *.google-analytics.com; connect además *.google.com (incluye
+        // region1.analytics.google.com y www.google.com).
         {
           key: "Content-Security-Policy",
           value: [
@@ -86,8 +90,8 @@ const nextConfig: NextConfig = {
             "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.googletagmanager.com https://js.stripe.com https://js.braintreegateway.com",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com",
-            "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com https://i.pravatar.cc https://images.unsplash.com https://replicate.delivery https://*.supabase.co https://*.r2.cloudflarestorage.com",
-            "connect-src 'self' https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.stripe.com https://*.supabase.co https://*.upstash.io https://api.openai.com https://generativelanguage.googleapis.com https://api.brevo.com",
+            "img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com https://res.cloudinary.com https://lh3.googleusercontent.com https://i.pravatar.cc https://images.unsplash.com https://replicate.delivery https://*.supabase.co https://*.r2.cloudflarestorage.com",
+            "connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.stripe.com https://*.supabase.co https://*.upstash.io https://api.openai.com https://generativelanguage.googleapis.com https://api.brevo.com",
             "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
             "media-src 'self'",
             "object-src 'none'",

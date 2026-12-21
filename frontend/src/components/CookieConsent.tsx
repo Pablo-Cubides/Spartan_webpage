@@ -1,19 +1,24 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { readConsent, saveConsent, type ConsentValue } from "@/lib/consent";
 
+/**
+ * Aviso de cookies (F3/A1). Guarda cookie_consent = "accepted" | "rejected" (src/lib/consent.ts).
+ * Aceptar carga Google Analytics en ese momento; Rechazar no carga nada. El aspecto lo rehace Diseño en F5 (U5) y el
+ * texto definitivo lo da Redacción: esta lógica y la clave se mantienen.
+ */
 export default function CookieConsent() {
   const [showConsent, setShowConsent] = useState(false);
 
   useEffect(() => {
-    const consent = localStorage.getItem("cookie_consent");
-    if (!consent) {
+    if (!readConsent()) {
       setShowConsent(true);
     }
   }, []);
 
-  const handleAccept = () => {
-    localStorage.setItem("cookie_consent", "true");
+  const choose = (value: ConsentValue) => {
+    saveConsent(value);
     setShowConsent(false);
   };
 
@@ -28,20 +33,28 @@ export default function CookieConsent() {
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex-1 text-center sm:text-left">
           <p className="text-gray-300 text-sm">
-            Utilizamos cookies para mejorar tu experiencia y analizar el uso de
-            nuestra plataforma. Al continuar navegando, aceptas nuestra{" "}
+            Usamos cookies analíticas (Google Analytics) solo si las aceptas.
+            Más información en nuestra{" "}
             <a
               href="/politica-de-privacidad"
               className="text-red-400 hover:underline font-medium"
             >
               Política de Privacidad
-            </a>{" "}
-            y el uso de cookies.
+            </a>
+            .
           </p>
         </div>
-        <div className="flex-shrink-0">
+        <div className="flex-shrink-0 flex gap-3">
           <button
-            onClick={handleAccept}
+            type="button"
+            onClick={() => choose("rejected")}
+            className="border border-gray-500 hover:border-gray-300 text-gray-200 px-6 py-2 rounded-lg font-medium text-sm transition-colors duration-200"
+          >
+            Rechazar
+          </button>
+          <button
+            type="button"
+            onClick={() => choose("accepted")}
             className="bg-[#D32F2F] hover:bg-[#b71c1c] text-white px-6 py-2 rounded-lg font-medium text-sm transition-colors duration-200 shadow-md hover:shadow-red-900/20"
           >
             Aceptar
