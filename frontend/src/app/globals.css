@@ -1,13 +1,22 @@
 /* globals.css */
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;700&display=swap');
+
+/* Fuentes (F5/U11): las carga next/font en app/layout.tsx (--font-inter, --font-noto-sans, --font-anton).
+   El antiguo @import de Google Fonts iba detrás de @import "tailwindcss" y Tailwind v4 lo descartaba: Anton no se
+   cargaba nunca y el cuerpo salía con la fuente del sistema. */
+@theme inline {
+  --font-sans: var(--font-inter), var(--font-noto-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-anton), "Arial Narrow", sans-serif;
+}
 
 @layer base {
   body {
-    font-family: 'Inter', sans-serif;
+    font-family: var(--font-sans);
   }
   .font-display {
-    font-family: 'Anton', sans-serif;
+    font-family: var(--font-display);
+    /* Anton solo tiene peso 400: sin esto, font-bold genera una negrita falsa y borrosa. */
+    font-synthesis-weight: none;
   }
   .text-muted-foreground {
     color: #d1d5db !important;
@@ -170,11 +179,11 @@
   float: left;
   font-size: 4rem;
   line-height: 1;
-  font-weight: 700;
+  font-weight: 400; /* Anton solo tiene 400; con 700 salía una negrita falsa */
   color: var(--article-accent);
   margin-right: 0.75rem;
   margin-top: 0.1rem;
-  font-family: 'Anton', sans-serif;
+  font-family: var(--font-display);
 }
 
 /* Paragraph styling */

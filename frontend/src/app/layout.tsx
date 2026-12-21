@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import CookieConsent from "@/components/CookieConsent";
 import { analyticsBootScript } from "@/lib/consent";
 import SectionBreadcrumbSchema from "@/components/seo/SectionBreadcrumbSchema";
-import { Inter, Noto_Sans } from "next/font/google";
+import { Anton, Inter, Noto_Sans } from "next/font/google";
 import { assertEnvironment } from "@/lib/config/validate-env";
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/react";
@@ -23,6 +23,13 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const notoSans = Noto_Sans({
   subsets: ["latin"],
   variable: "--font-noto-sans",
+});
+// Titulares (.font-display) y capitular (F5/U11). Antes se pedía con un @import de globals.css que Tailwind v4
+// descartaba, así que Anton no llegaba a cargarse.
+const anton = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-anton",
 });
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
@@ -225,7 +232,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" className={`${inter.variable} ${notoSans.variable}`}>
+    <html lang="es" className={`${inter.variable} ${notoSans.variable} ${anton.variable}`}>
       <head>
         {/* Google Analytics (F3/A1): el id sigue en el HTML, pero gtag.js solo se pide y solo envía datos si la persona
             acepta las cookies analíticas (cookie_consent = "accepted"). Con "rejected" o sin elección, ninguna petición
