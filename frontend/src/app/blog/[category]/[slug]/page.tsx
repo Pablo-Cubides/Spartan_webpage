@@ -5,6 +5,7 @@ import { fitTitle } from "@/lib/seo/title";
 import { AUTHOR_SLUG } from "@/lib/seo/authors";
 import FAQSchema, { FAQItem } from "@/components/seo/FAQSchema";
 import ShareButton from "@/components/ShareButton";
+import ToolCta from "@/components/ToolCta";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -408,21 +409,11 @@ export default async function BlogPostPage({ params }: PageProps) {
 
             {/* End CTA */}
             <div className="mt-8 pt-8 border-t border-white/10">
-              <div className="bg-linear-to-r from-red-900/30 to-transparent p-6 rounded-xl border border-red-500/20">
-                <p className="text-white font-bold text-lg mb-2">
-                  ¿Te gustó este artículo?
-                </p>
-                <p className="text-gray-400 mb-4">
-                  Compártelo con otros triarvons y sigue explorando más
-                  contenido.
-                </p>
-                <Link
-                  href={`/blog/${category}`}
-                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-lg font-semibold transition-colors"
-                >
-                  Ver más en {epicName}
-                </Link>
-              </div>
+              <ToolCta
+                category={category}
+                slug={slug}
+                categoryName={epicName}
+              />
             </div>
           </article>
         </section>
