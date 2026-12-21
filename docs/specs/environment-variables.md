@@ -207,6 +207,7 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 | Variable | Criticality | Visibility | Feature Spec | Notes |
 |----------|-------------|------------|--------------|-------|
 | `MONITORING_ENABLED` | `low` | server | — | |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | `low` | public | [docs/specs/auth-admin/spec.md](auth-admin/spec.md) | Id de Google Analytics 4. Default en código: `G-W4EP5DLSPH`. GA solo se carga si la persona acepta las cookies analíticas (F3/A1) |
 | `LOG_LEVEL` | `low` | server | — | Default: info |
 | `SENTRY_DSN` | `medium` | server | — | Server-side error tracking. See `frontend/sentry.server.config.example.ts` |
 | `NEXT_PUBLIC_SENTRY_DSN` | `medium` | public | — | Browser error tracking. See `frontend/sentry.client.config.example.ts` |
