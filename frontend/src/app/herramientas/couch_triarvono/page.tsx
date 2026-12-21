@@ -11,6 +11,7 @@ import BuyCredits from "@/components/BuyCredits";
 import { Breadcrumb } from "@/components/Breadcrumb";
 
 import { useCoachChat } from "./useCoachChat";
+import { pickInitialCoach } from "./initialCoach";
 import { COACHES } from "@/lib/coach-triarvon/config/coaches.config";
 import type { ProfileData } from "./types";
 
@@ -34,6 +35,16 @@ export default function CoachTriarvonPage() {
 
   // Initialize coach chat hook with empty coaches (will be populated after fetch)
   const chatState = useCoachChat([]);
+  const [initialCoach, setInitialCoach] = useState<string | null>(null);
+
+  // Selecciona el coach inicial cuando la lista ya está cargada en el hook (F5/U12).
+  useEffect(() => {
+    if (!initialCoach) return;
+    if (!chatState.coaches.some((c) => c.id === initialCoach)) return;
+    chatState.selectCoach(initialCoach);
+    setInitialCoach(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCoach, chatState.coaches]);
 
   // Fetch profile and coaches on mount
   useEffect(() => {
@@ -89,13 +100,14 @@ export default function CoachTriarvonPage() {
           messagesRemaining: (data.credits || 5) * 5,
         });
 
-        // Auto-select the general coach (main coach) if available
-        const generalCoach = coaches.find(
-          (c: { id: string }) => c.id === "general",
+        // Coach inicial: el de ?coach= si está habilitado; si no, el general (F5/U12). Se selecciona en el efecto
+        // de abajo, cuando la lista ya está en el estado del hook (selectCoach la lee para el modal de bienvenida).
+        setInitialCoach(
+          pickInitialCoach(
+            new URLSearchParams(window.location.search).get("coach"),
+            coaches.map((c: { id: string }) => c.id),
+          ),
         );
-        if (generalCoach) {
-          chatState.selectCoach("general");
-        }
 
         setPageState("chat");
       } catch (error) {
