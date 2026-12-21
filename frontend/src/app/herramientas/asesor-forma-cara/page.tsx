@@ -838,9 +838,9 @@ export default function Page() {
                   El visagismo es la disciplina técnica que estudia las
                   proporciones de los tres tercios faciales (superior, medio e
                   inferior) para proyectar armonía y simetría mediante el
-                  estilismo capilar y el afeitado. Nuestra red neuronal aplica
-                  estos principios para optimizar tu presencia sin alterar tus
-                  rasgos esenciales.
+                  estilismo capilar y el afeitado. Las recomendaciones de la
+                  herramienta las genera la IA de Google (Gemini) a partir de tu
+                  foto.
                 </p>
                 <div className="pt-2 flex flex-wrap gap-4 text-gray-400 border-t border-white/5">
                   <a
