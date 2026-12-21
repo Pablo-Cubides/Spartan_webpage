@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from "next/server";
 import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
 import { verifyBlogAgent } from "@/lib/server/auth";
+import { internalLinkWarnings } from "@/lib/blog/internalLinks";
 import {
   updateBlogArticle,
   deleteBlogArticle,
@@ -75,10 +76,20 @@ export async function PATCH(
 
     revalidateBlogSurfaces(previous, updated);
 
+    // Solo si se cambió el contenido: aviso de enlaces internos rotos o redirigidos (F1/S15)
+    const linkCheck =
+      typeof body?.content === "string"
+        ? await internalLinkWarnings(
+            updated.content,
+            `/blog/${updated.category_slug}/${updated.slug}`,
+          )
+        : {};
+
     return NextResponse.json({
       success: true,
       message: `Artículo actualizado (${updated.status})`,
       article: updated,
+      ...linkCheck,
     });
   } catch (error: unknown) {
     const message =

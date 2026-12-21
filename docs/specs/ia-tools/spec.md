@@ -1,8 +1,8 @@
 ---
-version: "1.2"
+version: "1.3"
 status: active
 owner: engineering
-last_changed: "2026-04-29"
+last_changed: "2026-12-21"
 ---
 
 # Spec: IA Tools — Coach Triarvon y Asesor de Estilo
@@ -44,7 +44,9 @@ Proveer herramientas IA especializadas que:
 - El sistema verifica la cuota gratuita mensual antes de cada mensaje. Si se agota, descuenta 1 crédito. {@test: frontend/tests/asesor-estilo/config.test.ts}
 - Si el usuario no tiene créditos ni cuota gratuita, el mensaje es rechazado con `402`. {@test: frontend/tests/asesor-estilo/config.test.ts}
 - Todos los mensajes se almacenan cifrados. El contenido nunca se persiste en texto plano. {@test: frontend/tests/asesor-estilo/config.test.ts}
+- La clave de cifrado de los mensajes se deriva una sola vez por proceso (no en cada mensaje), con la misma derivación: los mensajes ya guardados se siguen descifrando. {@test: frontend/tests/security/f1b-backend.test.ts}
 - El "Estratega" (Layer 2) analiza el perfil periódicamente y actualiza `strategistPlan` para orientar a los coaches de Layer 1. {@test: frontend/tests/asesor-estilo/config.test.ts}
+- El estratega se lanza después de enviar la respuesta con `after()` de `next/server` (helper `runAfterResponse`): la función no termina antes de que acabe, y sus errores no afectan al chat. {@test: frontend/tests/security/f1b-backend.test.ts}
 - Los mensajes que violen las reglas de seguridad son rechazados antes de llegar al modelo IA. {@test: frontend/tests/asesor-estilo/config.test.ts}
 - Un mensaje de más de `COACH_SETTINGS.MAX_MESSAGE_CHARS` (2000) caracteres se rechaza con `400 MESSAGE_TOO_LONG` sin llamar a la IA. {@test: frontend/tests/security/f1-backend.test.ts}
 - Cada usuario puede enviar como máximo `RATE_LIMIT_MESSAGES` (15) mensajes por minuto; el contador es compartido entre instancias (Upstash). Pasado el límite: `429` con `Retry-After`, sin llamar a la IA. Sin Upstash, o si falla, se usa un límite en memoria por instancia (no se bloquea a todos). {@test: frontend/tests/security/f1-backend.test.ts}
@@ -53,6 +55,8 @@ Proveer herramientas IA especializadas que:
 ## Asesor de Estilo — Acceptance Criteria
 
 - El usuario puede subir una imagen de ropa/outfit (JPEG, PNG, WEBP, max 10 MB). {@test: frontend/tests/asesor-estilo/config.test.ts}
+- La subida comprueba el tipo real por los primeros bytes (JPEG, PNG, WebP), no por el `type` que manda el navegador: cualquier otro contenido → `415` sin llegar al almacenamiento; la extensión del archivo sale del tipo detectado. {@test: frontend/tests/security/f1b-backend.test.ts}
+- Modelo por defecto del análisis: `gemini-3.5-flash-lite` (`GEMINI_MODEL` lo sustituye; `gemini-2.5-flash` está retirado). {@test: frontend/tests/security/f1b-backend.test.ts}
 - El sistema analiza la imagen con IA visual y devuelve recomendaciones de estilo. {@test: frontend/tests/asesor-estilo/config.test.ts}
 - El análisis cuesta créditos (N créditos por análisis). {@test: frontend/tests/asesor-estilo/config.test.ts}
 - El usuario puede iterar sobre el análisis con texto adicional. {@test: frontend/tests/asesor-estilo/config.test.ts}

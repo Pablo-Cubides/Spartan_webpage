@@ -2,7 +2,7 @@
 "use client";
 
 // Force dynamic rendering to avoid Vercel lambda issues
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -21,12 +21,12 @@ interface UserProfile {
 export default function EditProfilePage() {
   const { user: firebaseUser, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState<UserProfile>({
-    name: '',
-    alias: '',
-    email: '',
+    name: "",
+    alias: "",
+    email: "",
     credits: 0,
-    avatar_url: '',
-    avatar_id: ''
+    avatar_url: "",
+    avatar_id: "",
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -47,10 +47,10 @@ export default function EditProfilePage() {
         const token = await firebaseUser.getIdToken();
         setTokenCookie(token);
 
-        const res = await fetch('/api/users/profile', {
+        const res = await fetch("/api/users/profile", {
           headers: {
-            'Authorization': `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         });
 
         if (res.ok) {
@@ -61,7 +61,7 @@ export default function EditProfilePage() {
           router.push("/");
         }
       } catch (error) {
-        console.error('Error fetching profile:', error);
+        console.error("Error fetching profile:", error);
         router.push("/");
       } finally {
         setLoading(false);
@@ -85,34 +85,33 @@ export default function EditProfilePage() {
       const updateData = {
         name: profile.name,
         alias: profile.alias || undefined,
-        email: profile.email,
       };
 
-      console.log('[profile edit] Sending update:', JSON.stringify(updateData));
+      console.log("[profile edit] Sending update:", JSON.stringify(updateData));
 
-      const res = await fetch('/api/users/profile', {
-        method: 'PUT',
+      const res = await fetch("/api/users/profile", {
+        method: "PUT",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(updateData)
+        body: JSON.stringify(updateData),
       });
 
       const responseData = await res.json();
-      console.log('[profile edit] Response:', JSON.stringify(responseData));
+      console.log("[profile edit] Response:", JSON.stringify(responseData));
 
       if (res.ok) {
-        console.log('[profile edit] Update successful, redirecting...');
+        console.log("[profile edit] Update successful, redirecting...");
         router.push("/perfil");
         router.refresh(); // Force refresh to get updated data
       } else {
-        setError(responseData.message || 'Error al actualizar perfil');
-        console.error('Error updating profile:', responseData);
+        setError(responseData.message || "Error al actualizar perfil");
+        console.error("Error updating profile:", responseData);
       }
     } catch (error) {
-      console.error('Error updating profile:', error);
-      setError('Error de conexión');
+      console.error("Error updating profile:", error);
+      setError("Error de conexión");
     } finally {
       setSaving(false);
     }
@@ -121,7 +120,7 @@ export default function EditProfilePage() {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setProfile({
       ...profile,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     });
   };
 
@@ -146,7 +145,9 @@ export default function EditProfilePage() {
       <div className="flex flex-col h-full layout-container grow">
         <div className="flex justify-center flex-1 px-40 py-5">
           <div className="layout-content-container flex flex-col max-w-[960px] flex-1">
-            <h1 className="text-white text-3xl font-bold mb-5">Editar Perfil</h1>
+            <h1 className="text-white text-3xl font-bold mb-5">
+              Editar Perfil
+            </h1>
 
             {error && (
               <div className="bg-red-900/50 border border-red-500 text-red-200 px-4 py-3 rounded mb-4">
@@ -157,39 +158,51 @@ export default function EditProfilePage() {
             <form onSubmit={handleUpdate}>
               <div className="flex flex-col gap-4">
                 <div>
-                  <label htmlFor="name" className="text-white block mb-1">Nombre</label>
+                  <label htmlFor="name" className="text-white block mb-1">
+                    Nombre
+                  </label>
                   <input
                     type="text"
                     name="name"
                     id="name"
-                    value={profile.name || ''}
+                    value={profile.name || ""}
                     onChange={handleChange}
                     className="w-full p-2 rounded bg-[#342d2d] text-white border border-gray-600 focus:border-red-500 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label htmlFor="alias" className="text-white block mb-1">Alias</label>
+                  <label htmlFor="alias" className="text-white block mb-1">
+                    Alias
+                  </label>
                   <input
                     type="text"
                     name="alias"
                     id="alias"
-                    value={profile.alias || ''}
+                    value={profile.alias || ""}
                     onChange={handleChange}
                     placeholder="Mi_Alias (letras, números, guión bajo)"
                     className="w-full p-2 rounded bg-[#342d2d] text-white border border-gray-600 focus:border-red-500 focus:outline-none"
                   />
-                  <p className="text-gray-500 text-xs mt-1">Letras, números y guiones bajos (_)</p>
+                  <p className="text-gray-500 text-xs mt-1">
+                    Letras, números y guiones bajos (_)
+                  </p>
                 </div>
                 <div>
-                  <label htmlFor="email" className="text-white block mb-1">Email</label>
+                  <label htmlFor="email" className="text-white block mb-1">
+                    Email
+                  </label>
                   <input
                     type="email"
                     name="email"
                     id="email"
-                    value={profile.email || ''}
-                    onChange={handleChange}
-                    className="w-full p-2 rounded bg-[#342d2d] text-white border border-gray-600 focus:border-red-500 focus:outline-none"
+                    value={profile.email || ""}
+                    readOnly
+                    aria-describedby="email-help"
+                    className="w-full p-2 rounded bg-[#342d2d] text-gray-400 border border-gray-600 cursor-not-allowed"
                   />
+                  <p id="email-help" className="text-gray-500 text-xs mt-1">
+                    Es el email de tu cuenta de acceso y no se cambia aquí.
+                  </p>
                 </div>
                 <div className="flex gap-4 mt-4">
                   <button
@@ -204,7 +217,7 @@ export default function EditProfilePage() {
                     disabled={saving}
                     className="flex-1 cursor-pointer items-center justify-center rounded-xl h-10 px-4 bg-[#c20909] text-white text-sm font-bold hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {saving ? 'Guardando...' : 'Guardar Cambios'}
+                    {saving ? "Guardando..." : "Guardar Cambios"}
                   </button>
                 </div>
               </div>

@@ -20,7 +20,7 @@ function memoryDb() {
     { id: 1, uid: 'uid-admin', email: 'jefe@example.com', name: 'Admin', role: 'admin', credits: 0 },
     { id: 2, uid: 'uid-user', email: 'usuario@example.com', name: 'Usuario', role: 'user', credits: 0 },
   ]
-  const settings: Row[] = [{ key: 'maintenance', value: 'false' }]
+  const settings: Row[] = [{ key: 'maintenanceMode', value: 'false' }]
   const purchases: Row[] = [{ id: 1, user_id: 2, amount_paid: 1000, status: 'completed', created_at: new Date() }]
   const findUser = (where: Row) => users.find((u) => Object.entries(where).every(([k, v]) => u[k] === v)) ?? null
   return {
@@ -101,7 +101,7 @@ export async function runAdminScopeTest() {
       }),
     purchases: () => purchases.GET(req('/api/admin/purchases', token)),
     settingsGet: () => settings.GET(req('/api/admin/settings', token)),
-    settingsPost: () => settings.POST(req('/api/admin/settings', token, { method: 'POST', body: { maintenance: true } })),
+    settingsPost: () => settings.POST(req('/api/admin/settings', token, { method: 'POST', body: { maintenanceMode: true } })),
   })
 
   // 1. La clave del agente: blog sí; usuarios, rol, compras y ajustes no
@@ -113,7 +113,7 @@ export async function runAdminScopeTest() {
     assert.ok(status === 401 || status === 403, `La clave del agente NO abre ${name} (dio ${status})`)
   }
   assert.equal(db.users.find((u) => u.id === 2)?.role, 'user', 'Efecto: el agente no pudo cambiar el rol')
-  assert.equal(db.settings.find((s) => s.key === 'maintenance')?.value, 'false', 'Efecto: el agente no pudo cambiar ajustes')
+  assert.equal(db.settings.find((s) => s.key === 'maintenanceMode')?.value, 'false', 'Efecto: el agente no pudo cambiar ajustes')
 
   // 2. Un usuario normal con token válido: nada
   const user = calls('firebase-token-user')
