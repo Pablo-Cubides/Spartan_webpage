@@ -1,4 +1,5 @@
 import { NextResponse, NextRequest } from "next/server";
+import { internalLinkWarnings } from "@/lib/blog/internalLinks";
 import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
 import { verifyBlogAgent } from "@/lib/server/auth";
 import {
@@ -144,12 +145,19 @@ export async function POST(request: NextRequest) {
 
     revalidateBlogSurfaces(createdArticle);
 
+    const publicUrl = `/blog/${createdArticle.category_slug}/${createdArticle.slug}`;
+    const linkCheck = await internalLinkWarnings(
+      createdArticle.content,
+      publicUrl,
+    );
+
     return NextResponse.json(
       {
         success: true,
         message: "Artículo publicado exitosamente.",
         article: createdArticle,
-        public_url: `/blog/${createdArticle.category_slug}/${createdArticle.slug}`,
+        public_url: publicUrl,
+        ...linkCheck,
       },
       { status: 201 },
     );

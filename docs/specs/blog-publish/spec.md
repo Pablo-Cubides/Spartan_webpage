@@ -1,8 +1,8 @@
 ---
-version: "1.3"
+version: "1.4"
 status: active
 owner: engineering
-last_changed: "2026-12-14"
+last_changed: "2026-12-21"
 ---
 
 # Spec: Blog Publish
@@ -42,6 +42,8 @@ Definir un flujo de publicación de posts que garantice: metadata completa y vá
 - La página de artículo no añade ningún bloque genérico de «Fuentes y Referencias» por categoría: las fuentes de cada artículo van dentro de su contenido y el resto del artículo no cambia. {@test: frontend/tests/blog/no-generic-sources.test.ts}
 - Pausar, poner en borrador o borrar un artículo estático (`static-data.ts`) desde la API guarda su estado en la BD (fila de `BlogPost` con el mismo slug y `source: "static"`), y ese estado lo oculta de su página, los listados del blog y de categoría, la portada, el sitemap y `llms*.txt`. {@test: frontend/tests/blog/static-override.test.ts}
 - Un artículo retirado (`ARTICLE_REDIRECTS` en `frontend/src/lib/blog/retired.ts`) redirige con 308 directo a su destino (sin cadena ni barra final) y no aparece en listados, sitemap ni `llms*.txt`. {@test: frontend/tests/blog/static-override.test.ts}
+- Publicar (`POST /api/admin/blog/articles`) o cambiar el contenido (`PATCH /api/admin/blog/articles/[id]`) devuelve `internal_link_issues`: cada enlace interno del contenido que no lleva a una página existente (`not_found`) o que solo existe como redirección (`redirected`, con `redirectsTo`). Es un aviso: el artículo se guarda igual. Si la comprobación falla, `internal_link_check_failed: true`. {@test: frontend/tests/security/f1b-backend.test.ts}
+- Los textos fuente de los artículos están en `docs/content-sources/blog/`, no en `frontend/public` (no se sirven). En `public` solo quedan `robots.txt` y la clave de IndexNow. {@test: frontend/tests/security/f1b-backend.test.ts}
 
 ## Frontmatter Required Fields
 

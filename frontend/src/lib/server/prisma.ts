@@ -4,9 +4,9 @@ import { Pool } from "pg";
 import { config } from "dotenv";
 import path from "path";
 
-// Load .env.local in development
+// Load .env.local in development, sin override (F1/1c): un valor ya definido (shell, pruebas) siempre gana
 if (process.env.NODE_ENV !== "production") {
-  config({ path: path.resolve(process.cwd(), ".env.local"), override: true });
+  config({ path: path.resolve(process.cwd(), ".env.local") });
 }
 
 declare global {

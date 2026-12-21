@@ -2,10 +2,10 @@ const fs = require('fs');
 const path = require('path');
 
 const CATEGORIES = {
-    'Articulos categoria 1 Spartan.txt': 'entrenamiento-y-energia-fisica',
-    'Articulos categoria 2 Spartan.txt': 'estilo-y-presencia',
-    'Articulos categoria 3 Spartan.txt': 'mentalidad-y-disciplina',
-    'Articulos categoria 4 Spartan.txt': 'productividad-y-gestion-del-tiempo',
+    'Articulos categoria 1 Triarvon.txt': 'entrenamiento-y-energia-fisica',
+    'Articulos categoria 2 Triarvon.txt': 'estilo-y-presencia',
+    'Articulos categoria 3 Triarvon.txt': 'mentalidad-y-disciplina',
+    'Articulos categoria 4 Triarvon.txt': 'productividad-y-gestion-del-tiempo',
 };
 
 const AUTHOR = 'Spartan Club';
@@ -37,7 +37,7 @@ async function main() {
         fs.mkdirSync(postsDir);
     }
 
-    const baseDir = path.join(process.cwd(), 'frontend/public/Blog');
+    const baseDir = path.join(process.cwd(), 'docs/content-sources/blog');
 
     for (const [filename, categorySlug] of Object.entries(CATEGORIES)) {
         const filePath = path.join(baseDir, filename);

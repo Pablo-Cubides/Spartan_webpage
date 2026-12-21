@@ -122,6 +122,37 @@ Auth: Admin Bearer token
 
 Response `204`: empty body.
 
+### POST /api/admin/blog/articles — Publicar artículo (agente o admin)
+
+Implementation: `frontend/src/app/api/admin/blog/articles/route.ts`
+
+```
+Auth: verifyBlogAgent — clave del agente (`BLOG_AGENT_API_KEY`) o ID token de admin
+```
+
+Response `201`:
+```json
+{
+  "success": true,
+  "message": "Artículo publicado exitosamente.",
+  "article": { "...": "..." },
+  "public_url": "/blog/<categoria>/<slug>",
+  "internal_link_issues": [
+    { "href": "/blog/mentalidad-y-disciplina/no-existe", "path": "/blog/mentalidad-y-disciplina/no-existe", "reason": "not_found" },
+    { "href": "https://www.triarvon.com/blog/x/viejo", "path": "/blog/x/viejo", "reason": "redirected", "redirectsTo": "/blog/x/nuevo" }
+  ]
+}
+```
+
+`internal_link_issues` (F1/S15) es un aviso, no un error: el artículo ya está guardado. Lista los enlaces internos del contenido
+(Markdown `[texto](url)` o `href="url"`, rutas `/…` o `https://(www.)triarvon.com/…`) que no llevan a una página existente
+(`not_found`) o que solo existen como redirección (`redirected`). Se ignoran externos, anclas, recursos con extensión y el propio
+artículo. Lista vacía = todo bien. Si la comprobación falla, `internal_link_issues: []` e `internal_link_check_failed: true`.
+
+### PATCH /api/admin/blog/articles/[id] — Editar artículo
+
+Response `200`: `{ "success": true, "message": "...", "article": {...} }`, más `internal_link_issues` (igual que arriba) cuando el cuerpo cambia `content`.
+
 ### Errors (all admin routes)
 
 | Status | `error` code | Condition |
