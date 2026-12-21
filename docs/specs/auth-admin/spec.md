@@ -1,5 +1,5 @@
 ---
-version: "1.2"
+version: "1.3"
 status: active
 owner: engineering
 last_changed: "2026-12-21"
@@ -61,6 +61,10 @@ Proveer un sistema de autenticación basado en Firebase con roles en DB (user, e
 - `POST /api/auth/session` guarda en `__session` una session cookie creada con el Admin SDK (`createSessionCookie`), nunca el ID token. Sin Admin SDK no crea sesión (`401`). {@test: frontend/tests/security/f1-backend.test.ts}
 - `/admin/**` comprueba en el servidor (layout de `app/admin`) que la session cookie es válida y no revocada y que el usuario tiene rol `admin` en la BD; si no, redirige a `/?auth=required`. El middleware (Edge) solo comprueba que exista la cookie. {@test: frontend/tests/security/f1-backend.test.ts}
 - El panel de blog solo envía el ID token de Firebase de la sesión; sin sesión pide iniciar sesión y no llama a la API. {@test: frontend/tests/auth/agent-key.test.ts} (comprobación sobre el código fuente del panel: no contiene la clave ni un respaldo cuando falta el token)
+- `POST /api/admin/settings` solo acepta las claves de `AdminSettingsSchema` (`creditCostAnalysis`, `creditCostGeneration`, `appEnabled`, `maintenanceMode`) con su tipo; cualquier otra clave o tipo → `400` y no se guarda nada. {@test: frontend/tests/security/f1b-backend.test.ts}
+- `PUT /api/users/profile` no cambia el email (es el de la cuenta de Firebase): un email distinto del actual → `400 EMAIL_CHANGE_NOT_ALLOWED` sin cambiar nada; el mismo email se ignora. Tampoco acepta `avatar_id`. {@test: frontend/tests/security/f1b-backend.test.ts}
+- `prisma/seed.ts` (borra todos los `BlogPost`) se niega a ejecutarse en producción o en Vercel, y sin `SEED_CONFIRM_DELETE_BLOG_POSTS` igual al host de `DATABASE_URL`. {@test: frontend/tests/security/f1b-backend.test.ts}
+- Las pruebas no leen `.env.local`: `DATABASE_URL` es una BD inexistente salvo que se defina `TEST_DATABASE_URL` (las pruebas que escriben en BD la exigen). `qa:security:deps` falla con vulnerabilidades high/critical de producción que no estén en `scripts/audit-exceptions.json` con motivo y fecha de revisión vigente. {@test: frontend/tests/security/f1b-backend.test.ts}
 
 ## API Contracts
 

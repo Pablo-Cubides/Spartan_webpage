@@ -2,13 +2,13 @@ const fs = require('fs');
 const path = require('path');
 
 const files = [
-    'Articulos categoria 1 Spartan.txt',
-    'Articulos categoria 2 Spartan.txt',
-    'Articulos categoria 3 Spartan.txt',
-    'Articulos categoria 4 Spartan.txt'
+    'Articulos categoria 1 Triarvon.txt',
+    'Articulos categoria 2 Triarvon.txt',
+    'Articulos categoria 3 Triarvon.txt',
+    'Articulos categoria 4 Triarvon.txt'
 ];
 
-const dir = 'frontend/public/Blog';
+const dir = 'docs/content-sources/blog';
 
 files.forEach(file => {
     const filePath = path.join(process.cwd(), dir, file);

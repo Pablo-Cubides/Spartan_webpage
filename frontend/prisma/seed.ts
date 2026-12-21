@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
+import { assertDestructiveSeedAllowed } from '../src/lib/server/seedGuard';
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
@@ -87,11 +88,12 @@ import * as path from 'path';
 async function seedBlogPosts() {
   console.log("🌱 Seeding blog posts from text files...");
 
-  // Clear existing posts to ensure clean state and remove duplicates
+  // Borra TODOS los posts (la guarda de main ya exigió entorno no productivo y confirmación del host, F1/S12)
   await prisma.blogPost.deleteMany({});
   console.log("🗑️ Cleared existing blog posts.");
 
-  const baseDir = path.join(process.cwd(), 'public', 'Blog');
+  // Los textos fuente ya no se sirven en public/ (F1/S11)
+  const baseDir = path.join(process.cwd(), '..', 'docs', 'content-sources', 'blog');
 
   const categoryFiles = [
     { slug: 'entrenamiento-y-energia-fisica', filename: 'Articulos categoria 1 Triarvon.txt' },
@@ -195,6 +197,9 @@ async function seedBlogPosts() {
 }
 
 async function main() {
+  // Guarda antes de cualquier escritura (F1/S12): este seed crea un admin y borra todos los BlogPost
+  const host = assertDestructiveSeedAllowed(process.env);
+  console.log(`⚠️ Seed confirmado para la BD en ${host}.`);
   try {
     await seedBlogCategories();
     // Check if user exists for author or create dummy admin

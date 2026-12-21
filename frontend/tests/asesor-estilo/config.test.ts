@@ -1,17 +1,8 @@
 
-import dotenv from 'dotenv';
-import path from 'path';
+import { prepareTestEnv } from '../test-env';
 
-// Load environment variables from .env.local
-const envPath = path.resolve(process.cwd(), '.env.local');
-console.log(`Loading environment from ${envPath}`);
-const result = dotenv.config({ path: envPath, override: true });
-
-if (result.error) {
-  console.error('Error loading .env.local:', result.error);
-} else {
-  console.log('Environment loaded successfully');
-}
+// Las pruebas no leen .env.local (F1/1c): sin claves, este test informa de las variables que faltan (modo CI)
+prepareTestEnv();
 
 // Use dynamic import to ensure env vars are loaded before the config module is evaluated
 export async function runAsesorEstiloConfigTest() {

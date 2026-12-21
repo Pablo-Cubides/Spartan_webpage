@@ -1,19 +1,17 @@
 
-import dotenv from 'dotenv';
 import path from 'path';
 import { spawnSync } from 'child_process';
+import { prepareTestEnv } from './test-env';
 
-// Load environment FIRST, before anything else
-const envPath = path.resolve(process.cwd(), '.env.local');
-dotenv.config({ path: envPath, override: true });
+// Antes que nada: las pruebas no leen .env.local (puede apuntar a la BD real). Solo TEST_DATABASE_URL (F1/1c).
+const { hasTestDatabase } = prepareTestEnv();
 
 async function runAllTests() {
   console.log('==================================================');
   console.log('🏃 RUNNING ALL TESTS');
   console.log('==================================================');
 
-  const dbUrl = process.env.DATABASE_URL || '';
-  const hasDatabase = !!dbUrl && !dbUrl.includes('tu-connection-string') && !dbUrl.includes('placeholder') && !dbUrl.includes('example');
+  const hasDatabase = hasTestDatabase;
   let passedTests = 0;
   let skippedTests = 0;
   let failedTests = 0;
@@ -34,6 +32,8 @@ async function runAllTests() {
     if (scopeRun.status !== 0) throw new Error('Admin scope test failed');
     const f1Run = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'f1-backend.test.ts')], { stdio: 'inherit', env: process.env });
     if (f1Run.status !== 0) throw new Error('F1 backend security test failed');
+    const f1bRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'f1b-backend.test.ts')], { stdio: 'inherit', env: process.env });
+    if (f1bRun.status !== 0) throw new Error('F1 part B security test failed');
     // Test 1: Asesor Estilo Config (no DB required)
     console.log('\n--- [1/3] Asesor Estilo Config Test ---');
     const { runAsesorEstiloConfigTest } = await import('./asesor-estilo/config.test.js');
@@ -47,7 +47,7 @@ async function runAllTests() {
       await runPaymentFlowTest();
       passedTests++;
     } else {
-      console.log('⏭️  SKIPPED: DATABASE_URL not configured');
+      console.log('⏭️  SKIPPED: TEST_DATABASE_URL not configured');
       skippedTests++;
     }
 
@@ -58,7 +58,7 @@ async function runAllTests() {
       await runSignupBonusTest();
       passedTests++;
     } else {
-      console.log('⏭️  SKIPPED: DATABASE_URL not configured');
+      console.log('⏭️  SKIPPED: TEST_DATABASE_URL not configured');
       skippedTests++;
     }
 

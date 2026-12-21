@@ -1,0 +1,33 @@
+{
+  "comment": "Vulnerabilidades high/critical aceptadas temporalmente (F1/1c). Cada una con motivo y fecha de revisión: pasada esa fecha, la puerta vuelve a fallar. Solo para lo que no tiene arreglo sin subir de versión mayor.",
+  "exceptions": [
+    {
+      "package": "firebase",
+      "also": ["@firebase/firestore", "@firebase/firestore-compat", "@grpc/grpc-js"],
+      "reason": "Avisos en Firestore y en el servidor gRPC (getAuthContext, mensajes de error del servidor). La app no importa Firestore ni levanta un servidor gRPC. El arreglo exige firebase 13 (versión mayor del SDK de cliente).",
+      "fix": "Subir firebase a 13.x y probar el login (Google y email).",
+      "review_by": "2027-01-31"
+    },
+    {
+      "package": "prisma",
+      "also": ["@prisma/config", "effect"],
+      "reason": "ReDoS en Schema.TemplateLiteral de effect, que usa la configuración del CLI de Prisma en desarrollo y build, no con datos de usuarios en ejecución. El «arreglo» de npm es bajar a prisma 6.12, que no es viable.",
+      "fix": "Actualizar prisma y @prisma/client juntos cuando Prisma publique la dependencia corregida.",
+      "review_by": "2027-01-31"
+    },
+    {
+      "package": "sharp",
+      "also": [],
+      "reason": "CVE de libvips, libheif y librsvg. Exposición real: sharp procesa imágenes de usuarios (validación y marca de agua). Mitigación parcial: la subida solo admite JPEG, PNG y WebP comprobados por sus bytes (S10); iterate y analyze leen la imagen por URL. El arreglo es sharp 0.35 (cambio incompatible en 0.x).",
+      "fix": "Subir sharp a 0.35.x y probar las herramientas de imagen. PRIORIDAD ALTA.",
+      "review_by": "2027-01-15"
+    },
+    {
+      "package": "zod",
+      "also": [],
+      "reason": "Consumo de memoria al validar colecciones grandes con restricciones. Los esquemas validan cuerpos de petición pequeños. El arreglo es zod 4 (versión mayor, con cambios de API en todos los esquemas).",
+      "fix": "Migrar a zod 4.",
+      "review_by": "2027-01-31"
+    }
+  ]
+}
