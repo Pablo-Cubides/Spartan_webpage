@@ -104,7 +104,7 @@ export default function Header() {
               height={32}
               src="/Triarvon/triarvon-mark-one-color-transparent.png"
               alt="Triarvon, ir al inicio"
-              className="object-contain shrink-0"
+              className="object-contain shrink-0 invert"
             />
             <span className="hidden sm:inline-block font-display font-bold tracking-wider text-xl">
               TRIARVON
