@@ -84,7 +84,7 @@ export default function LinktreeView() {
           alt="Triarvon Logo"
           width={28}
           height={28}
-          className="object-contain filter drop-shadow"
+          className="object-contain invert drop-shadow"
         />
       ),
       iconBgClass:

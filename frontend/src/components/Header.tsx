@@ -1,6 +1,6 @@
 // components/Header.tsx
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import ModalLogin from "@/components/ModalLogin";
@@ -68,6 +68,28 @@ export default function Header() {
     return () => window.removeEventListener("keydown", onKey);
   }, [navOpen]);
 
+  // Desplegable de usuario (F5/U10): Escape lo cierra y devuelve el foco al botón; un clic fuera lo cierra.
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const userButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        userButtonRef.current?.focus();
+      }
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (!userMenuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [menuOpen]);
+
   const handleSignOut = async () => {
     await signOut();
     removeTokenCookie();
@@ -130,10 +152,13 @@ export default function Header() {
             {!mounted || loading ? (
               <AuthSkeleton />
             ) : user ? (
-              <div className="relative">
+              <div className="relative" ref={userMenuRef}>
                 <button
+                  ref={userButtonRef}
+                  type="button"
                   onClick={() => setMenuOpen(!menuOpen)}
                   aria-expanded={menuOpen}
+                  aria-controls="menu-usuario"
                   className="flex items-center gap-2 cursor-pointer overflow-hidden rounded-lg h-11 px-3 md:px-4 bg-[#303030] text-white text-sm font-bold leading-normal tracking-[0.015em] hover:bg-[#404040] transition-colors"
                 >
                   <span className="truncate max-w-[110px] md:max-w-[150px]">
@@ -159,7 +184,9 @@ export default function Header() {
                   </svg>
                 </button>
                 {menuOpen && (
-                  <div className="absolute right-0 mt-2 w-48 bg-[#1a1a1a] border border-[#303030] rounded-lg shadow-lg z-50">
+                  <div
+                    id="menu-usuario"
+                    className="absolute right-0 mt-2 w-48 bg-[#1a1a1a] border border-[#303030] rounded-lg shadow-lg z-50">
                     <Link
                       href="/perfil"
                       onClick={() => setMenuOpen(false)}
