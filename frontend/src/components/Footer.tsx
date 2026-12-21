@@ -1,6 +1,7 @@
 // components/Footer.tsx
 import Link from "next/link";
 import Image from "next/image";
+import CookiePreferencesButton from "@/components/CookiePreferencesButton";
 
 export default function Footer() {
   return (
@@ -195,7 +196,7 @@ export default function Footer() {
             &copy; {new Date().getFullYear()} Triarvon — Todos los derechos
             reservados.
           </span>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap justify-center gap-x-4">
             <Link
               href="/terminos-y-condiciones"
               className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-300 hover:text-white transition"
@@ -208,6 +209,7 @@ export default function Footer() {
             >
               Política de Privacidad
             </Link>
+            <CookiePreferencesButton className="inline-flex min-h-11 min-w-11 items-center justify-center text-gray-300 hover:text-white transition" />
           </div>
         </div>
       </div>
