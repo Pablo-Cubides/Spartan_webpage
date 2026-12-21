@@ -88,7 +88,7 @@ export default function CoachTriarvonLayout({
       "Coach de Mentalidad para disciplina y hábitos",
       "Coach de Productividad para organización",
       "Coach General para coordinación",
-      "Conversaciones encriptadas",
+      "Mensajes guardados cifrados (AES-256)",
       "Personalización con IA",
       "Disponible 24/7",
     ],

@@ -97,8 +97,8 @@ export default function TerminosPage() {
         <ul className="list-disc list-inside space-y-1 text-sm pl-4">
           <li>
             <strong>Consumo de créditos:</strong> Cada análisis facial o
-            consulta de procesamiento con IA deduce la cantidad de créditos
-            indicada en la interfaz antes de ejecutar la acción.
+            consulta con IA consume la cantidad de créditos indicada en la
+            interfaz.
           </li>
           <li>
             <strong>Procesamiento de pagos:</strong> Los paquetes de créditos se
@@ -199,7 +199,7 @@ export default function TerminosPage() {
         </p>
 
         <h2 className="text-2xl font-bold text-white pt-4">
-          10. Marco Jurídico y Referencias Institucionales de Autoridad
+          9. Normas de referencia
         </h2>
         <p className="text-sm">
           Los presentes términos se estructuran conforme a los estándares
@@ -228,7 +228,7 @@ export default function TerminosPage() {
             </strong>{" "}
             Estatuto de protección al consumidor y comercio electrónico en{" "}
             <a
-              href="https://www.sic.gov.co/proteccion-al-consumidor"
+              href="https://www.sic.gov.co/tema/protecci%C3%B3n-al-consumidor"
               target="_blank"
               rel="noopener noreferrer"
               className="text-red-400 hover:text-red-300 underline"

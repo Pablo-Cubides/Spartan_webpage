@@ -18,18 +18,15 @@ export default function PrivacidadPage() {
         Política de Privacidad — Triarvon
       </h1>
       <p className="text-base text-gray-200 leading-relaxed mb-6">
-        En Triarvon estamos plenamente comprometidos con la protección de tu
-        privacidad, la seguridad de tu información personal y el cumplimiento de
-        las normativas internacionales de protección de datos (incluyendo el
-        RGPD europeo y las leyes de Habeas Data latinoamericanas). Esta política
-        explica de forma transparente cómo recopilamos, tratamos, almacenamos y
-        salvaguardamos tu información al interactuar con nuestra plataforma,
-        herramientas y servicios.
+        Esta política explica qué datos recogemos cuando usas Triarvon, para qué
+        los usamos, con qué proveedores los compartimos y cuánto tiempo los
+        guardamos. Si algo no está claro, escríbenos al correo que aparece
+        abajo.
       </p>
 
       <div className="space-y-6 text-gray-300 leading-relaxed">
         <p className="text-sm text-gray-400">
-          Última actualización: Septiembre de 2026 • Versión 2.1
+          Última actualización: Diciembre de 2026 • Versión 2.2
         </p>
         <p>
           <strong className="text-white">Responsable del Tratamiento:</strong>{" "}
@@ -50,9 +47,10 @@ export default function PrivacidadPage() {
             </li>
             <li>
               <strong className="text-white">Uso de Herramientas de IA:</strong>{" "}
-              Las fotos y consultas enviadas a los asesores de rostro, estilo y
-              coaches se procesan de forma efímera para generar las
-              recomendaciones y no se venden ni comparten con terceros.
+              Las fotos que subes a los asesores y los mensajes que escribes al
+              coach se envían a Google Gemini para generar las respuestas. Las
+              fotos se guardan en Cloudinary y los mensajes del coach, cifrados,
+              en nuestra base de datos.
             </li>
             <li>
               <strong className="text-white">Pagos y Transacciones:</strong> No
@@ -62,9 +60,8 @@ export default function PrivacidadPage() {
             </li>
             <li>
               <strong className="text-white">Derechos del Usuario:</strong>{" "}
-              Puedes solicitar en cualquier momento la exportación,
-              rectificación o eliminación total y definitiva de tu cuenta y
-              registros asociados.
+              Puedes pedirnos por correo una copia de tus datos, corregirlos o
+              borrar tu cuenta y sus registros.
             </li>
           </ul>
         </div>
@@ -78,22 +75,27 @@ export default function PrivacidadPage() {
         </p>
         <ul className="list-disc list-inside space-y-1 text-sm pl-4">
           <li>
-            <strong>Datos proporcionados directamente:</strong> Dirección de
-            correo electrónico, contraseña cifrada mediante hash criptográfico
-            (bcrypt/argon2), nombre de usuario y preferencias declaradas en los
-            módulos de personalización.
+            <strong>Datos proporcionados directamente:</strong> Correo
+            electrónico, nombre y alias. Tu contraseña no la guardamos nosotros:
+            el inicio de sesión lo gestiona Firebase Authentication (Google). Si
+            usas el coach, también tus objetivos y preferencias.
           </li>
           <li>
-            <strong>Imágenes y archivos de consulta:</strong> Fotografías
-            cargadas voluntariamente para el Asesor de Forma de Rostro o el
-            Asesor de Estilo, procesadas exclusivamente para la inferencia
-            visual y sujetas a purga periódica.
+            <strong>Imágenes y archivos de consulta:</strong> Las fotos que
+            subes al Asesor de Forma de Cara o al Asesor de Estilo. Se usan solo
+            para generar tus recomendaciones.
           </li>
           <li>
-            <strong>Registros de interacción técnica:</strong> Dirección IP
-            anonimizada, tipo de navegador, sistema operativo, resolución de
-            pantalla y páginas visitadas para fines de diagnóstico, seguridad
-            contra ataques DDoS y optimización de rendimiento.
+            <strong>Registros de interacción técnica:</strong> Datos técnicos de
+            tu visita (navegador, sistema operativo, páginas visitadas) que
+            recogen nuestro alojamiento (Vercel) y las herramientas de analítica
+            (Google Analytics y Vercel Analytics).
+          </li>
+          <li>
+            <strong>Compras:</strong> importe, créditos recibidos, método de
+            pago, identificador del pago y su estado. Los datos de tu tarjeta
+            los gestiona la pasarela de pago (MercadoPago o Stripe); nosotros no
+            los recibimos.
           </li>
         </ul>
 
@@ -127,36 +129,75 @@ export default function PrivacidadPage() {
           3. Seguridad, almacenamiento y retención de datos
         </h2>
         <p>
-          Implementamos protocolos de seguridad estándar de la industria,
-          incluyendo transmisión de datos mediante HTTPS con cifrado TLS 1.3,
-          bases de datos aisladas con autenticación reforzada y controles de
-          acceso estrictos bajo el principio de menor privilegio. Conservamos tu
-          información mientras mantengas activa tu cuenta; tras una solicitud de
-          baja voluntaria, tus datos son eliminados o anonimizados
-          irreversiblemente en un plazo máximo de 30 días hábiles.
+          La web se sirve siempre por HTTPS. Los mensajes del coach se guardan
+          cifrados (AES-256-GCM); el resto de los datos de tu cuenta, no.
+        </p>
+        <p>Cuánto tiempo guardamos cada cosa:</p>
+        <ul className="list-disc list-inside space-y-1 text-sm pl-4">
+          <li>
+            <strong>Cuenta, créditos y compras:</strong> mientras tu cuenta
+            exista.
+          </li>
+          <li>
+            <strong>Mensajes y perfil del coach:</strong> mientras tu cuenta
+            exista.
+          </li>
+          <li>
+            <strong>Fotos de los asesores:</strong> hoy no se borran solas;
+            puedes pedirnos que las borremos.
+          </li>
+          <li>
+            <strong>Datos enviados a Google Gemini:</strong> según las
+            condiciones de Google. Google puede usarlos para mejorar sus
+            productos, y pueden revisarlos personas de Google.
+          </li>
+          <li>
+            <strong>Analítica:</strong> según el plazo configurado en Google
+            Analytics.
+          </li>
+        </ul>
+        <p>
+          Si pides borrar tu cuenta, lo hacemos en un máximo de 15 días hábiles,
+          el plazo que fija la Ley 1581 de 2012 para los reclamos.
         </p>
 
         <h2 className="text-2xl font-bold text-white pt-4">
-          4. Proveedores tecnológicos de confianza
+          4. Proveedores con los que compartimos datos
         </h2>
         <p>
-          Para garantizar la disponibilidad global y la alta velocidad de la
-          plataforma, colaboramos con proveedores líderes que cumplen con
-          elevados estándares de protección de datos:
+          Para que el servicio funcione, estos proveedores reciben o guardan
+          parte de tus datos:
         </p>
         <ul className="list-disc list-inside space-y-1 text-sm pl-4">
           <li>
-            <strong>Infraestructura y Alojamiento:</strong> Vercel Inc. (red de
-            distribución de contenidos CDN y cómputo edge).
+            <strong>Vercel:</strong> alojamiento de la web y analítica de
+            visitas (Vercel Analytics).
           </li>
           <li>
-            <strong>Base de Datos y Autenticación:</strong> Supabase Inc. /
-            Firebase (Google LLC), con centros de datos auditados bajo
-            certificaciones SOC2 y normativas ISO 27001.
+            <strong>Base de datos (PostgreSQL):</strong> cuenta, créditos,
+            compras y datos del coach.
           </li>
           <li>
-            <strong>Comunicaciones por Correo:</strong> Brevo / Sendinblue para
-            la entrega confiable de correos transaccionales y notificaciones.
+            <strong>Google (Firebase Authentication):</strong> inicio de sesión.
+          </li>
+          <li>
+            <strong>Google (Gemini):</strong> genera las respuestas del coach y
+            analiza las fotos de los asesores.
+          </li>
+          <li>
+            <strong>Cloudinary:</strong> guarda las fotos de los asesores y las
+            imágenes generadas.
+          </li>
+          <li>
+            <strong>Google Analytics:</strong> estadísticas de uso de la web,
+            solo si aceptas las cookies analíticas.
+          </li>
+          <li>
+            <strong>MercadoPago y, si la eliges, Stripe:</strong> cobran las
+            compras de créditos.
+          </li>
+          <li>
+            <strong>Brevo:</strong> envía los correos de compra y la newsletter.
           </li>
         </ul>
 
@@ -173,9 +214,7 @@ export default function PrivacidadPage() {
           consentimiento.
         </p>
 
-        <h2 className="text-2xl font-bold text-white pt-4">
-          6. Derechos del usuario (ARCO y RGPD)
-        </h2>
+        <h2 className="text-2xl font-bold text-white pt-4">6. Tus derechos</h2>
         <p>
           Tienes pleno derecho a ejercer en cualquier momento tus facultades de:
         </p>
@@ -197,6 +236,12 @@ export default function PrivacidadPage() {
             datos con fines promocionales o limitar su alcance.
           </li>
         </ul>
+        <p>
+          Para ejercerlos, escríbenos al correo de privacidad. Respondemos las
+          consultas en un máximo de 10 días hábiles y las solicitudes de
+          corrección o borrado en un máximo de 15 días hábiles (Ley 1581 de
+          2012, artículos 14 y 15).
+        </p>
 
         <h2 className="text-2xl font-bold text-white pt-4">
           7. Protección de menores de edad
@@ -218,17 +263,14 @@ export default function PrivacidadPage() {
           Política de Privacidad o el tratamiento de tus datos personales,
           puedes escribirnos directamente a:{" "}
           <strong className="text-white">triarvonmarket@gmail.com</strong>.
-          Responderemos a tu solicitud con la mayor diligencia dentro de los
-          plazos establecidos por la legislación aplicable.
+          Respondemos en los plazos indicados en la sección 6.
         </p>
 
         <h2 className="text-2xl font-bold text-white pt-4">
-          9. Marco Legal y Referencias Regulatorias de Autoridad
+          9. Normas de referencia
         </h2>
         <p className="text-sm">
-          Triarvon fundamenta sus protocolos de privacidad en los estándares
-          internacionales más rigurosos de soberanía y protección de datos
-          digitales:
+          Puedes consultar la normativa de protección de datos en estas fuentes:
         </p>
         <ul className="list-disc list-inside space-y-2 text-sm pl-4 text-gray-300">
           <li>
@@ -261,12 +303,24 @@ export default function PrivacidadPage() {
             </strong>{" "}
             Directrices de la Superintendencia de Industria y Comercio en{" "}
             <a
-              href="https://www.sic.gov.co/proteccion-de-datos-personales"
+              href="https://www.sic.gov.co/sobre-la-proteccion-de-datos-personales"
               target="_blank"
               rel="noopener noreferrer"
               className="text-red-400 hover:text-red-300 underline"
             >
               Portal Oficial SIC (.gov.co)
+            </a>
+            .
+          </li>
+          <li>
+            <strong className="text-white">Ley 1581 de 2012:</strong>{" "}
+            <a
+              href="http://www.secretariasenado.gov.co/senado/basedoc/ley_1581_2012.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-red-400 hover:text-red-300 underline"
+            >
+              Ley 1581 de 2012 (Secretaría del Senado)
             </a>
             .
           </li>

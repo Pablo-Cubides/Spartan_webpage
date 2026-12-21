@@ -20,12 +20,12 @@ const HERRAMIENTAS_FAQS: FAQItem[] = [
     question:
       "¿Qué nivel de precisión ofrecen los análisis de morfología facial y estilo?",
     answer:
-      "Nuestros modelos de visión computacional aplican reglas de visagismo y antropometría geométrica para recomendar proporciones óptimas de barba, corte de cabello y prendas adaptadas a tu estructura corporal.",
+      "La herramienta envía tu foto a la IA de Google (Gemini), que propone corte de cabello, barba y prendas según lo que ve en ella.",
   },
   {
     question: "¿Cómo se protegen mis fotos y datos biométricos?",
     answer:
-      "Tus imágenes se procesan de forma privada en servidores cifrados bajo estándares de privacidad digital. No compartimos, vendemos ni utilizamos tus datos visuales para alimentar modelos públicos externos.",
+      "Tu foto se envía a la IA de Google (Gemini) para generar las propuestas y se guarda en Cloudinary.",
   },
 ];
 
@@ -177,12 +177,11 @@ export default function HerramientasPage() {
                 </div>
                 <div className="bg-[#161616] p-6 rounded-xl border border-gray-800">
                   <h3 className="text-lg font-bold text-white mb-2 text-red-400">
-                    Privacidad y Cifrado
+                    Privacidad
                   </h3>
                   <p className="text-gray-300 text-sm leading-relaxed">
-                    Tus fotografías se procesan de forma privada y segura en
-                    servidores protegidos. No compartimos ni vendemos tu
-                    información visual a terceros.
+                    Tus fotos se envían a Google Gemini para el análisis y se
+                    guardan en Cloudinary.
                   </p>
                 </div>
               </section>
