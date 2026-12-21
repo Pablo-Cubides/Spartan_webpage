@@ -205,13 +205,9 @@ export default function PrivacidadPage() {
           5. Política de cookies y tecnologías similares
         </h2>
         <p>
-          Utilizamos cookies esenciales para mantener tu sesión autenticada de
-          manera segura y cookies analíticas para comprender el flujo de
-          navegación general de los usuarios. No empleamos cookies invasivas de
-          rastreo publicitario entre sitios de terceros ni comercializamos
-          perfiles de navegación. Puedes configurar o desactivar las cookies
-          analíticas desde las opciones de tu navegador o nuestro panel de
-          consentimiento.
+          Usamos cookies esenciales para mantener tu sesión iniciada. Las
+          cookies analíticas (Google Analytics) solo se activan si las aceptas
+          en el aviso de cookies, y puedes rechazarlas.
         </p>
 
         <h2 className="text-2xl font-bold text-white pt-4">6. Tus derechos</h2>
