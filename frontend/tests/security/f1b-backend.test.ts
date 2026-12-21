@@ -170,7 +170,8 @@ export async function runF1bBackendTest() {
   assert.doesNotMatch(`${seed.stderr}${seed.stdout}`, /Seeding blog categories|ECONNREFUSED/, 'S12: sin llegar a escribir ni a conectar')
 
   // S13: la clave del cifrado se deriva una vez; los mensajes antiguos se siguen descifrando
-  process.env.COACH_ENCRYPTION_KEY = 'clave-de-prueba-f1b'
+  const testEncryptionKey = crypto.randomBytes(16).toString('hex')
+  process.env.COACH_ENCRYPTION_KEY = testEncryptionKey
   const realScrypt = crypto.scryptSync
   let scryptCalls = 0
   ;(crypto as { scryptSync: typeof crypto.scryptSync }).scryptSync = ((...args: Parameters<typeof crypto.scryptSync>) => {
@@ -181,7 +182,7 @@ export async function runF1bBackendTest() {
   for (let i = 0; i < 25; i++) assert.equal(encryption.decryptMessage(encryption.encryptMessage(`mensaje ${i}`)), `mensaje ${i}`)
   assert.equal(scryptCalls, 1, `S13: 50 operaciones, una sola derivación (hubo ${scryptCalls})`)
   ;(crypto as { scryptSync: typeof crypto.scryptSync }).scryptSync = realScrypt
-  const legacyKey = realScrypt('clave-de-prueba-f1b', 'triarvon-salt', 32)
+  const legacyKey = realScrypt(testEncryptionKey, 'triarvon-salt', 32)
   const iv = crypto.randomBytes(16)
   const cipher = crypto.createCipheriv('aes-256-gcm', legacyKey, iv)
   const encrypted = cipher.update('mensaje guardado antes', 'utf8', 'hex') + cipher.final('hex')
