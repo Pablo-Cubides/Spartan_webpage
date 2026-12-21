@@ -11,7 +11,10 @@
  * - Consent Mode v2: `analytics_storage` pasa a granted al aceptar; las señales de publicidad quedan siempre en denied
  *   (no usamos Google Ads).
  * - Al guardar `"rejected"` se borran las cookies de Google Analytics (`_ga` y `_ga_*`) que hubiera dejado una
- *   aceptación anterior, en el host y en cada dominio padre (p. ej. `.triarvon.com`), con path `/`.
+ *   aceptación anterior, en el host y en cada dominio padre (p. ej. `.triarvon.com`), con path `/`. Antes se pasa
+ *   `analytics_storage` a denied para que gtag (si ya estaba cargado) deje de escribirlas.
+ * - Como gtag puede reescribir `_ga_<id>` al descargar la página (antes de la recarga), el script de arranque vuelve a
+ *   borrarlas en cada carga con `"rejected"`, antes de que nada pueda cargar gtag (con `"rejected"` no se carga).
  */
 export const CONSENT_STORAGE_KEY = "cookie_consent";
 export const CONSENT_EVENT = "triarvon:cookie-consent";
@@ -72,6 +75,14 @@ export function saveConsent(value: ConsentValue): void {
   }
   if (value === "rejected") {
     try {
+      const gtag = (
+        window as unknown as { gtag?: (...args: unknown[]) => void }
+      ).gtag;
+      gtag?.("consent", "update", { analytics_storage: "denied" });
+    } catch {
+      // gtag ausente o roto: se borra igual.
+    }
+    try {
       clearAnalyticsCookies();
     } catch {
       // Sin acceso a document.cookie: no hay nada que borrar.
@@ -113,6 +124,22 @@ export function analyticsBootScript(measurementId: string): string {
   window.addEventListener(${event}, function (e) { if (e && e.detail === 'accepted') cargar(); });
   var guardado = null;
   try { guardado = window.localStorage.getItem(${key}); } catch (e) {}
+  if (guardado === 'rejected') {
+    // Restos de una aceptación anterior (gtag puede reescribir _ga_<id> al descargar la página): se borran al arrancar.
+    try {
+      var host = window.location.hostname;
+      var dominios = [];
+      if (host.indexOf('.') === -1 || /^[\\d.]+$/.test(host)) { dominios.push(host); }
+      else { var partes = host.split('.'); for (var i = 0; i <= partes.length - 2; i++) dominios.push(partes.slice(i).join('.')); }
+      var caducada = '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=/';
+      document.cookie.split(';').forEach(function (par) {
+        var nombre = par.split('=')[0].trim();
+        if (nombre !== '_ga' && nombre.indexOf('_ga_') !== 0) return;
+        document.cookie = nombre + caducada;
+        for (var j = 0; j < dominios.length; j++) document.cookie = nombre + caducada + '; domain=.' + dominios[j];
+      });
+    } catch (e) {}
+  }
   if (guardado === 'accepted') {
     if (document.readyState === 'complete') { esperar(); }
     else { window.addEventListener('load', esperar); }

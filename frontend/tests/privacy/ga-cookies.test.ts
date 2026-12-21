@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import vm from 'node:vm'
 
 /**
  * F3/P11: al rechazar las cookies analíticas (también después de haberlas aceptado, desde «Preferencias de cookies»)
@@ -73,7 +74,14 @@ async function main() {
   consent.saveConsent('accepted')
   assert.equal(consent.analyticsCookieNames(doc.cookie).length, 3, 'aceptar no borra nada')
 
+  // gtag ya cargado (se aceptó en esta página): recibe analytics_storage=denied ANTES del borrado
+  const gtagCalls: Array<{ args: unknown[]; gaAtCall: number }> = []
+  ;(globalThis as unknown as { window: Record<string, unknown> }).window.gtag = (...args: unknown[]) =>
+    gtagCalls.push({ args, gaAtCall: consent.analyticsCookieNames(doc.cookie).length })
   consent.saveConsent('rejected')
+  assert.equal(gtagCalls.length, 1, 'gtag recibe una actualización de consentimiento')
+  assert.deepEqual(JSON.parse(JSON.stringify(gtagCalls[0].args)), ['consent', 'update', { analytics_storage: 'denied' }])
+  assert.equal(gtagCalls[0].gaAtCall, 3, 'el denied llega antes de borrar')
   const left = [...jar.values()].map((c) => c.name).sort()
   assert.deepEqual(left, ['auth_token', 'preferencia'], `al rechazar quedan solo las que no son de GA (quedan: ${left})`)
   assert.equal(store.get('cookie_consent'), 'rejected')
@@ -84,6 +92,37 @@ async function main() {
   local.set('_ga', null)
   consent.clearAnalyticsCookies(local.doc, 'localhost')
   assert.equal(local.jar.size, 0, 'localhost: se borra la cookie del host')
+
+  // Arranque con «rejected»: el script del <head> borra los restos (p. ej. _ga_<id> reescrita por gtag al descargar)
+  const boot = consent.analyticsBootScript('G-TEST000000')
+  const runBoot = (saved: string | null) => {
+    const page = makeJar(host)
+    page.set('_ga', '.triarvon.com')
+    page.set('_ga_W4EP5DLSPH', '.triarvon.com')
+    page.set('_ga_HOSTONLY', null)
+    page.set('auth_token', null)
+    const appended: string[] = []
+    const win: Record<string, unknown> = {
+      location: { hostname: host, pathname: '/' },
+      localStorage: { getItem: () => saved },
+      addEventListener: () => {},
+      dataLayer: undefined,
+    }
+    const sandboxDoc = {
+      get cookie() { return page.doc.cookie },
+      set cookie(v: string) { page.doc.cookie = v },
+      readyState: 'loading',
+      head: { appendChild: (el: { src?: string }) => appended.push(String(el.src)) },
+      createElement: () => ({}),
+    }
+    vm.runInContext(boot, vm.createContext({ window: win, document: sandboxDoc, setTimeout, encodeURIComponent }))
+    return { names: [...page.jar.values()].map((c) => c.name).sort(), appended }
+  }
+  const rejected = runBoot('rejected')
+  assert.deepEqual(rejected.names, ['auth_token'], `arranque con rejected: sin cookies de GA (quedan: ${rejected.names})`)
+  assert.equal(rejected.appended.length, 0, 'arranque con rejected: no se pide gtag.js')
+  assert.equal(runBoot('accepted').names.length, 4, 'arranque con accepted: no borra')
+  assert.equal(runBoot(null).names.length, 4, 'arranque sin elección: no borra')
 
   console.log('GA cookie tests passed (rejecting consent deletes _ga and _ga_* on the host and parent domains)')
 }
