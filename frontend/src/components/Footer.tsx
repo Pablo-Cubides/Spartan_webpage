@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import CookiePreferencesButton from "@/components/CookiePreferencesButton";
+import NewsletterForm from "@/components/NewsletterForm";
 
 export default function Footer() {
   return (
@@ -67,21 +68,7 @@ export default function Footer() {
             Recibe consejos sobre disciplina, masculinidad y mejora personal en
             tu email.
           </p>
-          <form className="flex flex-col gap-2">
-            <input
-              type="email"
-              className="rounded-lg bg-[#1a1a1a] border border-gray-600 px-3 py-2 text-sm text-white placeholder-gray-300 focus:outline-none focus:border-red-500"
-              placeholder="Tu correo"
-              autoComplete="email"
-              aria-label="Correo electrónico para boletín"
-            />
-            <button
-              type="submit"
-              className="rounded-lg bg-[#C62828] px-3 py-2 font-bold text-white text-sm hover:bg-[#a21d1d] transition"
-            >
-              Suscribirse
-            </button>
-          </form>
+          <NewsletterForm variant="compact" />
         </div>
         {/* Redes sociales */}
         <div>
