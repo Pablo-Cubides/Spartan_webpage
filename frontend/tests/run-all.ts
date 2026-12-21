@@ -40,6 +40,9 @@ async function runAllTests() {
     // F3/A2 y A4: informe del coach sin mensajes y registros sin datos personales
     const privacyRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'privacy', 'a2-a4.test.ts')], { stdio: 'inherit', env: process.env });
     if (privacyRun.status !== 0) throw new Error('Privacy A2/A4 test failed');
+    // F6/R0-a: el pre-commit no reformatea los archivos modificados
+    const hookRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'hooks', 'r0a-format.test.ts')], { stdio: 'inherit', env: process.env });
+    if (hookRun.status !== 0) throw new Error('R0-a hook test failed');
     // CSP: iframe del authDomain de Firebase (inicio de sesión con Google)
     const cspAuthRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'csp-firebase-auth.test.ts')], { stdio: 'inherit', env: process.env });
     if (cspAuthRun.status !== 0) throw new Error('CSP Firebase auth test failed');
