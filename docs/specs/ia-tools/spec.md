@@ -1,5 +1,5 @@
 ---
-version: "1.3"
+version: "1.4"
 status: active
 owner: engineering
 last_changed: "2026-12-21"
@@ -51,6 +51,8 @@ Proveer herramientas IA especializadas que:
 - Un mensaje de más de `COACH_SETTINGS.MAX_MESSAGE_CHARS` (2000) caracteres se rechaza con `400 MESSAGE_TOO_LONG` sin llamar a la IA. {@test: frontend/tests/security/f1-backend.test.ts}
 - Cada usuario puede enviar como máximo `RATE_LIMIT_MESSAGES` (15) mensajes por minuto; el contador es compartido entre instancias (Upstash). Pasado el límite: `429` con `Retry-After`, sin llamar a la IA. Sin Upstash, o si falla, se usa un límite en memoria por instancia (no se bloquea a todos). {@test: frontend/tests/security/f1-backend.test.ts}
 - Las instrucciones del coach (y del onboarding, el estratega y el informe de comunidad) van en `systemInstruction`; el texto del usuario llega al modelo tal cual. Modelo por defecto: `gemini-3.5-flash-lite` (`GEMINI_COACH_MODEL` lo sustituye). {@test: frontend/tests/security/f1-backend.test.ts}
+- El informe de comunidad (`POST /herramientas/couch_triarvono/api/reports`, solo admin) usa solo cifras agregadas por tipo de coach (usuarios, conversaciones, mensajes): no lee ni descifra mensajes, no incluye ids de usuario y no se envía a ningún servicio externo. {@test: frontend/tests/privacy/a2-a4.test.ts}
+- Los registros de las herramientas (`appendLog`) no guardan datos personales: ni prompts, instrucciones, cuerpos o textos del usuario, ni email, nombre, alias, uid o ids; de las URL solo el host. Se escriben fuera del repositorio (`AI_LOG_DIR`, por defecto el directorio temporal del sistema). {@test: frontend/tests/privacy/a2-a4.test.ts}
 
 ## Asesor de Estilo — Acceptance Criteria
 

@@ -37,6 +37,9 @@ async function runAllTests() {
     // F3/A1: Google Analytics solo con consentimiento y CSP de GA4
     const consentRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'privacy', 'consent.test.ts')], { stdio: 'inherit', env: process.env });
     if (consentRun.status !== 0) throw new Error('Consent (A1) test failed');
+    // F3/A2 y A4: informe del coach sin mensajes y registros sin datos personales
+    const privacyRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'privacy', 'a2-a4.test.ts')], { stdio: 'inherit', env: process.env });
+    if (privacyRun.status !== 0) throw new Error('Privacy A2/A4 test failed');
     // CSP: iframe del authDomain de Firebase (inicio de sesión con Google)
     const cspAuthRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'csp-firebase-auth.test.ts')], { stdio: 'inherit', env: process.env });
     if (cspAuthRun.status !== 0) throw new Error('CSP Firebase auth test failed');
