@@ -10,8 +10,8 @@
     },
     {
       "package": "prisma",
-      "also": ["@prisma/config", "effect"],
-      "reason": "ReDoS en Schema.TemplateLiteral de effect, que usa la configuración del CLI de Prisma en desarrollo y build, no con datos de usuarios en ejecución. El «arreglo» de npm es bajar a prisma 6.12, que no es viable.",
+      "also": ["@prisma/config", "effect", "mysql2"],
+      "reason": "ReDoS en Schema.TemplateLiteral de effect, que usa la configuración del CLI de Prisma en desarrollo y build, no con datos de usuarios en ejecución. El «arreglo» de npm es bajar a prisma 6.12, que no es viable. mysql2 (inyección SQL con NO_BACKSLASH_ESCAPES, aviso del 21-dic): llega solo como dependencia del CLI de prisma; la app usa PostgreSQL y no carga mysql2.",
       "fix": "Actualizar prisma y @prisma/client juntos cuando Prisma publique la dependencia corregida.",
       "review_by": "2027-01-31"
     },

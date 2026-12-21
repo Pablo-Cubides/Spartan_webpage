@@ -37,6 +37,9 @@ async function runAllTests() {
     // F3/A1: Google Analytics solo con consentimiento y CSP de GA4
     const consentRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'privacy', 'consent.test.ts')], { stdio: 'inherit', env: process.env });
     if (consentRun.status !== 0) throw new Error('Consent (A1) test failed');
+    // CSP: iframe del authDomain de Firebase (inicio de sesión con Google)
+    const cspAuthRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'csp-firebase-auth.test.ts')], { stdio: 'inherit', env: process.env });
+    if (cspAuthRun.status !== 0) throw new Error('CSP Firebase auth test failed');
     // Test 1: Asesor Estilo Config (no DB required)
     console.log('\n--- [1/3] Asesor Estilo Config Test ---');
     const { runAsesorEstiloConfigTest } = await import('./asesor-estilo/config.test.js');

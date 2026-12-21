@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { ARTICLE_MOVES, ARTICLE_REDIRECTS, TOOL_REDIRECTS } from "./src/lib/blog/retired";
+import { firebaseAuthFrameOrigin } from "./src/lib/security/firebaseAuthFrame";
 
 const nextConfig: NextConfig = {
   // Production mode settings
@@ -92,7 +93,8 @@ const nextConfig: NextConfig = {
             "font-src 'self' https://fonts.gstatic.com",
             "img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com https://res.cloudinary.com https://lh3.googleusercontent.com https://i.pravatar.cc https://images.unsplash.com https://replicate.delivery https://*.supabase.co https://*.r2.cloudflarestorage.com",
             "connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://api.stripe.com https://*.supabase.co https://*.upstash.io https://api.openai.com https://generativelanguage.googleapis.com https://api.brevo.com",
-            "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
+            // authDomain de Firebase: sin él, signInWithPopup se queda sin resultado (auth/popup-closed-by-user)
+            `frame-src 'self' ${firebaseAuthFrameOrigin()} https://js.stripe.com https://hooks.stripe.com`,
             "media-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",
