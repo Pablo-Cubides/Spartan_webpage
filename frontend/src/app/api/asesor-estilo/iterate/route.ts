@@ -26,11 +26,13 @@ export async function POST(req: Request) {
 
     const auth = req.headers.get('authorization') || '';
     let userId: string | undefined;
+    let emailVerified = false;
     if (auth.startsWith('Bearer ')) {
       try {
         const idToken = auth.split('Bearer ')[1];
         const decoded = await verifyIdToken(idToken);
         userId = decoded.uid;
+        emailVerified = !!decoded.email_verified;
       } catch {
         // ignore
       }
@@ -135,6 +137,16 @@ export async function POST(req: Request) {
     }
 
     // 5. Check credits (but don't consume yet - only on success)
+    // Mismo criterio que analyze (F1/S4): con sesión, hace falta el email verificado antes de gastar créditos
+    if (userId && !emailVerified) {
+      return NextResponse.json(
+        {
+          error: 'EMAIL_NOT_VERIFIED',
+          message: 'You must verify your email to generate images.',
+        },
+        { status: 403 }
+      );
+    }
     await enforceCredits(userId, 'generate');
 
     // 6. Determine if this is the first iteration

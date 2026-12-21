@@ -69,32 +69,9 @@ Status: 200
 
 ---
 
-## POST /api/avatar/presign — Get presigned upload URL
+## POST /api/avatar/presign — RETIRADA (F1/S2, 2026-12-21)
 
-```
-Method: POST
-Path:   /api/avatar/presign
-Auth:   Bearer <Firebase ID Token>
-```
-
-### Request
-
-```json
-{ "contentType": "image/jpeg | image/png | image/webp" }
-```
-
-### Response — Success
-
-```
-Status: 200
-```
-```json
-{
-  "uploadUrl": "https://...s3.amazonaws.com/... (presigned PUT URL)",
-  "publicUrl": "https://... (final CDN URL after upload)",
-  "key": "avatars/user_7_abc123.jpg"
-}
-```
+Firmaba subidas a R2 sin autenticación, con cualquier nombre y tipo. Su único cliente (`AvatarSelector`) no estaba montado en ninguna página, así que se retiró junto con él. Hoy responde 404. Si vuelve a hacer falta: token obligatorio, clave `avatars/<uid>/<uuid>`, solo imagen y tamaño máximo en la firma.
 
 ---
 
@@ -145,6 +122,5 @@ Updates `User.avatar_id` in DB after the client confirms the S3 upload completed
 | Responsibility | Owner |
 |---|---|
 | Auth | `lib/server/firebaseAdmin.ts:verifyIdToken()` |
-| S3 presign | `lib/server/` — AWS SDK `@aws-sdk/s3-request-presigner` |
 | Cloudinary fallback | `lib/storage.ts` |
 | Profile update | `prisma.user.update()` in route handler |

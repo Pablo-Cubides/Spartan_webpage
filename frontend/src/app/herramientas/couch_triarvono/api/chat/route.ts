@@ -10,6 +10,7 @@ import { canSendMessage, recordMessageSent } from '@/lib/coach-triarvon/credits'
 import { encryptMessage, decryptMessage } from '@/lib/coach-triarvon/encryption';
 import { checkMessageSafety } from '@/lib/coach-triarvon/safety';
 import { COACH_SETTINGS, type CoachType, COACHES } from '@/lib/coach-triarvon/config/coaches.config';
+import { enforceDistributedRateLimit } from '@/lib/security/distributedRateLimit';
 
 const handler = async (request: NextRequest) => {
     const auth = request.headers.get('authorization') || '';
@@ -34,6 +35,20 @@ const handler = async (request: NextRequest) => {
 
     if (!user) {
         throw new NotFoundError('User');
+    }
+
+    // Límite de mensajes por usuario, compartido entre instancias (F1/S3)
+    const rate = await enforceDistributedRateLimit(
+        `coach:chat:${user.id}`,
+        COACH_SETTINGS.RATE_LIMIT_MESSAGES,
+        COACH_SETTINGS.RATE_LIMIT_WINDOW_MS
+    );
+    if (!rate.allowed) {
+        const retryAfter = Math.max(1, Math.ceil((rate.resetAt - Date.now()) / 1000));
+        return NextResponse.json(
+            { error: 'RATE_LIMITED', message: 'Demasiados mensajes seguidos. Espera un momento.' },
+            { status: 429, headers: { 'Retry-After': String(retryAfter) } }
+        );
     }
 
     if (!user.triarvonProfile?.onboardingDone) {
@@ -65,6 +80,13 @@ const handler = async (request: NextRequest) => {
     if (!message || typeof message !== 'string' || message.trim().length === 0) {
         return NextResponse.json(
             { error: 'Message is required' },
+            { status: 400 }
+        );
+    }
+
+    if (message.length > COACH_SETTINGS.MAX_MESSAGE_CHARS) {
+        return NextResponse.json(
+            { error: 'MESSAGE_TOO_LONG', message: `El mensaje no puede pasar de ${COACH_SETTINGS.MAX_MESSAGE_CHARS} caracteres.` },
             { status: 400 }
         );
     }

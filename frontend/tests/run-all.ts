@@ -29,6 +29,11 @@ async function runAllTests() {
     // Estado de los artículos estáticos y retirados (BD en memoria; proceso aparte porque fija global.__prisma)
     const staticRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'static-override.test.ts')], { stdio: 'inherit', env: process.env });
     if (staticRun.status !== 0) throw new Error('Static blog override test failed');
+    // F1: alcance de la clave del agente y seguridad del backend (BD en memoria; procesos aparte porque fijan global.__prisma)
+    const scopeRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'auth', 'admin-scope.test.ts')], { stdio: 'inherit', env: process.env });
+    if (scopeRun.status !== 0) throw new Error('Admin scope test failed');
+    const f1Run = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'f1-backend.test.ts')], { stdio: 'inherit', env: process.env });
+    if (f1Run.status !== 0) throw new Error('F1 backend security test failed');
     // Test 1: Asesor Estilo Config (no DB required)
     console.log('\n--- [1/3] Asesor Estilo Config Test ---');
     const { runAsesorEstiloConfigTest } = await import('./asesor-estilo/config.test.js');
