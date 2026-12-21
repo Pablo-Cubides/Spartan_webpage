@@ -18,13 +18,20 @@ const CONFIG = path.join(ROOT, 'lint-staged.config.mjs')
 const LINT_STAGED = path.join(ROOT, 'node_modules', 'lint-staged', 'bin', 'lint-staged.js')
 const BIN = path.join(ROOT, 'node_modules', '.bin')
 
-const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' })
+// Dentro de un hook de git (pre-push) llegan GIT_DIR, GIT_INDEX_FILE, etc. Si se heredan, los comandos de este test
+// actúan sobre el repositorio real y no sobre el temporal. Se quitan del proceso y de todo lo que se lanza.
+for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key]
+const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', env: process.env })
 const UNFORMATTED = "const a = {b:1,c:'x'}\nexport default a\n"
 
 async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'r0a-hook-'))
   try {
+    assert.ok(!Object.keys(process.env).some((k) => k.startsWith('GIT_')), 'sin variables GIT_* antes de git init')
     git(tmp, 'init', '-q')
+    // Salvaguarda: no se escribe nada si git no apunta al repositorio temporal
+    const top = fs.realpathSync(git(tmp, 'rev-parse', '--show-toplevel').trim())
+    assert.equal(top.toLowerCase(), fs.realpathSync(tmp).toLowerCase(), 'git debe apuntar al repositorio temporal')
     git(tmp, 'config', 'user.email', 'test@example.invalid')
     git(tmp, 'config', 'user.name', 'test')
     git(tmp, 'config', 'core.autocrlf', 'false')
