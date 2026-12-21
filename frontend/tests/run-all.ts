@@ -34,6 +34,9 @@ async function runAllTests() {
     if (f1Run.status !== 0) throw new Error('F1 backend security test failed');
     const f1bRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'f1b-backend.test.ts')], { stdio: 'inherit', env: process.env });
     if (f1bRun.status !== 0) throw new Error('F1 part B security test failed');
+    // F3/A1: Google Analytics solo con consentimiento y CSP de GA4
+    const consentRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'privacy', 'consent.test.ts')], { stdio: 'inherit', env: process.env });
+    if (consentRun.status !== 0) throw new Error('Consent (A1) test failed');
     // CSP: iframe del authDomain de Firebase (inicio de sesión con Google)
     const cspAuthRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'csp-firebase-auth.test.ts')], { stdio: 'inherit', env: process.env });
     if (cspAuthRun.status !== 0) throw new Error('CSP Firebase auth test failed');
