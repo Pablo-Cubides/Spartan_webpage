@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
-import { verifyAdminOrAgentKey } from "@/lib/server/auth";
+import { verifyBlogAgent } from "@/lib/server/auth";
 import {
   getAllUnifiedArticles,
   getBlogMetrics,
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await verifyAdminOrAgentKey(request);
+    const user = await verifyBlogAgent(request);
     if (!user) {
       return NextResponse.json(
         { error: "Unauthorized. Admin role or BLOG_AGENT_API_KEY required." },
@@ -64,7 +64,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await verifyAdminOrAgentKey(request);
+    const user = await verifyBlogAgent(request);
     if (!user) {
       return NextResponse.json(
         {

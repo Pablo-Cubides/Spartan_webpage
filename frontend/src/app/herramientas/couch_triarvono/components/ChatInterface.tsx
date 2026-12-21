@@ -4,6 +4,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import type { Message, Coach } from "../types";
+import { COACH_SETTINGS } from "@/lib/coach-triarvon/config/coaches.config";
 
 interface ChatInterfaceProps {
   coach: Coach | undefined;
@@ -153,6 +154,7 @@ function ChatInput({
             disabled ? "Espera la respuesta..." : "Escribe tu mensaje..."
           }
           aria-label="Escribe tu mensaje para el coach"
+          maxLength={COACH_SETTINGS.MAX_MESSAGE_CHARS}
           disabled={disabled}
           className="flex-1 bg-[#1a1a1a] border border-gray-700 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:ring-2 focus:ring-[#D32F2F] focus:border-transparent disabled:opacity-50"
         />

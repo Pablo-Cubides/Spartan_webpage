@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyAdmin } from "@/lib/server/auth";
+import { verifyBlogAgent } from "@/lib/server/auth";
 import { uploadToStorage } from "@/lib/storage";
 import { AuthorizationError, ValidationError, withErrorHandler } from "@/lib/api/error-handler";
 import { ImageUploadSchema } from "@/lib/validation/schemas";
@@ -7,7 +7,7 @@ import { ImageUploadSchema } from "@/lib/validation/schemas";
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024;
 
 const postHandler = async (request: NextRequest) => {
-  const user = await verifyAdmin(request);
+  const user = await verifyBlogAgent(request);
   if (!user) {
     throw new AuthorizationError("Admin access required");
   }

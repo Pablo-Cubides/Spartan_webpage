@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/server/prisma";
-import { verifyAdmin } from "@/lib/server/auth";
+import { verifyBlogAgent } from "@/lib/server/auth";
 import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
 import { UpdateBlogPostSchema } from "@/lib/validation/schemas";
 import {
@@ -16,7 +16,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await verifyAdmin(request);
+    const user = await verifyBlogAgent(request);
     if (!user) {
       throw new AuthorizationError("Admin access required");
     }
@@ -49,7 +49,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await verifyAdmin(request);
+    const user = await verifyBlogAgent(request);
     if (!user) {
       throw new AuthorizationError("Admin access required");
     }
@@ -97,7 +97,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await verifyAdmin(request);
+    const user = await verifyBlogAgent(request);
     if (!user) {
       throw new AuthorizationError("Admin access required");
     }

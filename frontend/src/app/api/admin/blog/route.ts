@@ -1,5 +1,5 @@
 import { NextResponse, NextRequest } from "next/server";
-import { verifyAdmin } from "@/lib/server/auth";
+import { verifyBlogAgent } from "@/lib/server/auth";
 import { CreateBlogPostSchema } from "@/lib/validation/schemas";
 import {
   withErrorHandler,
@@ -11,7 +11,7 @@ import { getAllUnifiedArticles, createBlogArticle } from "@/lib/blog/service";
 import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
 
 const getHandler = async (request: NextRequest) => {
-  const user = await verifyAdmin(request);
+  const user = await verifyBlogAgent(request);
   if (!user) {
     throw new AuthorizationError("Admin access required");
   }
@@ -51,7 +51,7 @@ const getHandler = async (request: NextRequest) => {
 };
 
 const postHandler = async (request: NextRequest) => {
-  const user = await verifyAdmin(request);
+  const user = await verifyBlogAgent(request);
   if (!user) {
     throw new AuthorizationError("Admin access required");
   }

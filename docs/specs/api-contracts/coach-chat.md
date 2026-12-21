@@ -52,7 +52,9 @@ Status: 200
 | 400 | `MESSAGE_FLAGGED` | Safety check rejected message |
 | 401 | `unauthorized` | Token missing or invalid |
 | 402 | `INSUFFICIENT_CREDITS` | User out of free messages and credits |
+| 400 | `MESSAGE_TOO_LONG` | `message` longer than 2000 characters (`COACH_SETTINGS.MAX_MESSAGE_CHARS`) |
 | 404 | `user_not_found` | Firebase UID has no DB record |
+| 429 | `RATE_LIMITED` | More than 15 messages per user per minute (shared counter in Upstash; `Retry-After` header) |
 | 500 | `internal_error` | AI or DB failure |
 
 ---

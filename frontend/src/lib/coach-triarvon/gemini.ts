@@ -51,8 +51,9 @@ Focos actuales: ${profile.currentFocuses?.join(', ') || 'No definidos'}
     return systemPrompt;
 }
 
-// Model configuration - using gemini-2.5-flash (stable, high performance)
-const GEMINI_MODEL = process.env.GEMINI_COACH_MODEL || 'gemini-2.5-flash';
+// Modelo por defecto: gemini-3.5-flash-lite. gemini-2.5-flash está retirado y Google ya desviaba sus peticiones a
+// 3.5-flash-lite (coordinacion/pagos-economia.md §3, F6). GEMINI_COACH_MODEL lo sustituye sin desplegar código.
+export const GEMINI_MODEL = process.env.GEMINI_COACH_MODEL || 'gemini-3.5-flash-lite';
 const MAX_OUTPUT_TOKENS = 500;
 const STRATEGIST_MAX_TOKENS = 2000;
 
@@ -63,9 +64,6 @@ export async function getChatResponse(
     profile?: TriarvonProfileContext,
     strategistGuidance?: Record<string, unknown>
 ): Promise<string> {
-    const client = getGeminiClient();
-    const model = client.getGenerativeModel({ model: GEMINI_MODEL });
-
     let systemPrompt = buildSystemPrompt(coachType, profile);
 
     // Add strategist guidance if available (Layer 2 output)
@@ -75,31 +73,18 @@ ${JSON.stringify(strategistGuidance, null, 2)}
 --- FIN DE GUÍA ---`;
     }
 
-    // Convert messages to Gemini format
-    // Gemini uses 'user' and 'model' roles, and system prompt goes in the first user message
+    // Las instrucciones del coach van en systemInstruction, nunca dentro de un mensaje del usuario: así el texto del
+    // usuario no se mezcla con ellas (antes se anteponían al primer mensaje, F1/S5).
+    const client = getGeminiClient();
+    const model = client.getGenerativeModel({ model: GEMINI_MODEL, systemInstruction: systemPrompt });
+
+    // Gemini usa los roles 'user' y 'model'
     const geminiHistory: { role: 'user' | 'model'; parts: { text: string }[] }[] = [];
-
-    // Add system prompt as context in the first exchange
-    let isFirstUserMessage = true;
-
     for (const msg of messages) {
-        if (msg.role === 'system') {
-            // System messages are handled separately
-            continue;
-        }
-
-        const role = msg.role === 'assistant' ? 'model' : 'user';
-        let content = msg.content;
-
-        // Prepend system prompt to first user message
-        if (role === 'user' && isFirstUserMessage) {
-            content = `[CONTEXTO DEL SISTEMA - NO MENCIONAR AL USUARIO]\n${systemPrompt}\n[FIN DEL CONTEXTO]\n\nMensaje del usuario: ${content}`;
-            isFirstUserMessage = false;
-        }
-
+        if (msg.role === 'system') continue;
         geminiHistory.push({
-            role,
-            parts: [{ text: content }]
+            role: msg.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: msg.content }]
         });
     }
 
@@ -141,9 +126,6 @@ export async function processOnboardingMessage(message: string): Promise<{
     enabledCoaches: CoachType[];
     summaryResponse: string;
 }> {
-    const client = getGeminiClient();
-    const model = client.getGenerativeModel({ model: GEMINI_MODEL });
-
     const systemPrompt = `Eres un analizador de perfiles para el Triarvon Club. 
 El usuario acaba de describir su vida ideal y qué quiere cambiar.
 Tu tarea es extraer información estructurada de su mensaje.
@@ -178,9 +160,10 @@ Responde ÚNICAMENTE con un JSON válido con esta estructura:
 Incluye "general" siempre en enabledCoaches. Solo incluye otros coaches si son relevantes para lo que menciona el usuario.
 IMPORTANTE: Responde SOLO con el JSON, sin texto adicional ni markdown.`;
 
+    const model = getGeminiClient().getGenerativeModel({ model: GEMINI_MODEL, systemInstruction: systemPrompt });
     const result = await model.generateContent({
         contents: [
-            { role: 'user', parts: [{ text: `${systemPrompt}\n\nMensaje del usuario:\n${message}` }] }
+            { role: 'user', parts: [{ text: message }] }
         ],
         generationConfig: {
             maxOutputTokens: STRATEGIST_MAX_TOKENS,
@@ -226,9 +209,6 @@ export async function runStrategistAnalysis(
     toneAdjustments: string;
     boundaries: string[];
 }> {
-    const client = getGeminiClient();
-    const model = client.getGenerativeModel({ model: GEMINI_MODEL });
-
     const systemPrompt = `Eres el Estratega Oculto del Triarvon Club.
 Tu rol es analizar conversaciones y generar guías internas para los coaches.
 Esta información NO se muestra al usuario, es para orientar al coach.
@@ -247,12 +227,13 @@ Responde SOLO con un JSON válido:
   "boundaries": ["tema a evitar o derivar", ...]
 }`;
 
+    const model = getGeminiClient().getGenerativeModel({ model: GEMINI_MODEL, systemInstruction: systemPrompt });
     const result = await model.generateContent({
         contents: [
             {
                 role: 'user',
                 parts: [{
-                    text: `${systemPrompt}\n\nCoach: ${coachType}\n\nPerfil:\n${JSON.stringify(profile)}\n\nResumen de conversación:\n${conversationSummary}`
+                    text: `Coach: ${coachType}\n\nPerfil:\n${JSON.stringify(profile)}\n\nResumen de conversación:\n${conversationSummary}`
                 }]
             }
         ],
@@ -276,9 +257,6 @@ Responde SOLO con un JSON válido:
 export async function generateCommunityReport(
     anonymizedSummaries: string[]
 ): Promise<string> {
-    const client = getGeminiClient();
-    const model = client.getGenerativeModel({ model: GEMINI_MODEL });
-
     const systemPrompt = `Eres el Analista de Comunidad del Triarvon Club.
 Recibes resúmenes anonimizados de conversaciones de múltiples usuarios.
 Tu tarea es identificar patrones y generar un reporte para el administrador.
@@ -291,12 +269,13 @@ Genera un reporte de texto con:
 
 El reporte debe ser legible y accionable para el administrador.`;
 
+    const model = getGeminiClient().getGenerativeModel({ model: GEMINI_MODEL, systemInstruction: systemPrompt });
     const result = await model.generateContent({
         contents: [
             {
                 role: 'user',
                 parts: [{
-                    text: `${systemPrompt}\n\nResúmenes de conversaciones de ${anonymizedSummaries.length} usuarios:\n\n${anonymizedSummaries.join('\n\n---\n\n')}`
+                    text: `Resúmenes de conversaciones de ${anonymizedSummaries.length} usuarios:\n\n${anonymizedSummaries.join('\n\n---\n\n')}`
                 }]
             }
         ],

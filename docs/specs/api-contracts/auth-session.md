@@ -28,7 +28,7 @@ Content-Type: application/json
 
 ```
 Status: 200
-Set-Cookie: __session=<id_token>; HttpOnly; Secure; SameSite=Strict; Path=/
+Set-Cookie: __session=<session_cookie>; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=43200
 ```
 
 ```json
@@ -40,7 +40,7 @@ Set-Cookie: __session=<id_token>; HttpOnly; Secure; SameSite=Strict; Path=/
 | Status | `error` code | Condition |
 |--------|-------------|-----------|
 | 400 | `missing_token` | `idToken` field absent |
-| 401 | `invalid_token` | Firebase token invalid or expired |
+| 401 | `invalid_token` | Firebase token invalid or expired, or Firebase Admin SDK not configured (no session cookie can be issued) |
 | 500 | `internal_error` | Unexpected exception |
 
 ---
@@ -68,14 +68,16 @@ Set-Cookie: __session=; Max-Age=0; Path=/
 
 ## Middleware protection
 
-Routes `/admin/**` and `/dashboard/**` require a valid `__session` cookie.
-Verification: `verifyFirebaseIdToken()` in `middleware.ts` (Edge runtime — REST API fallback).
-Server routes use `verifyIdToken()` from `lib/server/firebaseAdmin.ts` (Admin SDK preferred).
+Routes `/admin/**` and `/dashboard/**` require a `__session` cookie (presence check in `middleware.ts`, Edge runtime).
+`/admin/**` is then checked on the server by `app/admin/layout.tsx`: `verifySessionCookie(cookie, checkRevoked)` with the
+Admin SDK and role `admin` in the DB, otherwise redirect to `/?auth=required` (F1/S7).
+API routes use `verifyIdToken()` from `lib/server/firebaseAdmin.ts` (Bearer ID token, Admin SDK preferred).
 
 ## Responsibilities
 
 | Responsibility | Owner |
 |---|---|
-| Token validation (edge) | `middleware.ts` via identitytoolkit REST API |
+| Cookie presence (edge) | `middleware.ts` |
+| Session cookie + admin role (server, `/admin/**`) | `app/admin/layout.tsx`, `lib/server/adminSession.ts` |
 | Token validation (server) | `lib/server/firebaseAdmin.ts` (Admin SDK + REST fallback) |
 | Cookie lifecycle | `api/auth/session/route.ts` |

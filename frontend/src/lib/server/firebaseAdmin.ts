@@ -87,4 +87,27 @@ export async function verifyIdToken(idToken: string) {
   return verifyTokenWithRestApi(idToken)
 }
 
+/**
+ * Session cookie de Firebase (F1/S7): la crea el servidor a partir de un idToken y solo se puede verificar con el
+ * Admin SDK. Sin credenciales de servicio no hay session cookie (antes se guardaba el idToken crudo en la cookie).
+ */
+export function isAdminSdkReady(): boolean {
+  return adminInitialized && admin.apps.length > 0
+}
+
+export async function createSessionCookie(idToken: string, expiresInMs: number): Promise<string> {
+  if (!isAdminSdkReady()) {
+    throw new Error('Firebase Admin SDK no configurado: no se puede crear la session cookie')
+  }
+  return admin.auth().createSessionCookie(idToken, { expiresIn: expiresInMs })
+}
+
+export async function verifySessionCookie(sessionCookie: string): Promise<{ uid: string }> {
+  if (!isAdminSdkReady()) {
+    throw new Error('Firebase Admin SDK no configurado: no se puede verificar la session cookie')
+  }
+  // checkRevoked: una sesión revocada (cierre de sesión en todos los dispositivos, cuenta desactivada) deja de valer
+  return admin.auth().verifySessionCookie(sessionCookie, true)
+}
+
 export default admin

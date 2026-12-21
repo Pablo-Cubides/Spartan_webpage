@@ -37,40 +37,30 @@ export function isAgentKey(token: string): boolean {
   return timingSafeEqual(expected, received);
 }
 
+function bearerToken(request: Request): string | null {
+  const authHeader = request.headers.get("authorization") || "";
+  if (!authHeader.startsWith("Bearer ")) return null;
+  const token = authHeader.slice("Bearer ".length).trim();
+  return token || null;
+}
+
 /**
- * Verifies either Firebase Admin Session or Blog Agent API Key
+ * Administrador humano: idToken de Firebase valido y rol "admin" en la BD. La clave del agente NO sirve aqui.
+ * Usar en todo lo que no sea el blog: usuarios, roles, compras, ajustes, comentarios, newsletter.
  */
-export async function verifyAdminOrAgentKey(
+export async function verifyAdmin(
   request: Request,
 ): Promise<AuthenticatedUser | null> {
-  const authHeader = request.headers.get("authorization") || "";
-  if (!authHeader.startsWith("Bearer ")) {
-    return null;
-  }
-
-  const token = authHeader.split("Bearer ")[1]?.trim();
+  const token = bearerToken(request);
   if (!token) return null;
 
-  // Clave del agente que publica articulos. Sin BLOG_AGENT_API_KEY configurada, esta via se rechaza siempre.
-  if (isAgentKey(token)) {
-    return {
-      role: "admin",
-      name: "Agente Autónomo Triarvon",
-      isAgent: true,
-    };
-  }
-
-  // Check Firebase ID Token
   try {
     const decoded = await verifyIdToken(token);
-    const uid = decoded.uid;
-
     // El rol sale solo de la BD. Si la consulta falla, se deniega (antes, un email que contuviera «admin» bastaba).
     try {
       const user = await prisma.user.findUnique({
-        where: { uid },
+        where: { uid: decoded.uid },
       });
-
       if (user && user.role === "admin") {
         return user;
       }
@@ -80,15 +70,30 @@ export async function verifyAdminOrAgentKey(
         error instanceof Error ? error.message : "error desconocido",
       );
     }
-
     return null;
   } catch {
     return null;
   }
 }
 
-export async function verifyAdmin(
+/**
+ * Rutas del blog (api/admin/blog/**): la clave del agente que publica articulos (BLOG_AGENT_API_KEY) o un
+ * administrador humano. El agente obtiene el rol "blog-agent", nunca "admin".
+ */
+export async function verifyBlogAgent(
   request: Request,
 ): Promise<AuthenticatedUser | null> {
-  return verifyAdminOrAgentKey(request);
+  const token = bearerToken(request);
+  if (!token) return null;
+
+  // Sin BLOG_AGENT_API_KEY configurada, esta via se rechaza siempre.
+  if (isAgentKey(token)) {
+    return {
+      role: "blog-agent",
+      name: "Agente Autónomo Triarvon",
+      isAgent: true,
+    };
+  }
+
+  return verifyAdmin(request);
 }

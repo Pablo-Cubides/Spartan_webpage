@@ -1,8 +1,8 @@
 ---
-version: "1.1"
+version: "1.2"
 status: active
 owner: engineering
-last_changed: "2026-04-29"
+last_changed: "2026-12-21"
 ---
 
 # Spec: Auth & Admin
@@ -25,7 +25,7 @@ Proveer un sistema de autenticación basado en Firebase con roles en DB (user, e
 - Panel admin: lista de usuarios, cambio de roles
 - Panel admin: lista de compras/pagos
 - Panel admin: gestión de blog posts
-- Sesión via cookie `__session` (HttpOnly, Secure)
+- Sesión via cookie `__session` (HttpOnly, Secure): session cookie de Firebase creada por el servidor con el Admin SDK, nunca el ID token crudo
 
 ### Out
 - 2FA / MFA
@@ -57,6 +57,9 @@ Proveer un sistema de autenticación basado en Firebase con roles en DB (user, e
 - Al hacer logout, la cookie `__session` es eliminada. {@test: frontend/tests/users/signup-bonus.test.ts}
 - La clave del agente de publicación solo se acepta si `BLOG_AGENT_API_KEY` está definida y no es el valor que se publicó en el repositorio; se compara en tiempo constante. Sin variable, cualquier Bearer de agente recibe `401`. {@test: frontend/tests/auth/agent-key.test.ts}
 - El rol de administrador sale solo de la BD. Si la consulta falla, se deniega el acceso (`401`), aunque el email del token contenga «admin». {@test: frontend/tests/auth/agent-key.test.ts}
+- La clave del agente (`BLOG_AGENT_API_KEY`) solo abre las rutas del blog (`/api/admin/blog/**`, `verifyBlogAgent`) y recibe el rol `blog-agent`. Usuarios, cambio de rol, compras y ajustes (`verifyAdmin`) exigen ID token de Firebase y rol `admin` en la BD: con la clave del agente o con un usuario sin rol admin responden `401`/`403` y no cambian nada. {@test: frontend/tests/auth/admin-scope.test.ts}
+- `POST /api/auth/session` guarda en `__session` una session cookie creada con el Admin SDK (`createSessionCookie`), nunca el ID token. Sin Admin SDK no crea sesión (`401`). {@test: frontend/tests/security/f1-backend.test.ts}
+- `/admin/**` comprueba en el servidor (layout de `app/admin`) que la session cookie es válida y no revocada y que el usuario tiene rol `admin` en la BD; si no, redirige a `/?auth=required`. El middleware (Edge) solo comprueba que exista la cookie. {@test: frontend/tests/security/f1-backend.test.ts}
 - El panel de blog solo envía el ID token de Firebase de la sesión; sin sesión pide iniciar sesión y no llama a la API. {@test: frontend/tests/auth/agent-key.test.ts} (comprobación sobre el código fuente del panel: no contiene la clave ni un respaldo cuando falta el token)
 
 ## API Contracts
@@ -75,10 +78,12 @@ Proveer un sistema de autenticación basado en Firebase con roles en DB (user, e
 | Cookie de sesión (crear/eliminar) | `frontend/src/app/api/auth/session/route.ts` |
 | Sync Firebase → DB | `frontend/src/app/api/auth/sync/route.ts` |
 | Edge protection (middleware) | `frontend/src/middleware.ts` |
-| Token verification (edge) | `frontend/src/middleware.ts:verifyFirebaseIdToken()` |
+| Presencia de cookie (edge) | `frontend/src/middleware.ts` |
+| Rol admin en el servidor para `/admin/**` | `frontend/src/app/admin/layout.tsx`, `frontend/src/lib/server/adminSession.ts` |
+| Session cookie (crear/verificar) | `frontend/src/lib/server/firebaseAdmin.ts:createSessionCookie()/verifySessionCookie()` |
 | Token verification (server) | `frontend/src/lib/server/firebaseAdmin.ts:verifyIdToken()` |
 | Admin SDK init | `frontend/src/lib/server/firebaseAdmin.ts:1–29` |
-| Role check en server routes | `frontend/src/lib/server/auth.ts` |
+| Role check en server routes | `frontend/src/lib/server/auth.ts` (`verifyAdmin`: humano admin; `verifyBlogAgent`: clave del agente o admin, solo blog) |
 | Lista usuarios (admin) | `frontend/src/app/api/admin/users/route.ts` |
 | Cambio de rol | `frontend/src/app/api/admin/users/[id]/role/route.ts` |
 | User model con role | `frontend/prisma/schema.prisma` |

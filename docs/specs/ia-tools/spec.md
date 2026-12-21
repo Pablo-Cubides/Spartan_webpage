@@ -1,5 +1,5 @@
 ---
-version: "1.1"
+version: "1.2"
 status: active
 owner: engineering
 last_changed: "2026-04-29"
@@ -46,6 +46,9 @@ Proveer herramientas IA especializadas que:
 - Todos los mensajes se almacenan cifrados. El contenido nunca se persiste en texto plano. {@test: frontend/tests/asesor-estilo/config.test.ts}
 - El "Estratega" (Layer 2) analiza el perfil periódicamente y actualiza `strategistPlan` para orientar a los coaches de Layer 1. {@test: frontend/tests/asesor-estilo/config.test.ts}
 - Los mensajes que violen las reglas de seguridad son rechazados antes de llegar al modelo IA. {@test: frontend/tests/asesor-estilo/config.test.ts}
+- Un mensaje de más de `COACH_SETTINGS.MAX_MESSAGE_CHARS` (2000) caracteres se rechaza con `400 MESSAGE_TOO_LONG` sin llamar a la IA. {@test: frontend/tests/security/f1-backend.test.ts}
+- Cada usuario puede enviar como máximo `RATE_LIMIT_MESSAGES` (15) mensajes por minuto; el contador es compartido entre instancias (Upstash). Pasado el límite: `429` con `Retry-After`, sin llamar a la IA. Sin Upstash, o si falla, se usa un límite en memoria por instancia (no se bloquea a todos). {@test: frontend/tests/security/f1-backend.test.ts}
+- Las instrucciones del coach (y del onboarding, el estratega y el informe de comunidad) van en `systemInstruction`; el texto del usuario llega al modelo tal cual. Modelo por defecto: `gemini-3.5-flash-lite` (`GEMINI_COACH_MODEL` lo sustituye). {@test: frontend/tests/security/f1-backend.test.ts}
 
 ## Asesor de Estilo — Acceptance Criteria
 
@@ -53,6 +56,7 @@ Proveer herramientas IA especializadas que:
 - El sistema analiza la imagen con IA visual y devuelve recomendaciones de estilo. {@test: frontend/tests/asesor-estilo/config.test.ts}
 - El análisis cuesta créditos (N créditos por análisis). {@test: frontend/tests/asesor-estilo/config.test.ts}
 - El usuario puede iterar sobre el análisis con texto adicional. {@test: frontend/tests/asesor-estilo/config.test.ts}
+- `iterate` exige email verificado con el mismo criterio que `analyze`: con sesión y email sin verificar responde `403 EMAIL_NOT_VERIFIED` antes de gastar créditos. {@test: frontend/tests/security/f1-backend.test.ts}
 - Las imágenes se almacenan en Cloudinary con fallback local. {@test: frontend/tests/asesor-estilo/config.test.ts}
 - El análisis respeta moderación de contenido (no imágenes inapropiadas). {@test: frontend/tests/asesor-estilo/config.test.ts}
 

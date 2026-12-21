@@ -71,7 +71,7 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 | `GEMINI_API_KEY_COACH` | `high` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Coach Espartano |
 | `GEMINI_API_KEY` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Fallback si clave específica no configurada |
 | `GEMINI_MODEL` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Modelo para asesor de estilo/forma de cara. Default: `gemini-2.5-flash`. Google retira modelos periódicamente — ver docs/runbooks/ia-tools-runbook.md |
-| `GEMINI_COACH_MODEL` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Modelo para Coach Espartano. Default: `gemini-2.5-flash` |
+| `GEMINI_COACH_MODEL` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Modelo para Coach Espartano. Default: `gemini-3.5-flash-lite` (gemini-2.5-flash está retirado) |
 | `GEMINI_IMAGE_MODEL` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Modelo de edición de imágenes (Nano Banana). Default: `gemini-3.1-flash-image`, con fallback automático a `gemini-2.5-flash-image` en `nanobanana.ts` |
 
 ---
@@ -111,7 +111,7 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 
 | Variable | Criticality | Visibility | Feature Spec | Notes |
 |----------|-------------|------------|--------------|-------|
-| `UPSTASH_REDIS_REST_URL` | `medium` | server | — | Sin Redis se usa caché en memoria |
+| `UPSTASH_REDIS_REST_URL` | `medium` | server | — | Sin Redis se usa caché en memoria. También guarda el rate limit del chat del coach (sin Redis: límite por instancia) |
 | `UPSTASH_REDIS_REST_TOKEN` | `medium` | server | — | |
 | `REDIS_URL` | `medium` | server | — | Alias alternativo |
 | `REDIS_TOKEN` | `medium` | server | — | Alias alternativo |
