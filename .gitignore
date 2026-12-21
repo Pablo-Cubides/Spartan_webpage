@@ -35,6 +35,7 @@ frontend/*.tsbuildinfo
 frontend/next-env.d.ts
 
 # Frontend logs
+frontend/logs/
 frontend/npm-debug.log*
 frontend/yarn-debug.log*
 frontend/yarn-error.log*

@@ -52,8 +52,6 @@ const putHandler = async (request: NextRequest) => {
 
   const body = await parseJsonBody(request, UpdateUserProfileSchema);
 
-  console.log("[profile update] body received:", JSON.stringify(body));
-
   // El email no se cambia aquí (F1/S9): es el de la cuenta de Firebase y solo Firebase puede cambiarlo y verificarlo.
   // Si llega uno distinto del guardado, 400; si es el mismo (el formulario lo reenvía), se ignora.
   if (body.email !== undefined) {
@@ -80,14 +78,10 @@ const putHandler = async (request: NextRequest) => {
   if (body.name !== undefined) data.name = body.name;
   if (body.alias !== undefined) data.alias = body.alias;
 
-  console.log("[profile update] data to update:", JSON.stringify(data));
-
   const user = await prisma.user.update({
     where: { uid },
     data,
   });
-
-  console.log("[profile update] user updated:", user.name, user.alias);
 
   return NextResponse.json({ user });
 };

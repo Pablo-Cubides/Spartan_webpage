@@ -89,6 +89,20 @@ Note: messages are stored encrypted in DB and decrypted on retrieval.
 
 ---
 
+## POST /herramientas/couch_triarvono/api/reports — Informe de comunidad (admin)
+
+```
+Auth: ID token de Firebase con rol admin en la BD (403 si no)
+```
+
+Genera y guarda (`CoachAnalytics`) un informe con cifras agregadas por tipo de coach: usuarios, conversaciones y mensajes
+de las conversaciones con al menos `ANALYTICS_MIN_MESSAGES` mensajes. Requiere `ANALYTICS_MIN_USERS` usuarios distintos
+(si no, `400 INSUFFICIENT_DATA`). **No lee el texto de los mensajes, no incluye ids de usuario y no llama a ninguna IA ni
+servicio externo** (F3/A2; antes enviaba fragmentos de mensajes a OpenAI).
+
+Response `200`: `{ "success": true, "report": { "id", "content", "userCount", "messageCount", "createdAt" } }`.
+`GET` devuelve los 10 últimos informes.
+
 ## Data Contract
 
 ```

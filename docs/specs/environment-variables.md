@@ -207,6 +207,7 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 | Variable | Criticality | Visibility | Feature Spec | Notes |
 |----------|-------------|------------|--------------|-------|
 | `MONITORING_ENABLED` | `low` | server | — | |
+| `AI_LOG_DIR` | `low` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Carpeta del registro de las herramientas (`ai_calls.log`). Por defecto, el directorio temporal del sistema (`triarvon-logs`), fuera del repositorio. Los registros no llevan datos personales (F3/A4) |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | `low` | public | [docs/specs/auth-admin/spec.md](auth-admin/spec.md) | Id de Google Analytics 4. Default en código: `G-W4EP5DLSPH`. GA solo se carga si la persona acepta las cookies analíticas (F3/A1) |
 | `LOG_LEVEL` | `low` | server | — | Default: info |
 | `SENTRY_DSN` | `medium` | server | — | Server-side error tracking. See `frontend/sentry.server.config.example.ts` |
