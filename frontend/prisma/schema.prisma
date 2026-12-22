@@ -169,11 +169,13 @@ model CoachMessage {
 
 // Free message tracking per month
 model CoachFreeMessages {
-  id         Int      @id @default(autoincrement())
-  user_id    Int      @unique
-  count      Int      @default(0)
-  monthYear  String   // "2024-12" format
-  updated_at DateTime @updatedAt
+  id                Int      @id @default(autoincrement())
+  user_id           Int      @unique
+  count             Int      @default(0) // sin uso desde F2 (se puede borrar en F6)
+  monthYear         String   // "2024-12" format; sin uso desde F2 (se puede borrar en F6)
+  welcome_remaining Int      @default(10) // F2/P3: mensajes de bienvenida, una sola vez por cuenta y con email verificado
+  paid_left         Int      @default(0) // F2/P2: mensajes ya pagados (1 crédito = 5 mensajes: se gasta 1 y quedan 4)
+  updated_at        DateTime @updatedAt
 }
 
 // Community analytics (aggregated, anonymized)
