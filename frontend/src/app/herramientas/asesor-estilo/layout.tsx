@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     siteName: "Triarvon",
     images: [
       {
-        url: `${BASE_URL}/Herramientas/Seleccionar ropa tool.webp`,
+        url: `${BASE_URL}/og/asesor-estilo.jpg`,
         width: 1200,
         height: 630,
         alt: "Asesor Personal de Estilo Triarvon",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     title: "Asesor Personal de Estilo con IA | Triarvon",
     description:
       "Recomendaciones personalizadas de vestimenta y estilo masculino según tu morfología.",
-    images: [`${BASE_URL}/Herramientas/Seleccionar ropa tool.webp`],
+    images: [`${BASE_URL}/og/asesor-estilo.jpg`],
   },
   alternates: {
     canonical: `${BASE_URL}/herramientas/asesor-estilo`,

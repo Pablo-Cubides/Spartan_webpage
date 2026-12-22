@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     siteName: "Triarvon Club",
     images: [
       {
-        url: `${BASE_URL}/Herramientas/Hombre con barba.png`,
+        url: `${BASE_URL}/og/asesor-forma-cara.jpg`,
         width: 1200,
         height: 630,
         alt: "Asesor Forma de Cara y Barba Triarvon",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     title: "Análisis de Barba y Corte de Cabello con IA | Triarvon Club",
     description:
       "Descubre la forma de tu rostro y optimiza tu corte de pelo y barba con IA.",
-    images: [`${BASE_URL}/Herramientas/Hombre con barba.png`],
+    images: [`${BASE_URL}/og/asesor-forma-cara.jpg`],
   },
   alternates: {
     canonical: `${BASE_URL}/herramientas/asesor-forma-cara`,
