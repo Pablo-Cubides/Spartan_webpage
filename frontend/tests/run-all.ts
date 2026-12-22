@@ -46,6 +46,9 @@ async function runAllTests() {
     // F6/R0-a: el pre-commit no reformatea los archivos modificados
     const hookRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'hooks', 'r0a-format.test.ts')], { stdio: 'inherit', env: process.env });
     if (hookRun.status !== 0) throw new Error('R0-a hook test failed');
+    // F5/U12: ?coach= abre la especialidad pedida solo si está habilitada
+    const coachRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'coach', 'initial-coach.test.ts')], { stdio: 'inherit', env: process.env });
+    if (coachRun.status !== 0) throw new Error('Initial coach (U12) test failed');
     // CSP: iframe del authDomain de Firebase (inicio de sesión con Google)
     const cspAuthRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'csp-firebase-auth.test.ts')], { stdio: 'inherit', env: process.env });
     if (cspAuthRun.status !== 0) throw new Error('CSP Firebase auth test failed');

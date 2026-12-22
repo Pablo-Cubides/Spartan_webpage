@@ -5,6 +5,31 @@ import { getAllPosts } from "@/lib/blog/static-data";
 import { getPublicBlogArticles } from "@/lib/blog/service";
 import NewsletterForm from "@/components/NewsletterForm";
 
+// Las tres herramientas de la portada (F5/U6 v2). Imágenes y nombres de /herramientas; textos de la maqueta aprobada.
+const HOME_TOOLS = [
+  {
+    name: "Asesor de forma de rostro",
+    line: "Sube una foto y descubre el corte y la barba que te favorecen.",
+    href: "/herramientas/asesor-forma-cara",
+    cta: "Probar el asesor de rostro",
+    image: encodeURI("/Herramientas/Hombre con barba.png"),
+  },
+  {
+    name: "Asesor personal de estilo",
+    line: "Prendas y combinaciones según tu tipo de cuerpo.",
+    href: "/herramientas/asesor-estilo",
+    cta: "Probar el asesor de estilo",
+    image: encodeURI("/Herramientas/Seleccionar ropa tool.webp"),
+  },
+  {
+    name: "Coach Triarvon",
+    line: "Chat de cuerpo, estilo, mentalidad y productividad.",
+    href: "/herramientas/couch_triarvono",
+    cta: "Hablar con el coach",
+    image: encodeURI("/Herramientas/Guerrero triarvono.png"),
+  },
+];
+
 export default async function Home() {
   // Use real posts from static data for articles section (ADR 003).
   // Solo los que siguen públicos: fuera los retirados (retired.ts) y los pausados desde la API (estado en la BD).
@@ -16,65 +41,84 @@ export default async function Home() {
     .slice(0, 3);
 
   return (
-    <div className="bg-triarvon-dark text-triarvon-text font-sans selection:bg-triarvon-red selection:text-white">
+    <div className="bg-[#121212] text-[#F5F5F5] font-sans selection:bg-[#C62828] selection:text-white">
       <div>
-        {/* HERO SECTION */}
+        {/* HERO + HERRAMIENTAS (F5/U6 v2, aprobada por el dueño; sin línea de coste hasta R1) */}
         <section
           id="hero"
-          className="relative w-full flex items-center justify-center overflow-visible md:min-h-[60vh] min-h-[420px] py-12"
+          aria-labelledby="hero-titulo"
+          className="bg-[radial-gradient(120%_80%_at_50%_0%,#3a1010_0%,#121212_70%)] px-4 pt-8 pb-10 md:pt-14 md:pb-16"
         >
-          <div className="absolute inset-0 z-0">
-            <Image
-              src={"/Hero.webp"}
-              alt="Fondo de pantalla Triarvon - Alto Rendimiento Masculino"
-              fill
-              style={{ objectFit: "cover" }}
-              priority
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/50 to-[#0a0a0a]"></div>
-          </div>
+          <div className="mx-auto max-w-5xl">
+            <div className="text-center">
+              <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#EF5350]">
+                Herramientas con IA
+              </p>
+              <h1
+                id="hero-titulo"
+                className="font-display mt-2 mb-3 text-4xl uppercase leading-none tracking-wide text-white md:text-6xl"
+              >
+                Forja tu <span className="text-[#C62828]">mejor versión</span>
+              </h1>
+              <div
+                className="mx-auto mb-4 h-1 w-14 rounded-sm bg-[#C62828]"
+                aria-hidden="true"
+              />
+              <p className="mx-auto max-w-xl text-base leading-relaxed text-[#c9c9c9] md:text-lg">
+                Tu rostro, tu estilo y tus hábitos, con una recomendación hecha
+                para ti.
+              </p>
+            </div>
 
-          {/* header provides branding; no duplicate logo inside hero */}
+            <ul className="mt-6 grid gap-3 md:mt-10 md:grid-cols-3 md:gap-6">
+              {HOME_TOOLS.map((tool) => (
+                <li
+                  key={tool.href}
+                  className="grid grid-cols-[72px_1fr] gap-3 rounded-xl border border-[#2c2c2c] border-l-4 border-l-[#C62828] bg-[#1E1E1E] p-3 md:p-4"
+                >
+                  <Image
+                    src={tool.image}
+                    alt=""
+                    width={72}
+                    height={72}
+                    className="h-[72px] w-[72px] rounded-lg object-cover"
+                  />
+                  <div>
+                    <h2 className="mb-1 text-base font-bold text-white">
+                      {tool.name}
+                    </h2>
+                    <p className="text-[13px] leading-snug text-[#c9c9c9]">
+                      {tool.line}
+                    </p>
+                  </div>
+                  <Link
+                    href={tool.href}
+                    className="col-span-2 flex min-h-11 items-center justify-center rounded-lg bg-[#C62828] px-4 text-[15px] font-extrabold text-white transition-colors hover:bg-[#a51f1f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:self-end"
+                  >
+                    {tool.cta}
+                  </Link>
+                </li>
+              ))}
+            </ul>
 
-          <div className="relative z-10 text-center px-4 max-w-4xl mx-auto">
-            <h1 className="font-display text-4xl md:text-6xl lg:text-7xl font-bold text-white uppercase tracking-wider mb-6 leading-tight drop-shadow-lg">
-              Desata tu Potencial{" "}
-              <span className="text-triarvon-red">en Triarvon</span>
-            </h1>
-            <p className="font-sans text-lg md:text-xl text-gray-300 mb-8 max-w-2xl mx-auto leading-relaxed">
-              Forja tu mejor versión. Conviértete en el hombre que estás
-              destinado a ser: fuerte, disciplinado y con un propósito
-              inquebrantable.
+            <p className="mt-6 text-center text-[15px] text-[#c9c9c9]">
+              ¿Prefieres leer primero?{" "}
+              <Link
+                href="/blog"
+                className="inline-block py-3 text-white underline decoration-[#C62828] underline-offset-4"
+              >
+                Ver los artículos del blog
+              </Link>
             </p>
-            <Link
-              href="/blog"
-              className="inline-block bg-triarvon-red hover:bg-red-700 text-white font-display font-bold py-3 px-8 rounded-sm tracking-widest uppercase transition-all duration-300 transform hover:scale-105 border border-red-800 shadow-[0_0_20px_rgba(217,35,35,0.4)]"
-            >
-              Inicia tu Transformación
-            </Link>
-          </div>
-
-          <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 animate-bounce">
-            <svg
-              className="w-6 h-6 text-gray-400"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-            </svg>
           </div>
         </section>
 
         {/* MISSION SECTION */}
-        <section id="mision" className="py-24 bg-triarvon-dark">
+        <section id="mision" className="py-24 bg-[#121212]">
           <div className="container mx-auto px-6 md:px-12">
             <div className="flex flex-col md:flex-row items-center gap-16">
               <div className="w-full md:w-1/2">
-                <h2 className="font-display text-4xl font-bold text-white uppercase mb-8 tracking-wide border-l-4 border-triarvon-red pl-6">
+                <h2 className="font-display text-4xl font-bold text-white uppercase mb-8 tracking-wide border-l-4 border-[#C62828] pl-6">
                   Nuestra Misión
                 </h2>
                 <div className="space-y-6 text-gray-400 leading-relaxed text-lg">
@@ -125,7 +169,7 @@ export default async function Home() {
               {posts.map((p) => (
                 <article
                   key={p.slug}
-                  className="bg-triarvon-dark rounded-md overflow-hidden border border-gray-800 hover:border-triarvon-red/50 transition-all duration-300 group hover:-translate-y-2 shadow-lg"
+                  className="bg-[#121212] rounded-md overflow-hidden border border-gray-800 hover:border-[#C62828]/50 transition-all duration-300 group hover:-translate-y-2 shadow-lg"
                 >
                   <div className="h-48 overflow-hidden relative">
                     <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-all z-10"></div>
@@ -149,7 +193,7 @@ export default async function Home() {
                     </p>
                     <Link
                       href={`/blog/${p.category_slug}/${p.slug}`}
-                      className="inline-block text-triarvon-red text-sm font-bold uppercase tracking-wider hover:text-white transition-colors"
+                      className="inline-flex min-h-11 items-center text-[#EF5350] text-sm font-bold uppercase tracking-wider hover:text-white transition-colors"
                     >
                       Leer Más<span className="sr-only">: {p.title}</span>{" "}
                       <span aria-hidden="true">&rarr;</span>
@@ -157,43 +201,6 @@ export default async function Home() {
                   </div>
                 </article>
               ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ARSENAL SECTION */}
-        <section
-          id="arsenal"
-          className="relative py-32 flex items-center justify-center overflow-hidden"
-        >
-          <div className="absolute inset-0 z-0 flex items-center justify-center pointer-events-none">
-            <div className="w-full max-w-7xl mx-auto overflow-hidden rounded-md">
-              <Image
-                src="/Herramientas/Hero_herramientas_triarvon.jpg"
-                alt="Arsenal de Herramientas de IA y Desarrollo Masculino Triarvon"
-                fill
-                style={{ objectFit: "cover" }}
-                sizes="100vw"
-              />
-            </div>
-            <div className="absolute inset-0 z-10 bg-gradient-to-t from-black/40 via-triarvon-red/10 to-black/40" />
-            <div className="absolute inset-0 z-20 bg-black/20" />
-          </div>
-          <div className="relative z-30 container mx-auto px-6 text-center">
-            <div className="max-w-3xl mx-auto border border-triarvon-red/30 bg-black/40 backdrop-blur-sm p-12 rounded-sm relative">
-              <h2 className="font-display text-4xl md:text-5xl font-bold text-white uppercase mb-6 tracking-wide drop-shadow-lg">
-                Armas para tu Arsenal
-              </h2>
-              <p className="text-gray-300 text-lg mb-10 leading-relaxed">
-                Accede a nuestra colección de recursos exclusivos diseñados para
-                acelerar tu progreso y ayudarte a conquistar tus objetivos.
-              </p>
-              <Link
-                href="/herramientas"
-                className="bg-triarvon-red hover:bg-red-600 text-white font-display font-bold py-3 px-8 rounded-sm tracking-widest uppercase transition-all shadow-lg hover:shadow-red-900/50"
-              >
-                Explora las Herramientas
-              </Link>
             </div>
           </div>
         </section>
@@ -213,7 +220,7 @@ export default async function Home() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div className="bg-[#181818] p-8 rounded-lg border border-gray-800 space-y-3">
-                <div className="text-3xl mb-2 text-triarvon-red">⚔️</div>
+                <div className="text-3xl mb-2 text-[#C62828]">⚔️</div>
                 <h3 className="font-display text-xl font-bold text-white uppercase">
                   1. Dominio y Energía Física
                 </h3>
@@ -225,7 +232,7 @@ export default async function Home() {
               </div>
 
               <div className="bg-[#181818] p-8 rounded-lg border border-gray-800 space-y-3">
-                <div className="text-3xl mb-2 text-triarvon-red">🧠</div>
+                <div className="text-3xl mb-2 text-[#C62828]">🧠</div>
                 <h3 className="font-display text-xl font-bold text-white uppercase">
                   2. Fortaleza Mental y Disciplina
                 </h3>
@@ -237,7 +244,7 @@ export default async function Home() {
               </div>
 
               <div className="bg-[#181818] p-8 rounded-lg border border-gray-800 space-y-3">
-                <div className="text-3xl mb-2 text-triarvon-red">👔</div>
+                <div className="text-3xl mb-2 text-[#C62828]">👔</div>
                 <h3 className="font-display text-xl font-bold text-white uppercase">
                   3. Estilo y Presencia Magnética
                 </h3>
@@ -254,11 +261,11 @@ export default async function Home() {
         {/* NEWSLETTER SECTION */}
         <section
           id="unete"
-          className="py-24 bg-triarvon-dark flex justify-center items-center"
+          className="py-24 bg-[#121212] flex justify-center items-center"
         >
           <div className="container mx-auto px-6">
             <div className="bg-[#1f1f1f] rounded-lg p-8 md:p-12 max-w-4xl mx-auto border border-gray-800 shadow-2xl relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-triarvon-red to-transparent"></div>
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-[#C62828] to-transparent"></div>
               <div className="relative z-10 text-center">
                 <h2 className="font-display text-3xl md:text-4xl font-bold text-white uppercase mb-4">
                   Únete a Triarvon
