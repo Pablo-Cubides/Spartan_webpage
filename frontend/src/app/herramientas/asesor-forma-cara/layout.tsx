@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ToolSeoContent from "@/components/seo/ToolSeoContent";
+import RelatedGuides from "@/components/seo/RelatedGuides";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
@@ -126,6 +127,7 @@ export default function AsesorFormaCaraLayout({
           },
         ]}
       />
+      <RelatedGuides tool="asesor-forma-cara" />
     </>
   );
 }

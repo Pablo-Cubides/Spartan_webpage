@@ -64,6 +64,8 @@ async function runAllTests() {
     // T8: perfiles oficiales de redes en una sola fuente; ningún triarvon_club en src/
     const socialRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'seo', 'social-handles.test.ts')], { stdio: 'inherit', env: process.env });
     if (socialRun.status !== 0) throw new Error('Social handles (T8) test failed');
+    const guidesRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'seo', 'related-guides.test.ts')], { stdio: 'inherit', env: process.env });
+    if (guidesRun.status !== 0) throw new Error('Related guides test failed');
     // Test 1: Asesor Estilo Config (no DB required)
     console.log('\n--- [1/3] Asesor Estilo Config Test ---');
     const { runAsesorEstiloConfigTest } = await import('./asesor-estilo/config.test.js');
