@@ -13,14 +13,27 @@ import path from 'node:path'
 
 type Row = Record<string, unknown> & { id: number; slug: string }
 
+// Como Prisma: con `select`, solo las claves pedidas (las relaciones, como author, no existen en este almacén).
+function project(row: Row, select?: Record<string, unknown>) {
+  if (!select) return { ...row }
+  const out: Record<string, unknown> = {}
+  for (const key of Object.keys(select)) if (key in row) out[key] = row[key]
+  return out
+}
+
 function createMemoryBlogStore() {
   const rows: Row[] = []
   let nextId = 1000
   return {
     rows,
     blogPost: {
-      async findMany() {
-        return rows.map((row) => ({ ...row }))
+      async findMany(args: { select?: Record<string, unknown>; where?: { id?: { in?: number[] } } } = {}) {
+        const ids = args.where?.id?.in
+        return rows.filter((row) => !ids || ids.includes(row.id)).map((row) => project(row, args.select))
+      },
+      async findUnique({ where, select }: { where: { slug: string }; select?: Record<string, unknown> }) {
+        const row = rows.find((r) => r.slug === where.slug)
+        return row ? project(row, select) : null
       },
       async create({ data }: { data: Record<string, unknown> }) {
         const row = { ...data, id: nextId++, created_at: new Date() } as unknown as Row

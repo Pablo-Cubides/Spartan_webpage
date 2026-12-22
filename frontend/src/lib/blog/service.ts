@@ -1,11 +1,13 @@
 import fs from "fs";
 import path from "path";
+import { unstable_cache } from "next/cache";
 import {
   posts as staticPosts,
   categories as staticCategories,
 } from "./static-data";
 import { prisma } from "../server/prisma";
 import { isRetiredSlug } from "./retired";
+import { BLOG_CACHE_TAG } from "./cache-tag";
 
 export interface BlogArticle {
   id: number | string;
@@ -40,6 +42,9 @@ interface PrismaBlogPostDelegate {
   findMany: (
     args?: Record<string, unknown>,
   ) => Promise<Record<string, unknown>[]>;
+  findUnique: (
+    args: Record<string, unknown>,
+  ) => Promise<Record<string, unknown> | null>;
   create: (args: { data: Record<string, unknown> }) => Promise<{ id: number }>;
   update: (args: {
     where: { id: number };
@@ -58,6 +63,64 @@ interface PrismaWithBlog {
 }
 
 const prismaBlog = prisma as unknown as PrismaWithBlog;
+
+/**
+ * Egress de la BD (21-dic-2026): antes cada listado leía TODA la tabla BlogPost con el contenido completo, sin caché,
+ * y un artículo hacía 3 lecturas así por render (también en cada build de Vercel y de cada Preview).
+ * - Los listados públicos piden solo estos campos (sin `content` ni el email del autor).
+ * - Un artículo se lee por slug (una fila).
+ * - Los dos se guardan con `unstable_cache` y la etiqueta BLOG_CACHE_TAG; publicar, editar, pausar o borrar la invalida
+ *   (lib/seo/revalidate.ts → revalidateTag). REVALIDATE_SECONDS es solo la red de seguridad.
+ */
+export { BLOG_CACHE_TAG };
+const REVALIDATE_SECONDS = 3600;
+
+const SUMMARY_SELECT = {
+  id: true,
+  slug: true,
+  title: true,
+  excerpt: true,
+  cover_image: true,
+  category_slug: true,
+  keywords: true,
+  author_name: true,
+  status: true,
+  source: true,
+  reading_time: true,
+  is_published: true,
+  published_at: true,
+  created_at: true,
+  author: { select: { name: true } },
+} as const;
+
+const FULL_SELECT = { ...SUMMARY_SELECT, content: true } as const;
+
+/**
+ * unstable_cache solo funciona dentro de Next (render, ruta o build). Fuera (scripts, tests sin caché) lanza
+ * «incrementalCache missing»: entonces se llama a la función sin caché, como antes.
+ */
+function withBlogCache<A extends unknown[], R>(
+  fn: (...args: A) => Promise<R>,
+  key: string,
+): (...args: A) => Promise<R> {
+  const cached = unstable_cache(fn, [key], {
+    tags: [BLOG_CACHE_TAG],
+    revalidate: REVALIDATE_SECONDS,
+  });
+  return async (...args: A) => {
+    try {
+      return await cached(...args);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        /incrementalCache missing/.test(error.message)
+      ) {
+        return fn(...args);
+      }
+      throw error;
+    }
+  };
+}
 
 const LOCAL_STORAGE_PATH = path.join(
   process.cwd(),
@@ -242,68 +305,79 @@ function getStaticArticles(): BlogArticle[] {
 /**
  * Fetch dynamic articles either from PostgreSQL (Prisma) or fallback to JSON
  */
-async function getDynamicArticles(): Promise<BlogArticle[]> {
+function dbRowToArticle(p: Record<string, unknown>): BlogArticle {
+  const publishedAtStr =
+    typeof p.published_at === "string" || p.published_at instanceof Date
+      ? new Date(p.published_at as string | Date)
+      : null;
+  const isScheduled = Boolean(publishedAtStr && publishedAtStr > new Date());
+  const derivedStatus = p.status
+    ? (p.status as BlogArticle["status"])
+    : !p.is_published
+      ? "paused"
+      : isScheduled
+        ? "scheduled"
+        : "published";
+
+  const categorySlug =
+    (p.category_slug as string) || "entrenamiento-y-energia-fisica";
+  const authorObj = p.author as { name?: string } | undefined;
+  const authorName =
+    (p.author_name as string) || authorObj?.name || "Andrés Guerrero";
+  const contentStr = (p.content as string) || "";
+  const createdAtStr = p.created_at
+    ? new Date(p.created_at as string | Date).toISOString()
+    : new Date().toISOString();
+
+  return {
+    id: p.id as number | string,
+    slug: (p.slug as string) || "",
+    title: (p.title as string) || "",
+    content: contentStr,
+    excerpt: (p.excerpt as string) || extractExcerpt(contentStr),
+    cover_image: p.cover_image as string | undefined,
+    category_slug: categorySlug,
+    category_name: getCategoryEpicName(categorySlug),
+    keywords: Array.isArray(p.keywords) ? (p.keywords as string[]) : [],
+    author: {
+      name: authorName,
+    },
+    published_at: publishedAtStr ? publishedAtStr.toISOString() : createdAtStr,
+    created_at: createdAtStr,
+    status: derivedStatus,
+    source: (p.source as string as BlogArticle["source"]) || "agent",
+    reading_time:
+      (p.reading_time as string) || calculateReadingTime(contentStr),
+  };
+}
+
+async function getDynamicArticles({
+  withContent = true,
+}: { withContent?: boolean } = {}): Promise<BlogArticle[]> {
   try {
     const dbPosts = await prismaBlog.blogPost.findMany({
       orderBy: { created_at: "desc" },
-      include: {
-        author: {
-          select: { name: true, email: true },
-        },
-      },
+      select: withContent ? FULL_SELECT : SUMMARY_SELECT,
     });
 
     if (Array.isArray(dbPosts)) {
-      return dbPosts.map((p: Record<string, unknown>) => {
-        const publishedAtStr =
-          typeof p.published_at === "string" || p.published_at instanceof Date
-            ? new Date(p.published_at as string | Date)
-            : null;
-        const isScheduled = Boolean(
-          publishedAtStr && publishedAtStr > new Date(),
-        );
-        const derivedStatus = p.status
-          ? (p.status as BlogArticle["status"])
-          : !p.is_published
-            ? "paused"
-            : isScheduled
-              ? "scheduled"
-              : "published";
-
-        const categorySlug =
-          (p.category_slug as string) || "entrenamiento-y-energia-fisica";
-        const authorObj = p.author as
-          { name?: string; email?: string } | undefined;
-        const authorName =
-          (p.author_name as string) || authorObj?.name || "Andrés Guerrero";
-        const contentStr = (p.content as string) || "";
-        const createdAtStr = p.created_at
-          ? new Date(p.created_at as string | Date).toISOString()
-          : new Date().toISOString();
-
-        return {
-          id: p.id as number | string,
-          slug: (p.slug as string) || "",
-          title: (p.title as string) || "",
-          content: contentStr,
-          excerpt: (p.excerpt as string) || extractExcerpt(contentStr),
-          cover_image: p.cover_image as string | undefined,
-          category_slug: categorySlug,
-          category_name: getCategoryEpicName(categorySlug),
-          keywords: Array.isArray(p.keywords) ? (p.keywords as string[]) : [],
-          author: {
-            name: authorName,
-          },
-          published_at: publishedAtStr
-            ? publishedAtStr.toISOString()
-            : createdAtStr,
-          created_at: createdAtStr,
-          status: derivedStatus,
-          source: (p.source as string as BlogArticle["source"]) || "agent",
-          reading_time:
-            (p.reading_time as string) || calculateReadingTime(contentStr),
-        };
-      });
+      if (!withContent) {
+        // Sin contenido no se pueden calcular el extracto ni el tiempo de lectura: solo para las filas que no los
+        // tengan guardados, se pide su contenido (normalmente ninguna).
+        const missing = dbPosts
+          .filter((p) => !p.excerpt || !p.reading_time)
+          .map((p) => p.id);
+        if (missing.length > 0) {
+          const extra = await prismaBlog.blogPost.findMany({
+            where: { id: { in: missing } },
+            select: { id: true, content: true },
+          });
+          const byId = new Map(extra.map((e) => [e.id, e.content]));
+          for (const p of dbPosts)
+            if (byId.has(p.id)) p.content = byId.get(p.id);
+        }
+      }
+      return dbPosts.map(dbRowToArticle);
     }
   } catch (error: unknown) {
     console.error(
@@ -319,10 +393,12 @@ async function getDynamicArticles(): Promise<BlogArticle[]> {
 /**
  * Get ALL articles combined (Static + Dynamic) for Admin Dashboard
  */
-export async function getAllUnifiedArticles(): Promise<BlogArticle[]> {
+export async function getAllUnifiedArticles({
+  withContent = true,
+}: { withContent?: boolean } = {}): Promise<BlogArticle[]> {
   const [staticList, dynamicList] = await Promise.all([
     Promise.resolve(getStaticArticles()),
-    getDynamicArticles(),
+    getDynamicArticles({ withContent }),
   ]);
 
   // Combine and deduplicate by slug (dynamic overrides static if modified)
@@ -350,10 +426,35 @@ export async function getAllUnifiedArticles(): Promise<BlogArticle[]> {
 /**
  * Get PUBLIC articles (only status === 'published' and date <= NOW)
  */
+/** Listado público en caché: sin `content` en los artículos de la BD (los estáticos lo traen de memoria, sin BD). */
+const getCachedPublicSummaries = withBlogCache(
+  () => getAllUnifiedArticles({ withContent: false }),
+  "blog-public-summaries-v1",
+);
+
+/** Artículo de la BD por slug, en caché: una fila con su contenido, o null si no está en la BD. */
+const getCachedDbArticleBySlug = withBlogCache(
+  async (slug: string): Promise<BlogArticle | null> => {
+    const row = await prismaBlog.blogPost.findUnique({
+      where: { slug },
+      select: FULL_SELECT,
+    });
+    return row ? dbRowToArticle(row) : null;
+  },
+  "blog-article-by-slug-v1",
+);
+
+/**
+ * Artículos públicos. Sin opciones, los de la BD llegan SIN `content` (los listados no lo usan).
+ * `withContent: true` solo para llms-full.txt (lee todo, sin caché; su ruta ya se revalida cada hora).
+ */
 export async function getPublicBlogArticles(
   categorySlug?: string,
+  { withContent = false }: { withContent?: boolean } = {},
 ): Promise<BlogArticle[]> {
-  const all = await getAllUnifiedArticles();
+  const all = withContent
+    ? await getAllUnifiedArticles({ withContent: true })
+    : await getCachedPublicSummaries();
   const now = new Date().getTime();
 
   return all.filter((article) => {
@@ -381,8 +482,18 @@ export async function getPublicBlogArticleBySlug(
   slug: string,
   categorySlug?: string,
 ): Promise<BlogArticle | null> {
-  const all = await getAllUnifiedArticles();
-  const found = all.find((p) => p.slug === slug);
+  let found: BlogArticle | null | undefined;
+  try {
+    found = await getCachedDbArticleBySlug(slug);
+  } catch (error: unknown) {
+    console.error(
+      "[BlogService:getPublicBlogArticleBySlug] Error al consultar el artículo en PostgreSQL (Prisma):",
+      error,
+    );
+    found = readLocalArticles().find((p) => p.slug === slug);
+  }
+  // La fila de la BD sustituye al estático con el mismo slug; si no hay fila, el estático.
+  if (!found) found = getStaticArticles().find((p) => p.slug === slug);
 
   if (!found) return null;
   if (isRetiredSlug(found.slug)) return null;
