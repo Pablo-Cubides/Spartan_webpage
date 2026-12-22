@@ -66,6 +66,20 @@ export class CreditError extends AppError {
   }
 }
 
+/**
+ * D18 (F2): la IA no ha devuelto un análisis. No se entrega texto fijo ni resultados de otra API como si fueran
+ * un análisis; la ruta responde 503 y devuelve el crédito reservado.
+ */
+export const ANALYSIS_UNAVAILABLE_MESSAGE =
+  'No hemos podido analizar tu foto ahora mismo. No se te ha cobrado ningún crédito. Inténtalo de nuevo en unos minutos.';
+
+export class AnalysisUnavailableError extends AppError {
+  constructor() {
+    super(ANALYSIS_UNAVAILABLE_MESSAGE, 503, 'ANALYSIS_UNAVAILABLE', { retryable: true });
+    this.name = 'AnalysisUnavailableError';
+  }
+}
+
 export class ModerationError extends AppError {
   constructor(message: string, public reason?: string) {
     super(message, 403, 'MODERATION_BLOCKED', { reason });

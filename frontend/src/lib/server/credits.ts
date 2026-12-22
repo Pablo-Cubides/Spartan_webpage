@@ -136,3 +136,87 @@ export async function consumeCredits(
     return false;
   }
 }
+
+/**
+ * P2 (F2): reserve credits BEFORE calling the AI. Same atomic discount as consumeCredits
+ * (`updateMany … credits >= amount`) plus the CreditUsage row, whose id is the reservation.
+ * Returns null when the balance is not enough (nothing is changed then).
+ */
+export async function reserveCredits(
+  userId: number,
+  amount: number,
+  operation: string,
+  metadata?: Prisma.InputJsonValue,
+): Promise<number | null> {
+  if (!Number.isInteger(amount) || amount <= 0) return null;
+  return prisma.$transaction(async (tx) => {
+    const claimed = await tx.user.updateMany({
+      where: { id: userId, credits: { gte: amount } },
+      data: { credits: { decrement: amount } },
+    });
+    if (claimed.count !== 1) return null;
+    const updated = await tx.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { credits: true },
+    });
+    const usage = await tx.creditUsage.create({
+      data: {
+        user_id: userId,
+        amount,
+        operation,
+        description: `Reserved ${amount} credit(s) for ${operation}`,
+        balance_after: updated.credits,
+        metadata: metadata ?? undefined,
+      },
+      select: { id: true },
+    });
+    return usage.id;
+  });
+}
+
+/**
+ * P2 (F2): give back a reservation when the AI did not deliver a result.
+ * Adds the credits back and writes a CreditUsage row with operation "refund", a negative amount
+ * and metadata.refund_of = usageId. Idempotent: the user's row is locked and a second refund of the
+ * same reservation changes nothing. Returns true only for the call that refunded.
+ */
+export async function refundReservation(
+  usageId: number,
+  reason: string,
+): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    const usage = await tx.creditUsage.findUnique({
+      where: { id: usageId },
+      select: { user_id: true, amount: true, operation: true },
+    });
+    if (!usage || usage.amount <= 0 || usage.operation === "refund") return false;
+
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${usage.user_id} FOR UPDATE`;
+    const already = await tx.creditUsage.findFirst({
+      where: {
+        user_id: usage.user_id,
+        operation: "refund",
+        metadata: { path: ["refund_of"], equals: usageId },
+      },
+      select: { id: true },
+    });
+    if (already) return false;
+
+    const updated = await tx.user.update({
+      where: { id: usage.user_id },
+      data: { credits: { increment: usage.amount } },
+      select: { credits: true },
+    });
+    await tx.creditUsage.create({
+      data: {
+        user_id: usage.user_id,
+        amount: -usage.amount,
+        operation: "refund",
+        description: `Refunded ${usage.amount} credit(s) of ${usage.operation}: ${reason}`,
+        balance_after: updated.credits,
+        metadata: { refund_of: usageId, reason },
+      },
+    });
+    return true;
+  });
+}

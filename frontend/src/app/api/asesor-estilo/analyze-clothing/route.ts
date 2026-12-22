@@ -3,7 +3,7 @@ import { verifyIdToken } from '@/lib/server/firebaseAdmin';
 import { analyzeClothingWithGemini } from '@/lib/asesor-estilo/ai/gemini';
 import { appendLog } from '@/lib/asesor-estilo/ai/logger';
 import { enforceRateLimit, getRequestIdentifier } from '@/lib/asesor-estilo/rate-limit';
-import { enforceCredits, consumeCredits, getActionCost } from '@/lib/asesor-estilo/credits';
+import { reserveForAction, refundAction, type CreditReservation } from '@/lib/asesor-estilo/credits';
 import { validateImageUrl } from '@/lib/asesor-estilo/validation/image';
 import { getCached, setCached, generateAnalysisCacheKey } from '@/lib/asesor-estilo/cache';
 import { getImageBuffer, calculateImageHash } from '@/lib/asesor-estilo/validation/image';
@@ -30,6 +30,14 @@ export async function POST(req: Request): Promise<Response> {
             } catch {
                 // ignore invalid token
             }
+        }
+
+        // P2 (F2): sin sesión, 401 antes de cualquier otra cosa (validar, caché o IA)
+        if (!userId) {
+            return NextResponse.json(
+                { error: 'UNAUTHENTICATED', message: 'Debes iniciar sesión para usar esta herramienta.' },
+                { status: 401 }
+            );
         }
 
         if (!imageUrl) {
@@ -66,10 +74,21 @@ export async function POST(req: Request): Promise<Response> {
             );
         }
 
-        // 3. Check cache (use clothing-specific cache key)
+        // 3. Email verificado antes de la caché y del cobro (D19: el cliente muestra el aviso de verificación)
+        if (!emailVerified) {
+            return NextResponse.json(
+                {
+                    error: 'EMAIL_NOT_VERIFIED',
+                    message: 'Debes verificar tu email para usar esta herramienta.',
+                },
+                { status: 403 }
+            );
+        }
+
+        // 4. Caché por usuario (D14): un acierto del mismo usuario sale gratis; otro usuario con la misma foto paga
         const imageBuffer = await getImageBuffer(imageUrl);
         const imageHash = calculateImageHash(imageBuffer);
-        const cacheKey = generateAnalysisCacheKey(`clothing_${imageHash}`, effectiveLocale);
+        const cacheKey = generateAnalysisCacheKey(`clothing_${userId}:${imageHash}`, effectiveLocale);
 
         const cached = await getCached(cacheKey);
         if (cached) {
@@ -87,47 +106,36 @@ export async function POST(req: Request): Promise<Response> {
             });
         }
 
-        // 4. Check credits (but don't consume yet - only on success)
-        if (userId && !emailVerified) {
-            return NextResponse.json(
-                {
-                    error: 'EMAIL_NOT_VERIFIED',
-                    message: 'Debes verificar tu email para usar esta herramienta.',
-                },
-                { status: 403 }
-            );
+        // 5. Reserva antes de la IA (P2): con peticiones simultáneas solo pasan las que cubre el saldo
+        const reservation: CreditReservation = await reserveForAction(userId, 'analyze', { route: 'analyze-clothing' });
+        let delivered = false;
+        try {
+            // 6. Análisis de ROPA. Si la IA falla lanza AnalysisUnavailableError (D18): 503 y sin cobro
+            const analysis = await analyzeClothingWithGemini(imageUrl, effectiveLocale);
+
+            await setCached(cacheKey, analysis);
+
+            await appendLog({
+                phase: 'api.analyze-clothing.result',
+                imageUrl: APP_CONFIG.compliance.PRIVACY_MODE ? '[redacted]' : imageUrl,
+                success: true,
+                bodyOk: analysis.bodyOk,
+                bodyType: analysis.bodyType,
+                currentStyle: analysis.currentStyle,
+                durationMs: Date.now() - startTime,
+                timestamp: Date.now(),
+            });
+
+            delivered = true;
+            return NextResponse.json({
+                analysis,
+                workingUrl: imageUrl,
+                cached: false,
+            });
+        } finally {
+            // Sin resultado entregado (error o excepción), se devuelve el crédito reservado
+            if (!delivered) await refundAction(reservation, 'analyze-clothing: no result delivered');
         }
-        await enforceCredits(userId, 'analyze');
-
-        // 5. Perform CLOTHING analysis (different from face analysis)
-        const analysis = await analyzeClothingWithGemini(imageUrl, effectiveLocale);
-
-        // 6. Consume credits on success
-        const cost = getActionCost('analyze');
-        if (cost > 0) {
-            await consumeCredits(userId, cost, 'analyze');
-        }
-
-        // 7. Cache the result
-        await setCached(cacheKey, analysis);
-
-        // 8. Log success
-        await appendLog({
-            phase: 'api.analyze-clothing.result',
-            imageUrl: APP_CONFIG.compliance.PRIVACY_MODE ? '[redacted]' : imageUrl,
-            success: true,
-            bodyOk: analysis.bodyOk,
-            bodyType: analysis.bodyType,
-            currentStyle: analysis.currentStyle,
-            durationMs: Date.now() - startTime,
-            timestamp: Date.now(),
-        });
-
-        return NextResponse.json({
-            analysis,
-            workingUrl: imageUrl,
-            cached: false,
-        });
 
     } catch (error: unknown) {
         // Extract error information
