@@ -4,6 +4,8 @@ Implementation: `frontend/src/app/api/credits/`
 
 `GET /api/credits/status?purchase_id=<id>` requires a Firebase bearer token and returns the owner's purchase status, current balance and purchased credits. Other users receive 404. Responses are not cached.
 
+`POST /api/credits/confirm` — vuelta del comprador desde MercadoPago (`/credits?status=success&payment_id=…`). Requiere token bearer de Firebase. Cuerpo: `{ "payment_id": "<id numérico del pago>", "purchase_id"?: <id> }`. El servidor consulta `GET /v1/payments/{payment_id}` con su token y completa la compra con la misma función que el webhook (`completeApprovedPurchase`, `frontend/src/lib/server/mercadopago-payments.ts`) solo si el pago está `approved`, su `external_reference` es una compra de MercadoPago del usuario con sesión (y coincide con `purchase_id` si se envía), y monto y moneda (`COP`) coinciden. Idempotente: con el webhook a la vez se acredita una sola vez. Respuestas: `200 { status, credits, credits_received }` (también si el pago está `pending`/`rejected`: la compra no cambia); `400 invalid_payment_id` (no numérico, sin consultar a MercadoPago); `401`; `404` pago inexistente o de otro usuario; `409 purchase_mismatch` (otra compra, monto o moneda); `502 mp_unavailable`. Sin caché.
+
 `GET /api/credits/packages` returns active packages (`price` in COP; MercadoPago charges in COP), plus `costs.analysis` and `costs.generation` for the current deployment. Final debits remain enforced by the operation endpoints.
 
 ---

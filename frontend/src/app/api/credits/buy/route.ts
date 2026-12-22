@@ -71,14 +71,9 @@ const handler = async (request: NextRequest) => {
     String(purchase.id),
   );
 
-  // Try to update purchase with payment id
-  const paymentId = preferenceData.id || preferenceData.response?.id || null;
-  if (paymentId) {
-    await prisma.purchase.updateMany({
-      where: { id: purchase.id, status: "pending" },
-      data: { payment_id: String(paymentId) },
-    });
-  }
+  // payment_id es el id del PAGO de MercadoPago: lo escriben el webhook y la vuelta del comprador al confirmar.
+  // Antes se guardaba aquí el id de la preferencia, que no es un pago (las compras antiguas pendientes lo conservan;
+  // nada lo lee: la compra se localiza por external_reference = id de la compra).
 
   return NextResponse.json({ purchase, preference: preferenceData });
 };
