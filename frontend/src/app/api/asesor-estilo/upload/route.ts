@@ -6,6 +6,7 @@ import {
   getOptimizedUrl,
 } from "@/lib/asesor-estilo/storage";
 import { appendLog } from "@/lib/asesor-estilo/ai/logger";
+import { photoTags } from "@/lib/asesor-estilo/photoRetention";
 import { detectImageType } from "@/lib/security/imageSignature";
 
 // Route segment config - allow larger body for file uploads
@@ -110,7 +111,7 @@ export async function POST(req: Request) {
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
     const filename = `upload_${uniqueSuffix}.${detected.extension}`;
 
-    const res = await uploadToStorage(buffer, filename);
+    const res = await uploadToStorage(buffer, filename, photoTags(userId));
     const canonical = getCanonicalUrl(res.public_id);
     const optimized = getOptimizedUrl(res.public_id, 1024, "auto:good");
     await appendLog({

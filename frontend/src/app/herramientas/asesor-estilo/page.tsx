@@ -14,6 +14,7 @@ import {
 import ModalLogin from "@/components/ModalLogin";
 import BuyCredits from "@/components/BuyCredits";
 import { useAuth } from "@/lib/firebase";
+import DeleteMyPhotosButton from "@/components/asesor/DeleteMyPhotosButton";
 import { getTokenCookie } from "@/lib/api";
 
 // Compress image to reduce file size before upload (Vercel has 4.5MB limit)
@@ -935,6 +936,7 @@ export default function Page() {
               </div>
             </div>
 
+            <DeleteMyPhotosButton signedIn={!!user} />
             {/* Guía Explicativa de Estilo y Colorimetría Masculina */}
             <div className="mt-10 border-t border-gray-800/80 pt-8 space-y-8">
               <div>
