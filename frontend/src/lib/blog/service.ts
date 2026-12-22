@@ -262,7 +262,10 @@ async function persistStaticOverride(
     author_name: merged.author?.name || "Andrés Guerrero",
     status,
     is_published: isPublished,
-    reading_time: merged.reading_time || calculateReadingTime(merged.content),
+    reading_time:
+      updates.content !== undefined || !merged.reading_time
+        ? calculateReadingTime(merged.content)
+        : merged.reading_time,
     published_at: new Date(merged.published_at),
   };
   const row = await prismaBlog.blogPost.upsert({
@@ -276,6 +279,39 @@ async function persistStaticOverride(
     category_slug: category,
     category_name: getCategoryEpicName(category),
   };
+}
+
+/**
+ * Base para guardar un estático en la BD: si ya tiene fila (un cambio anterior por la API), esa fila; si no, el artículo
+ * del código. Antes se partía SIEMPRE del código, así que un segundo PATCH por «static-N» devolvía 200 pero borraba los
+ * cambios del primero (comprobado en local el 22-dic-2026).
+ */
+async function staticOverrideBase(foundStatic: BlogArticle): Promise<BlogArticle> {
+  const existing = await prismaBlog.blogPost.findUnique({
+    where: { slug: foundStatic.slug },
+    select: FULL_SELECT,
+  });
+  return existing ? dbRowToArticle(existing) : foundStatic;
+}
+
+/** «static-N» (id del artículo en static-data.ts) → su slug; null si no es un id de estático. */
+export function staticSlugForId(id: string): string | null {
+  if (!/^static-\d+$/.test(id)) return null;
+  return getStaticArticles().find((s) => s.id === id)?.slug ?? null;
+}
+
+/**
+ * Busca un artículo de la lista del panel por id, slug o «static-N». Cuando un estático ya tiene fila en la BD, la lista
+ * lo trae con el id numérico de la fila; «static-N» sigue llevando a él.
+ */
+export function findAdminArticle(
+  articles: BlogArticle[],
+  id: string,
+): BlogArticle | undefined {
+  const staticSlug = staticSlugForId(id);
+  return articles.find(
+    (a) => String(a.id) === id || a.slug === id || a.slug === staticSlug,
+  );
 }
 
 // Transform static posts to unified BlogArticle format
@@ -797,7 +833,10 @@ export async function updateBlogArticle(
   );
   if (foundStatic) {
     try {
-      return await persistStaticOverride(foundStatic, updates);
+      return await persistStaticOverride(
+        await staticOverrideBase(foundStatic),
+        updates,
+      );
     } catch (error: unknown) {
       console.error(
         "[BlogService:updateBlogArticle] Error al guardar el estado del artículo estático en PostgreSQL (Prisma):",
@@ -875,7 +914,9 @@ export async function deleteBlogArticle(
   );
   if (foundStatic) {
     try {
-      await persistStaticOverride(foundStatic, { status: "paused" });
+      await persistStaticOverride(await staticOverrideBase(foundStatic), {
+        status: "paused",
+      });
       return true;
     } catch (error: unknown) {
       console.error(

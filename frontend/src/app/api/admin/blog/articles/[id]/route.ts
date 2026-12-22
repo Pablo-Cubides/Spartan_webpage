@@ -6,6 +6,7 @@ import {
   updateBlogArticle,
   deleteBlogArticle,
   getAdminArticles,
+  findAdminArticle,
 } from "@/lib/blog/service";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 async function findArticleLocation(id: string) {
   try {
     const articles = await getAdminArticles();
-    const found = articles.find((a) => String(a.id) === id || a.slug === id);
+    const found = findAdminArticle(articles, id);
     return found
       ? { category_slug: found.category_slug, slug: found.slug }
       : null;
@@ -35,7 +36,7 @@ export async function GET(
 
     const { id } = await params;
     const articles = await getAdminArticles();
-    const found = articles.find((a) => String(a.id) === id || a.slug === id);
+    const found = findAdminArticle(articles, id);
 
     if (!found) {
       return NextResponse.json(
