@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TWITTER_HANDLE } from "./social";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
@@ -90,7 +91,7 @@ export function generatePageMetadata(config: PageMetadataConfig): Metadata {
       title: config.title,
       description: config.description,
       images: [ogImage],
-      creator: "@triarvon",
+      creator: TWITTER_HANDLE,
     },
 
     alternates: {

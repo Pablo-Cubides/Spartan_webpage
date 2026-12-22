@@ -10,6 +10,7 @@ import { assertEnvironment } from "@/lib/config/validate-env";
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/react";
 import { DEFAULT_OG_IMAGE } from "@/lib/seo/metadata";
+import { SOCIAL_LINKS, TWITTER_HANDLE } from "@/lib/seo/social";
 
 // Validate environment at startup time (not during build)
 if (
@@ -104,8 +105,8 @@ export const metadata: Metadata = {
     description:
       "Plataforma de desarrollo personal masculino y alto rendimiento",
     images: [DEFAULT_OG_IMAGE.url],
-    creator: "@triarvon",
-    site: "@triarvon",
+    creator: TWITTER_HANDLE,
+    site: TWITTER_HANDLE,
   },
 
   // ==================== Icons & Theme ====================
@@ -173,10 +174,10 @@ const organizationSchema = {
   description:
     "Plataforma de desarrollo personal masculino con herramientas de IA y comunidad.",
   sameAs: [
-    "https://x.com/triarvon_club",
-    "https://www.instagram.com/triarvon_club/",
-    "https://www.facebook.com/profile.php?id=61569420803657",
-    "https://www.tiktok.com/@triarvon_club",
+    SOCIAL_LINKS.x,
+    SOCIAL_LINKS.instagram,
+    SOCIAL_LINKS.facebook,
+    SOCIAL_LINKS.tiktok,
   ],
   contactPoint: {
     "@type": "ContactPoint",

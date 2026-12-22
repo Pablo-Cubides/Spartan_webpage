@@ -1,6 +1,7 @@
 // components/Footer.tsx
 import Link from "next/link";
 import Image from "next/image";
+import { SOCIAL_LINKS } from "@/lib/seo/social";
 import CookiePreferencesButton from "@/components/CookiePreferencesButton";
 import NewsletterForm from "@/components/NewsletterForm";
 
@@ -77,7 +78,7 @@ export default function Footer() {
           </h2>
           <div className="flex gap-4 mt-1">
             <a
-              href="https://x.com/triarvon_club"
+              href={SOCIAL_LINKS.x}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Síguenos en X (Twitter)"
@@ -102,7 +103,7 @@ export default function Footer() {
               </svg>
             </a>
             <a
-              href="https://www.instagram.com/triarvon_club/"
+              href={SOCIAL_LINKS.instagram}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Síguenos en Instagram"
@@ -136,7 +137,7 @@ export default function Footer() {
               </svg>
             </a>
             <a
-              href="https://www.facebook.com/profile.php?id=61569420803657"
+              href={SOCIAL_LINKS.facebook}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Síguenos en Facebook"
@@ -157,7 +158,7 @@ export default function Footer() {
               </svg>
             </a>
             <a
-              href="https://www.tiktok.com/@triarvon_club"
+              href={SOCIAL_LINKS.tiktok}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Síguenos en TikTok"

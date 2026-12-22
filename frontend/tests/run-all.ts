@@ -59,6 +59,9 @@ async function runAllTests() {
     // CSP: iframe del authDomain de Firebase (inicio de sesión con Google)
     const cspAuthRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'csp-firebase-auth.test.ts')], { stdio: 'inherit', env: process.env });
     if (cspAuthRun.status !== 0) throw new Error('CSP Firebase auth test failed');
+    // T8: perfiles oficiales de redes en una sola fuente; ningún triarvon_club en src/
+    const socialRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'seo', 'social-handles.test.ts')], { stdio: 'inherit', env: process.env });
+    if (socialRun.status !== 0) throw new Error('Social handles (T8) test failed');
     // Test 1: Asesor Estilo Config (no DB required)
     console.log('\n--- [1/3] Asesor Estilo Config Test ---');
     const { runAsesorEstiloConfigTest } = await import('./asesor-estilo/config.test.js');
