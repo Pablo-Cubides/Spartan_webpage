@@ -1,9 +1,17 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import {
   SESSION_COOKIE_NAME,
   getAdminUidFromSessionCookie,
 } from "@/lib/server/adminSession";
+import { PRIVATE_PAGE_ROBOTS } from "@/lib/seo/metadata";
+
+// Todo /admin fuera del índice (F4/T2), aunque sin sesión redirija a la portada.
+export const metadata: Metadata = {
+  title: "Administración",
+  robots: PRIVATE_PAGE_ROBOTS,
+};
 
 // Se evalúa en cada petición: depende de la cookie de sesión.
 export const dynamic = "force-dynamic";

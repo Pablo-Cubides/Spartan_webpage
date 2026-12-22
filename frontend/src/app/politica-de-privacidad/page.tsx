@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo/metadata";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
 export const metadata: Metadata = {
-  title: "Política de Privacidad | Triarvon",
+  // Sin «| Triarvon»: lo añade la plantilla del layout raíz (F4/T3).
+  title: "Política de Privacidad",
   description:
     "Política de privacidad integral de Triarvon. Conoce cómo gestionamos, protegemos y resguardamos tus datos personales y tus derechos de privacidad.",
   alternates: {
     canonical: `${BASE_URL}/politica-de-privacidad`,
   },
+  openGraph: pageOpenGraph({
+    path: "/politica-de-privacidad",
+    title: "Política de Privacidad | Triarvon",
+    description:
+      "Política de privacidad integral de Triarvon. Conoce cómo gestionamos, protegemos y resguardamos tus datos personales y tus derechos de privacidad.",
+  }),
 };
 
 export default function PrivacidadPage() {

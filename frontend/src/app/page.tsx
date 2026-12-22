@@ -4,6 +4,20 @@ import Image from "next/image";
 import { getAllPosts } from "@/lib/blog/static-data";
 import { getPublicBlogArticles } from "@/lib/blog/service";
 import NewsletterForm from "@/components/NewsletterForm";
+import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo/metadata";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
+
+// Canonical y og:url de la portada (F4/T2, T5): antes venían del layout raíz y los heredaban todas las páginas.
+export const metadata: Metadata = {
+  alternates: { canonical: SITE_URL },
+  openGraph: pageOpenGraph({
+    path: "",
+    title: "Triarvon - Forja tu Potencial y Alto Rendimiento Masculino",
+    description: "Herramientas de IA y comunidad para tu desarrollo personal masculino.",
+  }),
+};
 
 // Las tres herramientas de la portada (F5/U6 v2). Imágenes y nombres de /herramientas; textos de la maqueta aprobada.
 const HOME_TOOLS = [

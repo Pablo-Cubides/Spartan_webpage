@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Admin Dashboard | Triarvon Club",
+  title: "Panel de administración",
   description: "Administrative control panel",
 };
 

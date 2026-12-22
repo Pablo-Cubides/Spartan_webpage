@@ -9,6 +9,7 @@ import { Anton, Inter, Noto_Sans } from "next/font/google";
 import { assertEnvironment } from "@/lib/config/validate-env";
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/react";
+import { DEFAULT_OG_IMAGE } from "@/lib/seo/metadata";
 
 // Validate environment at startup time (not during build)
 if (
@@ -88,20 +89,12 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "es_ES",
-    url: BASE_URL,
+    // Sin url aquí (F4/T5): cada página declara la suya; heredada, og:url apuntaba a la portada.
     siteName: "Triarvon",
     title: "Triarvon - Forja tu Potencial y Alto Rendimiento Masculino",
     description:
       "Herramientas de IA y comunidad para tu desarrollo personal masculino.",
-    images: [
-      {
-        url: `${BASE_URL}/Triarvon/triarvon-logo-black-background.png`,
-        width: 1200,
-        height: 630,
-        alt: "Triarvon - Forja tu Potencial",
-        type: "image/png",
-      },
-    ],
+    images: [DEFAULT_OG_IMAGE],
   },
 
   // ==================== Twitter/X ====================
@@ -110,7 +103,7 @@ export const metadata: Metadata = {
     title: "Triarvon",
     description:
       "Plataforma de desarrollo personal masculino y alto rendimiento",
-    images: [`${BASE_URL}/Triarvon/triarvon-logo-black-background.png`],
+    images: [DEFAULT_OG_IMAGE.url],
     creator: "@triarvon",
     site: "@triarvon",
   },
@@ -139,14 +132,8 @@ export const metadata: Metadata = {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined,
   },
 
-  // ==================== Alternates ====================
-  alternates: {
-    canonical: BASE_URL,
-    languages: {
-      es: BASE_URL,
-      "x-default": BASE_URL,
-    },
-  },
+  // Sin alternates aquí (F4/T2): un canonical en el layout raíz lo heredaban /credits, /perfil y cualquier página sin
+  // canonical propio, todas apuntando a la portada (y el hreflang «es» también). Cada página declara el suyo.
 };
 
 // Viewport configuration (separated from metadata in Next.js 14+)
@@ -202,7 +189,7 @@ const organizationSchema = {
   },
 };
 
-// WebSite Schema with SearchAction
+// WebSite Schema. Sin SearchAction (F4/T7): declaraba /blog?q= y el blog no tiene búsqueda.
 const websiteSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -214,16 +201,6 @@ const websiteSchema = {
   publisher: {
     "@id": `${BASE_URL}/#organization`,
   },
-  potentialAction: [
-    {
-      "@type": "SearchAction",
-      target: {
-        "@type": "EntryPoint",
-        urlTemplate: `${BASE_URL}/blog?q={search_term_string}`,
-      },
-      "query-input": "required name=search_term_string",
-    },
-  ],
 };
 
 export default function RootLayout({

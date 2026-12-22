@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo/metadata";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
 export const metadata: Metadata = {
-  title: "Términos y Condiciones | Triarvon",
+  // Sin «| Triarvon»: lo añade la plantilla del layout raíz (F4/T3).
+  title: "Términos y Condiciones",
   description:
     "Términos y condiciones de uso de la plataforma Triarvon. Consulta los derechos, obligaciones, políticas de créditos y normas de uso aplicables.",
   alternates: {
     canonical: `${BASE_URL}/terminos-y-condiciones`,
   },
+  openGraph: pageOpenGraph({
+    path: "/terminos-y-condiciones",
+    title: "Términos y Condiciones | Triarvon",
+    description:
+      "Términos y condiciones de uso de la plataforma Triarvon. Consulta los derechos, obligaciones, políticas de créditos y normas de uso aplicables.",
+  }),
 };
 
 export default function TerminosPage() {

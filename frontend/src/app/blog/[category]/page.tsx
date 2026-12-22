@@ -75,7 +75,7 @@ const CATEGORIES: Record<
     epicName: "Mentalidad Triarvon",
     description:
       "Contenidos sobre mentalidad, disciplina, hábitos y resiliencia masculina. Cómo construir carácter, superar excusas y sostener hábitos que te llevan a tus metas.",
-    metaTitle: "Mentalidad Triarvon – Disciplina y Hábitos | Triarvon Club",
+    metaTitle: "Mentalidad y disciplina masculina | Triarvon",
     metaDescription:
       "Contenidos sobre mentalidad, disciplina, hábitos y resiliencia masculina. Cómo construir carácter, superar excusas y sostener hábitos.",
     keywords: [
@@ -94,7 +94,7 @@ const CATEGORIES: Record<
     epicName: "Productividad Triarvon",
     description:
       "Estrategias y herramientas para que los hombres organicen mejor su tiempo, sean más productivos y consigan resultados en estudio, trabajo y proyectos personales.",
-    metaTitle: "Productividad Triarvon – Gestión del Tiempo | Triarvon Club",
+    metaTitle: "Productividad y gestión del tiempo | Triarvon",
     metaDescription:
       "Estrategias y herramientas para que los hombres organicen mejor su tiempo, sean más productivos y consigan resultados.",
     keywords: [
@@ -118,7 +118,7 @@ export async function generateMetadata({
   const cat = CATEGORIES[category];
 
   if (!cat) {
-    return { title: "Categoría no encontrada | Triarvon Club" };
+    return { title: { absolute: "Categoría no encontrada | Triarvon" } };
   }
 
   return {
