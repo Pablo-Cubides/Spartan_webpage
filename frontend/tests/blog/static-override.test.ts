@@ -72,7 +72,8 @@ const RETIRED = [
   },
   {
     from: '/blog/mentalidad-y-disciplina/como-ser-mas-disciplinado-en-la-vida',
-    to: '/blog/mentalidad-y-disciplina/el-sistema-spartan-de-disciplina-como-ser-constante-cuando-se-acaba-la-motivacion',
+    // 22-dic-2026: el-sistema-spartan se unió a disciplina-mental-como-espartano; esta va directa al destino final
+    to: '/blog/mentalidad-y-disciplina/disciplina-mental-como-espartano',
   },
 ]
 

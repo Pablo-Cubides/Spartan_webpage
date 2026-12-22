@@ -7,6 +7,7 @@ import {
 } from "./static-data";
 import { prisma } from "../server/prisma";
 import { isRetiredSlug } from "./retired";
+import { rewriteRetiredLinks } from "./rewriteLinks";
 import { BLOG_CACHE_TAG } from "./cache-tag";
 
 export interface BlogArticle {
@@ -504,7 +505,7 @@ export async function getPublicBlogArticles(
     : await getCachedPublicSummaries();
   const now = new Date().getTime();
 
-  return all.filter((article) => {
+  const visible = all.filter((article) => {
     // Copias retiradas (redirigen con 301 a la version que se conserva)
     if (isRetiredSlug(article.slug)) return false;
 
@@ -520,6 +521,13 @@ export async function getPublicBlogArticles(
 
     return true;
   });
+  // llms-full.txt: los enlaces a URL retiradas salen ya apuntando al destino (ver rewriteLinks.ts)
+  return withContent
+    ? visible.map((article) => ({
+        ...article,
+        content: rewriteRetiredLinks(article.content),
+      }))
+    : visible;
 }
 
 /**
@@ -551,7 +559,8 @@ export async function getPublicBlogArticleBySlug(
 
   if (categorySlug && found.category_slug !== categorySlug) return null;
 
-  return found;
+  // Enlaces a URL retiradas, reescritos al destino al pintar (la BD no cambia; ver rewriteLinks.ts)
+  return { ...found, content: rewriteRetiredLinks(found.content) };
 }
 
 /**
