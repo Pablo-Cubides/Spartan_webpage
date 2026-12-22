@@ -5,7 +5,7 @@ import {
   verifyWebhookSignature,
   copToUsdCents,
 } from "@/lib/server/stripe";
-import sendTemplateEmail from "@/lib/server/email";
+import sendTemplateEmail, { describeEmailError } from "@/lib/server/email";
 import type Stripe from "stripe";
 
 export async function POST(request: Request) {
@@ -136,7 +136,11 @@ export async function POST(request: Request) {
               },
             );
           } catch (emailErr) {
-            console.error("[Stripe Webhook] Failed to send email:", emailErr);
+            console.error(
+              "[Stripe Webhook] Failed to send email for purchase",
+              purchase.id,
+              describeEmailError(emailErr),
+            );
             // Don't fail the webhook for email errors
           }
         }

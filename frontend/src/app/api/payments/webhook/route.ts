@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/server/prisma";
-import sendTemplateEmail from "@/lib/server/email";
+import sendTemplateEmail, { describeEmailError } from "@/lib/server/email";
 import { verifyMercadopagoSignature } from "@/lib/server/mercadopago-signature";
 import { reversePurchaseCredits } from "@/lib/server/credits";
 
@@ -200,12 +200,17 @@ export async function POST(request: Request) {
           CREDITS: String(purchase.credits_received),
           AMOUNT: String(purchase.amount_paid),
         });
+        // Sin la dirección del comprador en los registros (L1): basta el id de la compra.
         console.log(
-          "[Webhook] Purchase confirmation email sent to:",
-          purchase.user.email,
+          "[Webhook] Purchase confirmation email sent for purchase",
+          purchase.id,
         );
       } catch (emailErr) {
-        console.error("[Webhook] Failed to send email:", emailErr);
+        console.error(
+          "[Webhook] Failed to send email for purchase",
+          purchase.id,
+          describeEmailError(emailErr),
+        );
         // Don't fail the webhook for email errors
       }
     }

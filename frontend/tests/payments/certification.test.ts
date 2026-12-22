@@ -177,6 +177,61 @@ async function main() {
   assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).credits, 0)
   console.log(`[evidence] E11 seis usos simultaneos con 1 credito: saldo 1 -> 0; exitos ${consumed.filter(Boolean).length}`)
 
+  // L1: el correo del comprador no llega a los registros de los webhooks, ni al enviar el correo de compra
+  // ni cuando Brevo falla con un cuerpo que repite la dirección.
+  {
+    const buyer = await prisma.user.create({ data: { uid: `l1-${suffix}`, email: `l1-${suffix}@example.invalid`, credits: 0 } })
+    const lines: string[] = []
+    const originalLog = console.log
+    const originalError = console.error
+    const originalWarn = console.warn
+    const capture = (...args: unknown[]) => { lines.push(args.map(a => (a instanceof Error ? `${a.message} ${a.stack}` : typeof a === 'string' ? a : JSON.stringify(a))).join(' ')) }
+    const fetchBefore = globalThis.fetch
+    let brevoStatus = 201
+    let brevoCalls = 0
+    let mpPurchaseId = 0
+    globalThis.fetch = async (input, init) => {
+      const url = String(input)
+      if (url === 'https://api.brevo.com/v3/smtp/email') {
+        brevoCalls++
+        const to = JSON.parse(String(init?.body)).to[0].email
+        assert.equal(to, buyer.email, 'el correo de compra va al comprador')
+        return brevoStatus < 300 ? Response.json({ messageId: 'm1' }, { status: brevoStatus }) : new Response(`{"code":"invalid_parameter","message":"email ${to} is not valid"}`, { status: brevoStatus })
+      }
+      assert.equal(url, 'https://api.mercadopago.com/v1/payments/777777')
+      return Response.json({ status: 'approved', external_reference: String(mpPurchaseId), currency_id: 'COP', transaction_amount: 4000 })
+    }
+    process.env.BREVO_API_KEY = 'brevo_test_local_only'
+    console.log = capture; console.error = capture; console.warn = capture
+    try {
+      const l1Hash = crypto.createHmac('sha256', process.env.MERCADOPAGO_WEBHOOK_SECRET!).update('id:777777;request-id:request-l1;ts:123;').digest('hex')
+      const l1Request = () => new Request('http://localhost/api/payments/webhook?data.id=777777', { method: 'POST', headers: { 'x-signature': `ts=123,v1=${l1Hash}`, 'x-request-id': 'request-l1', 'content-type': 'application/json' }, body: JSON.stringify({ data: { id: '777777' } }) })
+      // Envío correcto
+      mpPurchaseId = (await prisma.purchase.create({ data: { user_id: buyer.id, package_id: pack.id, amount_paid: 4000, credits_received: 10, payment_method: 'mercadopago', status: 'pending' } })).id
+      assert.equal((await mpRoute.POST(l1Request())).status, 200)
+      // Brevo rechaza y su respuesta repite la dirección
+      brevoStatus = 400
+      mpPurchaseId = (await prisma.purchase.create({ data: { user_id: buyer.id, package_id: pack.id, amount_paid: 4000, credits_received: 10, payment_method: 'mercadopago', status: 'pending' } })).id
+      assert.equal((await mpRoute.POST(l1Request())).status, 200, 'un fallo del correo no tumba el webhook')
+      // Webhook de Stripe con Brevo fallando
+      const l1Stripe = await prisma.purchase.create({ data: { user_id: buyer.id, package_id: pack.id, amount_paid: 4000, credits_received: 10, payment_method: 'stripe', payment_id: `cs_l1_${suffix}`, status: 'pending' } })
+      const l1Event = JSON.stringify({ id: `evt_l1_${suffix}`, object: 'event', type: 'checkout.session.completed', data: { object: { id: `cs_l1_${suffix}`, object: 'checkout.session', payment_status: 'paid', currency: 'usd', amount_total: 100, metadata: { purchase_id: String(l1Stripe.id), amount_cents: '100' } } } })
+      const l1Signature = stripe.webhooks.generateTestHeaderString({ payload: l1Event, secret: process.env.STRIPE_WEBHOOK_SECRET! })
+      assert.equal((await stripeRoute.POST(new Request('http://localhost/api/payments/stripe/webhook', { method: 'POST', headers: { 'stripe-signature': l1Signature }, body: l1Event }))).status, 200)
+    } finally {
+      console.log = originalLog; console.error = originalError; console.warn = originalWarn
+      globalThis.fetch = fetchBefore
+      delete process.env.BREVO_API_KEY
+    }
+    assert.equal(brevoCalls, 3, 'se intentaron los 3 correos de compra')
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: buyer.id } })).credits, 30)
+    assert.ok(lines.some(l => l.includes('email sent for purchase')), 'se registra el envío (por id de compra)')
+    assert.ok(lines.some(l => l.includes('Failed to send email for purchase') && l.includes('[email]')), 'se registra el fallo, con la dirección limpia')
+    const leaked = lines.filter(l => l.includes(buyer.email))
+    assert.deepEqual(leaked, [], 'ninguna línea de registro contiene el correo del comprador')
+    console.log(`[evidence] L1 registros sin correo: ${lines.length} lineas capturadas (envio ok, Brevo 400 MP, Brevo 400 Stripe); 0 con la direccion`)
+  }
+
   // Paquetes aprobados (scripts/seed-credit-packages.js): idempotente, nunca borra, dry-run no escribe.
   {
     const { spawnSync } = await import('node:child_process')
