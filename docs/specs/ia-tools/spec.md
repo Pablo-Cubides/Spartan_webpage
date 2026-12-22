@@ -1,8 +1,8 @@
 ---
-version: "1.4"
+version: "1.5"
 status: active
 owner: engineering
-last_changed: "2026-12-21"
+last_changed: "2026-12-22"
 ---
 
 # Spec: IA Tools — Coach Triarvon y Asesor de Estilo
@@ -63,6 +63,7 @@ Proveer herramientas IA especializadas que:
 - El análisis cuesta créditos (N créditos por análisis). {@test: frontend/tests/asesor-estilo/config.test.ts}
 - El usuario puede iterar sobre el análisis con texto adicional. {@test: frontend/tests/asesor-estilo/config.test.ts}
 - `iterate` exige email verificado con el mismo criterio que `analyze`: con sesión y email sin verificar responde `403 EMAIL_NOT_VERIFIED` antes de gastar créditos. {@test: frontend/tests/security/f1-backend.test.ts}
+- Las 3 herramientas (`/herramientas/asesor-forma-cara`, `/herramientas/asesor-estilo`, `/herramientas/coach-triarvon`) pintan en el servidor un bloque «Guías relacionadas» con 2 o 3 enlaces a artículos del blog, en el orden de `TOOL_GUIDES` (`frontend/src/lib/blog/related-guides.ts`, donde se suman artículos); un artículo no publicado no se enlaza y, sin ninguno, no hay bloque. {@test: frontend/tests/seo/related-guides.test.ts}
 - Las imágenes se almacenan en Cloudinary con fallback local. {@test: frontend/tests/asesor-estilo/config.test.ts}
 - El análisis respeta moderación de contenido (no imágenes inapropiadas). {@test: frontend/tests/asesor-estilo/config.test.ts}
 
