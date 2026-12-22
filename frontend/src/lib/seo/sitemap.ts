@@ -1,4 +1,4 @@
-import { getPublicBlogArticles } from "@/lib/blog/service";
+import { getPublicBlogArticles, type BlogArticle } from "@/lib/blog/service";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
@@ -11,58 +11,159 @@ interface SitemapEntry {
   priority: number;
 }
 
-const STATIC_ROUTES: Array<
-  [path: string, changeFrequency: ChangeFrequency, priority: number]
-> = [
-  ["", "daily", 1.0],
-  ["/blog", "daily", 0.9],
-  ["/blog/entrenamiento-y-energia-fisica", "weekly", 0.8],
-  ["/blog/estilo-y-presencia", "weekly", 0.8],
-  ["/blog/mentalidad-y-disciplina", "weekly", 0.8],
-  ["/blog/productividad-y-gestion-del-tiempo", "weekly", 0.8],
-  ["/herramientas", "weekly", 0.8],
-  ["/herramientas/asesor-estilo", "weekly", 0.8],
-  ["/herramientas/asesor-forma-cara", "weekly", 0.8],
-  ["/herramientas/coach-triarvon", "weekly", 0.8],
-  ["/links", "weekly", 0.9],
-  ["/nosotros", "monthly", 0.7],
-  ["/politica-de-privacidad", "monthly", 0.5],
-  ["/terminos-y-condiciones", "monthly", 0.5],
+/**
+ * Páginas fijas con la fecha de su última modificación real: el último commit que tocó su page.tsx/layout.tsx
+ * (sacado con git log el 22-dic-2026). Al cambiar una de estas páginas, actualiza aquí su fecha. Antes llevaban la
+ * fecha del momento en que se generaba el sitemap, que cambia sin que cambie la página.
+ * `hub`: la página lista artículos; su fecha es la más reciente entre la suya y la de sus artículos
+ * ("all" = todos; si no, solo los de esa categoría).
+ */
+const STATIC_ROUTES: Array<{
+  path: string;
+  changeFrequency: ChangeFrequency;
+  priority: number;
+  lastModified: string;
+  hub?: "all" | string;
+}> = [
+  {
+    path: "",
+    changeFrequency: "daily",
+    priority: 1.0,
+    lastModified: "2026-12-21",
+    hub: "all",
+  },
+  {
+    path: "/blog",
+    changeFrequency: "daily",
+    priority: 0.9,
+    lastModified: "2026-11-11",
+    hub: "all",
+  },
+  ...[
+    "entrenamiento-y-energia-fisica",
+    "estilo-y-presencia",
+    "mentalidad-y-disciplina",
+    "productividad-y-gestion-del-tiempo",
+  ].map((category) => ({
+    path: `/blog/${category}`,
+    changeFrequency: "weekly" as const,
+    priority: 0.8,
+    lastModified: "2026-12-21",
+    hub: category,
+  })),
+  {
+    path: "/herramientas",
+    changeFrequency: "weekly",
+    priority: 0.8,
+    lastModified: "2026-12-21",
+  },
+  {
+    path: "/herramientas/asesor-estilo",
+    changeFrequency: "weekly",
+    priority: 0.8,
+    lastModified: "2026-12-22",
+  },
+  {
+    path: "/herramientas/asesor-forma-cara",
+    changeFrequency: "weekly",
+    priority: 0.8,
+    lastModified: "2026-12-22",
+  },
+  {
+    path: "/herramientas/coach-triarvon",
+    changeFrequency: "weekly",
+    priority: 0.8,
+    lastModified: "2026-12-21",
+  },
+  {
+    path: "/links",
+    changeFrequency: "weekly",
+    priority: 0.9,
+    lastModified: "2026-12-21",
+  },
+  {
+    path: "/nosotros",
+    changeFrequency: "monthly",
+    priority: 0.7,
+    lastModified: "2026-12-22",
+  },
+  {
+    path: "/politica-de-privacidad",
+    changeFrequency: "monthly",
+    priority: 0.5,
+    lastModified: "2026-12-22",
+  },
+  {
+    path: "/terminos-y-condiciones",
+    changeFrequency: "monthly",
+    priority: 0.5,
+    lastModified: "2026-12-21",
+  },
 ];
 
-/** Mismas URL que el antiguo app/sitemap.ts: paginas fijas, articulos publicados y pagina del autor. */
+/** Página del autor: lista todos los artículos (hub "all"). */
+const AUTHOR_ROUTE = {
+  path: "/autor/andres-guerrero",
+  lastModified: "2026-12-21",
+};
+
+/** Última modificación real de un artículo: la más reciente entre su publicación y su última edición en la BD. */
+export function articleLastModified(post: BlogArticle): Date {
+  const published = new Date(post.published_at);
+  const updated = post.updated_at ? new Date(post.updated_at) : null;
+  if (!updated || Number.isNaN(updated.getTime())) return published;
+  if (Number.isNaN(published.getTime())) return updated;
+  return updated > published ? updated : published;
+}
+
+const latest = (dates: Date[]) =>
+  dates.reduce((a, b) => (b.getTime() > a.getTime() ? b : a));
+
+/**
+ * Mismas URL que el antiguo app/sitemap.ts: páginas fijas, artículos publicados y página del autor.
+ * Si la BD falla, el error se propaga (lib/blog/service.ts): la ruta responde 5xx y se sigue sirviendo el sitemap
+ * anterior de la caché, en vez de guardar uno con solo la portada.
+ */
 export async function getSitemapEntries(): Promise<SitemapEntry[]> {
-  const now = new Date();
-  const staticEntries = STATIC_ROUTES.map(
-    ([path, changeFrequency, priority]) => ({
-      url: `${BASE_URL}${path}`,
-      lastModified: now,
-      changeFrequency,
-      priority,
-    }),
-  );
-  try {
-    const blogPosts = await getPublicBlogArticles();
-    return [
-      ...staticEntries,
-      ...blogPosts.map((post) => ({
-        url: `${BASE_URL}/blog/${post.category_slug}/${post.slug}`,
-        lastModified: new Date(post.published_at),
-        changeFrequency: "weekly" as const,
-        priority: 0.8,
-      })),
-      {
-        url: `${BASE_URL}/autor/andres-guerrero`,
-        lastModified: now,
-        changeFrequency: "monthly" as const,
-        priority: 0.5,
-      },
-    ];
-  } catch (error) {
-    console.error("Error generating sitemap:", error);
-    // Si falla la BD, al menos la portada (mismo comportamiento que antes)
-    return [staticEntries[0]];
-  }
+  const blogPosts = await getPublicBlogArticles();
+  const postDates = blogPosts.map((post) => ({
+    category: post.category_slug,
+    date: articleLastModified(post),
+  }));
+  const hubDate = (fixed: Date, hub?: string) => {
+    if (!hub) return fixed;
+    const dates = postDates
+      .filter((p) => hub === "all" || p.category === hub)
+      .map((p) => p.date);
+    return latest([fixed, ...dates]);
+  };
+  const staticEntries = STATIC_ROUTES.map((route) => ({
+    url: `${BASE_URL}${route.path}`,
+    lastModified: hubDate(
+      new Date(`${route.lastModified}T00:00:00Z`),
+      route.hub,
+    ),
+    changeFrequency: route.changeFrequency,
+    priority: route.priority,
+  }));
+  return [
+    ...staticEntries,
+    ...blogPosts.map((post) => ({
+      url: `${BASE_URL}/blog/${post.category_slug}/${post.slug}`,
+      lastModified: articleLastModified(post),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
+    {
+      url: `${BASE_URL}${AUTHOR_ROUTE.path}`,
+      lastModified: hubDate(
+        new Date(`${AUTHOR_ROUTE.lastModified}T00:00:00Z`),
+        "all",
+      ),
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    },
+  ];
 }
 
 const escapeXml = (value: string) =>
