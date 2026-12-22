@@ -6,7 +6,7 @@ This directory contains integration tests for the Triarvon Club application.
 ## Structure
 
 - `payments/`: Tests for payment processing and credit allocation.
-- `users/`: Tests for user management and signup bonuses.
+- `payments/welcome.test.ts`: coach welcome messages (F2), replaces the old `users/signup-bonus` test.
 - `asesor-estilo/`: Tests for the AI Style Advisor feature.
 - `run-all.ts`: Main test runner script.
 

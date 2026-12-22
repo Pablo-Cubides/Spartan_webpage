@@ -46,6 +46,18 @@ export async function seedCreditPackages(prisma, options = {}) {
   const result = { created: [], updated: [], unchanged: [], differs: [], duplicated: [] };
   const mode = apply ? "APLICAR" : "DRY-RUN (no escribe)";
 
+  // P5 (F2): amount_paid y price son Float en el esquema; los precios en COP deben ser enteros positivos para
+  // que la comparación exacta del webhook (transaction_amount === amount_paid) no dependa de decimales.
+  // Se valida todo antes de escribir nada.
+  for (const pkg of packages) {
+    if (!Number.isInteger(pkg.price) || pkg.price <= 0) {
+      throw new Error(`Precio no válido para "${pkg.name}": ${pkg.price}. Debe ser un entero positivo en COP.`);
+    }
+    if (!Number.isInteger(pkg.credits) || pkg.credits <= 0) {
+      throw new Error(`Créditos no válidos para "${pkg.name}": ${pkg.credits}. Debe ser un entero positivo.`);
+    }
+  }
+
   for (const pkg of packages) {
     const existing = await prisma.creditPackage.findMany({ where: { name: pkg.name } });
 

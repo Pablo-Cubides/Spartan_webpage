@@ -57,14 +57,17 @@ async function runAllTests() {
     // CSP: iframe del authDomain de Firebase (inicio de sesión con Google)
     const cspAuthRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'csp-firebase-auth.test.ts')], { stdio: 'inherit', env: process.env });
     if (cspAuthRun.status !== 0) throw new Error('CSP Firebase auth test failed');
+    // F2/P4: como mucho 2 llamadas de generación de imagen por petición
+    const imageRetriesRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'asesor-estilo', 'image-retries.test.ts')], { stdio: 'inherit', env: process.env });
+    if (imageRetriesRun.status !== 0) throw new Error('Image retries (P4) test failed');
     // Test 1: Asesor Estilo Config (no DB required)
-    console.log('\n--- [1/3] Asesor Estilo Config Test ---');
+    console.log('\n--- [1/2] Asesor Estilo Config Test ---');
     const { runAsesorEstiloConfigTest } = await import('./asesor-estilo/config.test.js');
     await runAsesorEstiloConfigTest();
     passedTests++;
 
     // Test 2: Payment Flow (requires DB)
-    console.log('\n--- [2/3] Payment Flow Test ---');
+    console.log('\n--- [2/2] Payment Flow Test ---');
     if (hasDatabase) {
       const { runPaymentFlowTest } = await import('./payments/flow.test.js');
       await runPaymentFlowTest();
@@ -74,16 +77,8 @@ async function runAllTests() {
       skippedTests++;
     }
 
-    // Test 3: Signup Bonus (requires DB)
-    console.log('\n--- [3/3] Signup Bonus Test ---');
-    if (hasDatabase) {
-      const { runSignupBonusTest } = await import('./users/signup-bonus.test.js');
-      await runSignupBonusTest();
-      passedTests++;
-    } else {
-      console.log('⏭️  SKIPPED: TEST_DATABASE_URL not configured');
-      skippedTests++;
-    }
+    // F2: el antiguo test de signup-bonus (upsert propio con credits: 2, sin llamar al handler) se sustituye por
+    // tests/payments/welcome.test.ts, que corre en el job de certificación contra las rutas reales.
 
     console.log('\n==================================================');
     console.log(`✅ TESTS COMPLETE: ${passedTests} passed, ${skippedTests} skipped, ${failedTests} failed`);

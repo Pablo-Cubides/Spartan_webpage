@@ -269,6 +269,16 @@ async function main() {
     assert.equal((await prisma.creditPackage.findUniqueOrThrow({ where: { id: guerrero.id } })).price, 30000)
     assert.equal(await prisma.creditPackage.count(), totalBefore + 3)
     console.log(`[evidence] seed paquetes: total ${totalBefore} -> ${await prisma.creditPackage.count()} (+3 aprobados); 2.a ejecucion sin cambios; dry-run sin escrituras; nada borrado`)
+    // P5 (F2): un precio no entero se rechaza antes de escribir nada
+    const { pathToFileURL } = await import('node:url')
+    const { seedCreditPackages } = await import(pathToFileURL(script).href)
+    const countBeforeBad = await prisma.creditPackage.count()
+    await assert.rejects(
+      seedCreditPackages(prisma, { apply: true, log: () => {}, packages: [{ name: `ok-${suffix}`, credits: 5, price: 10000, is_active: true }, { name: `bad-${suffix}`, credits: 5, price: 9.99, is_active: true }] }),
+      /entero positivo/,
+    )
+    assert.equal(await prisma.creditPackage.count(), countBeforeBad, 'P5: con un precio no entero no se escribe ningún paquete')
+    console.log('[evidence] P5 seed: precio 9.99 rechazado, 0 paquetes escritos')
   }
 
   // Coach (cobro atomico cada 5 mensajes y cifrado): se rescata con el grupo del coach.
