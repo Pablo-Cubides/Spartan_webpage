@@ -3,8 +3,8 @@ import { internalLinkWarnings } from "@/lib/blog/internalLinks";
 import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
 import { verifyBlogAgent } from "@/lib/server/auth";
 import {
-  getAllUnifiedArticles,
-  getBlogMetrics,
+  getAdminArticles,
+  computeBlogMetrics,
   createBlogArticle,
   normalizeCategorySlug,
 } from "@/lib/blog/service";
@@ -26,8 +26,9 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get("status");
     const search = searchParams.get("search")?.toLowerCase().trim();
 
-    let articles = await getAllUnifiedArticles();
-    const metrics = await getBlogMetrics();
+    // Una sola lectura (en caché, etiqueta "blog"); las métricas salen de la misma lista sin filtrar.
+    let articles = await getAdminArticles();
+    const metrics = computeBlogMetrics(articles);
 
     if (category && category !== "all") {
       const normalized = normalizeCategorySlug(category);

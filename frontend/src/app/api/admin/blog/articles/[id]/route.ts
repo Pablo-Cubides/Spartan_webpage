@@ -5,7 +5,7 @@ import { internalLinkWarnings } from "@/lib/blog/internalLinks";
 import {
   updateBlogArticle,
   deleteBlogArticle,
-  getAllUnifiedArticles,
+  getAdminArticles,
 } from "@/lib/blog/service";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 /** Ubicacion actual del articulo, para invalidar tambien su categoria y su pagina antiguas. */
 async function findArticleLocation(id: string) {
   try {
-    const articles = await getAllUnifiedArticles();
+    const articles = await getAdminArticles();
     const found = articles.find((a) => String(a.id) === id || a.slug === id);
     return found
       ? { category_slug: found.category_slug, slug: found.slug }
@@ -34,7 +34,7 @@ export async function GET(
     }
 
     const { id } = await params;
-    const articles = await getAllUnifiedArticles();
+    const articles = await getAdminArticles();
     const found = articles.find((a) => String(a.id) === id || a.slug === id);
 
     if (!found) {
