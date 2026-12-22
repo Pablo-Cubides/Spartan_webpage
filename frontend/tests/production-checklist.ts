@@ -323,7 +323,7 @@ export const productionChecklistTests = [
  */
 export function printChecklist() {
   console.log('\n' + '='.repeat(60));
-  console.log('PRODUCTION READINESS CHECKLIST - TRIARVON CLUB');
+  console.log('PRODUCTION READINESS CHECKLIST - TRIARVON');
   console.log('='.repeat(60) + '\n');
 
   for (const section of productionChecklistTests) {

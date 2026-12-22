@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     "combinaciones de ropa hombre",
     "moda masculina IA",
     "outfits hombres",
-    "triarvon club",
+    "triarvon",
   ],
   openGraph: {
     title: "Asesor Personal de Estilo con IA | Triarvon",
@@ -78,7 +78,7 @@ export default function AsesorEstiloLayout({
       "Herramienta con IA para análisis de tipo de cuerpo y generación de recomendaciones de estilo, outfits y combinaciones para hombres.",
     publisher: {
       "@type": "Organization",
-      name: "Triarvon Club",
+      name: "Triarvon",
       url: BASE_URL,
     },
   };

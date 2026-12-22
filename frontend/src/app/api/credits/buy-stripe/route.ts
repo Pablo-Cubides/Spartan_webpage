@@ -86,7 +86,7 @@ const handler = async (request: NextRequest) => {
     [
       {
         name: pack.name,
-        description: `${pack.credits} créditos para Triarvon Club (~$${usdDisplay} USD)`,
+        description: `${pack.credits} créditos para Triarvon (~$${usdDisplay} USD)`,
         amount: amountInCents,
         quantity: 1,
         currency: "usd",

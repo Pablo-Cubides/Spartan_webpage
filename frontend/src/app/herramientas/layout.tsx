@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     "IA",
   ],
   openGraph: {
-    title: "Herramientas | Triarvon Club",
+    title: "Herramientas | Triarvon",
     description: "Herramientas de IA para tu transformación",
     type: "website",
     url: `${BASE_URL}/herramientas`,

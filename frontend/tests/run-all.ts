@@ -70,6 +70,8 @@ async function runAllTests() {
     // T8: perfiles oficiales de redes en una sola fuente; ningún triarvon_club en src/
     const socialRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'seo', 'social-handles.test.ts')], { stdio: 'inherit', env: process.env });
     if (socialRun.status !== 0) throw new Error('Social handles (T8) test failed');
+    const brandRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'seo', 'marca-triarvon.test.ts')], { stdio: 'inherit', env: process.env });
+    if (brandRun.status !== 0) throw new Error('Brand name test failed');
     const guidesRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'seo', 'related-guides.test.ts')], { stdio: 'inherit', env: process.env });
     if (guidesRun.status !== 0) throw new Error('Related guides test failed');
     // Test 1: Asesor Estilo Config (no DB required)

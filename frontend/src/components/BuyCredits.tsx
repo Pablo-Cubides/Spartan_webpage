@@ -224,7 +224,7 @@ export default function BuyCredits() {
         <div className="flex justify-center mb-6">
           <Image
             src="/Logo triarvon club - sin fondo.webp"
-            alt="Triarvon Club"
+            alt="Triarvon"
             width={240}
             height={240}
             className="object-contain"
@@ -399,7 +399,7 @@ export default function BuyCredits() {
           </li>
           <li className="flex items-start gap-2">
             <span className="text-[#c20909]">•</span>
-            Puedes usar créditos en todas las herramientas de Triarvon Club
+            Puedes usar créditos en todas las herramientas de Triarvon
           </li>
           <li className="flex items-start gap-2">
             <span className="text-[#c20909]">•</span>

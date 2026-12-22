@@ -1,8 +1,8 @@
-# Configuración de Brevo para Triarvon Club
+# Configuración de Brevo para Triarvon
 
 ## 🎨 Plantillas de Email
 
-Este proyecto incluye plantillas HTML personalizadas con los colores y estilo de Triarvon Club.
+Este proyecto incluye plantillas HTML personalizadas con los colores y estilo de Triarvon.
 
 ### Colores de la Marca
 - **Rojo Principal**: #C62828

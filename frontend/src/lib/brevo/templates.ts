@@ -1,5 +1,5 @@
 /**
- * Email HTML Templates for Triarvon Club
+ * Email HTML Templates for Triarvon
  * Brand Colors:
  * - Primary Red: #C62828
  * - Dark Background: #0a0a0a, #1a1a1a
@@ -76,7 +76,7 @@ const baseTemplate = (content: string) => `
           <tr>
             <td style="background: linear-gradient(135deg, #C62828 0%, #8B0000 100%); padding: 30px 40px; text-align: center;">
               <h1 style="margin: 0; color: #ffffff; font-size: 32px; font-weight: bold; text-transform: uppercase; letter-spacing: 2px;">
-                ⚔️ TRIARVON CLUB
+                ⚔️ TRIARVON
               </h1>
             </td>
           </tr>
