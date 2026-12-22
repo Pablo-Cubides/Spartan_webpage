@@ -167,10 +167,6 @@ export const ARTICLE_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
     from: "/blog/entrenamiento-y-energia-fisica/duchas-frias-beneficios-hombre",
     to: "/blog/entrenamiento-y-energia-fisica",
   },
-  {
-    from: "/blog/mentalidad-y-disciplina/la-soledad-masculina-por-qu-necesitas-un-c-rculo-de-hierro-y-c-mo-crearlo",
-    to: "/blog/mentalidad-y-disciplina/la-soledad-masculina-por-que-necesitas-un-circulo-de-hierro-y-como-crearlo",
-  },
 
   // 2026-10-26 (Search Console + Page Review): el mismo articulo del Coach estaba en 4 categorias con el mismo titulo y 2.189 palabras
   // (se canibalizaban); queda la de Mentalidad y Disciplina. Los 3 articulos de ~310 palabras eran fichas de herramientas disfrazadas

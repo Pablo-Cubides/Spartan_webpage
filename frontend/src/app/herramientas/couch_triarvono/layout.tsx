@@ -79,7 +79,8 @@ export default function CoachTriarvonLayout({
       "@type": "Offer",
       price: "0",
       priceCurrency: "USD",
-      description: "10 mensajes gratis por mes, luego sistema de créditos",
+      // Sin cifra hasta F2 (la de antes no coincidía con credits.ts)
+      description: "Empieza gratis; después, sistema de créditos",
     },
     description:
       "5 coaches especializados con inteligencia artificial para transformación masculina: Cuerpo, Estilo, Mentalidad, Productividad y Coach General.",
