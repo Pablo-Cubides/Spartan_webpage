@@ -94,7 +94,7 @@ export default function PrivacidadPage() {
           <li>
             <strong>Compras:</strong> importe, créditos recibidos, método de
             pago, identificador del pago y su estado. Los datos de tu tarjeta
-            los gestiona la pasarela de pago (MercadoPago o Stripe); nosotros no
+            los gestiona la pasarela de pago (MercadoPago); nosotros no
             los recibimos.
           </li>
         </ul>
@@ -193,7 +193,7 @@ export default function PrivacidadPage() {
             solo si aceptas las cookies analíticas.
           </li>
           <li>
-            <strong>MercadoPago y, si la eliges, Stripe:</strong> cobran las
+            <strong>MercadoPago:</strong> cobra las
             compras de créditos.
           </li>
           <li>
