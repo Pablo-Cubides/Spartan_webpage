@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { SOCIAL_LINKS } from "@/lib/seo/social";
 import {
   Globe,
   Share2,
@@ -98,7 +99,7 @@ export default function LinktreeView() {
       id: "instagram",
       title: "Instagram",
       subtitle: "@triarvon • Comunidad, Mentalidad & Estilo",
-      url: "https://instagram.com/triarvon",
+      url: SOCIAL_LINKS.instagram,
       badge: "OFICIAL",
       icon: <InstagramLogo className="w-6 h-6 text-white" />,
       iconBgClass:
@@ -112,7 +113,7 @@ export default function LinktreeView() {
       id: "facebook",
       title: "Facebook",
       subtitle: "Triarvon Oficial • Noticias, Artículos & Comunidad",
-      url: "https://facebook.com/triarvon",
+      url: SOCIAL_LINKS.facebook,
       badge: "OFICIAL",
       icon: <FacebookLogo className="w-6 h-6 text-white" />,
       iconBgClass: "bg-[#1877F2] shadow-lg shadow-blue-900/30",
@@ -125,7 +126,7 @@ export default function LinktreeView() {
       id: "x-twitter",
       title: "X (Twitter)",
       subtitle: "@triarvon • Reflexiones, Disciplina & Consejos",
-      url: "https://x.com/triarvon",
+      url: SOCIAL_LINKS.x,
       badge: "OFICIAL",
       icon: <XLogo className="w-5 h-5 text-white" />,
       iconBgClass:
@@ -456,7 +457,7 @@ export default function LinktreeView() {
         <div className="flex flex-col items-center gap-2 text-center pt-4 border-t border-neutral-900 w-full">
           <div className="flex items-center gap-4 text-neutral-400">
             <a
-              href="https://www.instagram.com/triarvon_club/"
+              href={SOCIAL_LINKS.instagram}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 rounded-full hover:bg-neutral-900 hover:text-white transition"
@@ -465,7 +466,7 @@ export default function LinktreeView() {
               <InstagramLogo className="w-5 h-5" />
             </a>
             <a
-              href="https://www.facebook.com/profile.php?id=61569420803657"
+              href={SOCIAL_LINKS.facebook}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 rounded-full hover:bg-neutral-900 hover:text-white transition"
@@ -474,7 +475,7 @@ export default function LinktreeView() {
               <FacebookLogo className="w-5 h-5" />
             </a>
             <a
-              href="https://x.com/triarvon_club"
+              href={SOCIAL_LINKS.x}
               target="_blank"
               rel="noopener noreferrer"
               className="p-2 rounded-full hover:bg-neutral-900 hover:text-white transition"

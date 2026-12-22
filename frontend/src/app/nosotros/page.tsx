@@ -1,6 +1,7 @@
 // app/nosotros/page.tsx
 import Link from "next/link";
 import Image from "next/image";
+import { SOCIAL_LINKS } from "@/lib/seo/social";
 import { Breadcrumb } from "@/components/Breadcrumb";
 import ContactForm from "@/components/ContactForm";
 import type { Metadata } from "next";
@@ -357,7 +358,7 @@ export default function NosotrosPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
                 <a
                   className="flex flex-col items-center gap-3 text-center group"
-                  href="https://www.instagram.com/triarvon_club/"
+                  href={SOCIAL_LINKS.instagram}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram de Triarvon"
@@ -371,7 +372,7 @@ export default function NosotrosPage() {
                 </a>
                 <a
                   className="flex flex-col items-center gap-3 text-center group"
-                  href="https://x.com/triarvon_club"
+                  href={SOCIAL_LINKS.x}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="X (Twitter) de Triarvon"
@@ -385,7 +386,7 @@ export default function NosotrosPage() {
                 </a>
                 <a
                   className="flex flex-col items-center gap-3 text-center group"
-                  href="https://www.facebook.com/profile.php?id=61569420803657"
+                  href={SOCIAL_LINKS.facebook}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Facebook de Triarvon"
@@ -399,7 +400,7 @@ export default function NosotrosPage() {
                 </a>
                 <a
                   className="flex flex-col items-center gap-3 text-center group"
-                  href="https://www.tiktok.com/@triarvon_club"
+                  href={SOCIAL_LINKS.tiktok}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="TikTok de Triarvon"
