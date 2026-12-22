@@ -161,7 +161,55 @@ export async function runStaticOverrideTest() {
     assert.equal(isRetiredSlug(to.split('/').pop() as string), false, `El destino ${to} no está retirado`)
   }
 
-  console.log('Static blog articles: DB status hides them everywhere; the 2 retired ones redirect with 308')
+  // 4. Editar un estático varias veces por la API (PATCH /api/admin/blog/articles/static-N): cada cambio se suma al
+  // anterior. Antes, el segundo PATCH por «static-N» partía otra vez del código y borraba el primero (respondiendo 200).
+  {
+    const { NextRequest } = await import('next/server')
+    const byId = await import('../../src/app/api/admin/blog/articles/[id]/route')
+    const agentKey = 'static-override-test-key-0123456789abcdef'
+    process.env.BLOG_AGENT_API_KEY = agentKey
+    const call = async (method: 'GET' | 'PATCH' | 'DELETE', id: string, body?: unknown) => {
+      const req = new NextRequest(`http://localhost/api/admin/blog/articles/${id}`, {
+        method,
+        headers: { Authorization: `Bearer ${agentKey}`, 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+      const res = await byId[method](req, { params: Promise.resolve({ id }) })
+      return { status: res.status, json: (await res.json()) as Record<string, unknown> }
+    }
+    const slug = 'rutina-corta-ejercicios-hombres-sin-tiempo'
+    const row = () => store.rows.find((r) => r.slug === slug) as Row
+    assert.equal(row(), undefined, 'Precondición: el estático no tiene fila')
+    const contenido = '## Rutina editada\n\nCONTENIDO EDITADO POR LA API. ' + 'palabra '.repeat(450)
+
+    assert.equal((await call('PATCH', 'static-1', { content: contenido })).status, 200)
+    assert.equal(row().content, contenido, '1.º PATCH por static-1: se guarda el contenido')
+    assert.equal(row().reading_time, '3 min', 'El tiempo de lectura se recalcula con el contenido nuevo')
+    const firstGet = await call('GET', 'static-1')
+    assert.equal(firstGet.status, 200, 'GET por static-1 sigue encontrando el artículo cuando ya tiene fila')
+    assert.equal(firstGet.json.id, row().id, 'y devuelve la fila de la BD')
+
+    assert.equal((await call('PATCH', 'static-1', { title: 'Título editado por la API' })).status, 200)
+    assert.equal(row().title, 'Título editado por la API', '2.º PATCH por static-1: se guarda el título')
+    assert.equal(row().content, contenido, '2.º PATCH por static-1: el contenido del 1.º NO se pierde')
+
+    assert.equal((await call('PATCH', String(row().id), { excerpt: 'Extracto editado' })).status, 200)
+    assert.equal(row().content, contenido, 'PATCH por id numérico: conserva el contenido')
+    assert.equal(row().title, 'Título editado por la API', 'PATCH por id numérico: conserva el título')
+
+    const page = await service.getPublicBlogArticleBySlug(slug, 'entrenamiento-y-energia-fisica')
+    assert.equal(page?.title, 'Título editado por la API', 'La página pública muestra el título editado')
+    assert.equal(page?.content, contenido, 'La página pública muestra el contenido editado')
+
+    assert.equal((await call('DELETE', 'static-1')).status, 200)
+    assert.equal(row().status, 'paused', 'DELETE por static-1 lo pausa')
+    assert.equal(row().content, contenido, 'DELETE por static-1 no devuelve el contenido al del código')
+    assert.equal(row().title, 'Título editado por la API', 'DELETE por static-1 conserva el título')
+    assert.equal(store.rows.filter((r) => r.slug === slug).length, 1, 'Una sola fila por slug')
+    delete process.env.BLOG_AGENT_API_KEY
+  }
+
+  console.log('Static blog articles: DB status hides them everywhere; the 2 retired ones redirect with 308; repeated API edits add up')
 }
 
 runStaticOverrideTest().then(
