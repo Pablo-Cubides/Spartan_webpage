@@ -3,7 +3,7 @@ import Link from "next/link";
 /**
  * Llamada a la herramienta al final de cada artículo (F5/U7). Sustituye al recuadro «¿Te gustó este artículo?».
  * Elige la herramienta por la categoría y, en Estilo, por el slug (barba, rostro, cabello → asesor de rostro).
- * Los botones usan el mismo texto que la portada aprobada (U6). Textos provisionales de Diseño hasta que Redacción dé los definitivos. Sin precio ni «gratis».
+ * Los botones usan el mismo texto que la portada aprobada (U6). Textos de Redacción (coordinacion/redaccion/u7-cta.md). Sin precio ni «gratis».
  */
 
 type Tool = {
@@ -18,8 +18,8 @@ const FACE: Tool = {
   href: "/herramientas/asesor-forma-cara",
   name: "Asesor de forma de rostro",
   cta: "Probar el asesor de rostro",
-  heading: "¿Qué barba y qué corte te favorecen a ti?",
-  body: "Sube una foto y el asesor analiza la forma de tu rostro para proponerte cortes y estilos de barba.",
+  heading: "¿Qué corte y qué barba van contigo?",
+  body: "Sube una foto de frente: el asesor te propone un corte y un estilo de barba, y genera una versión de tu foto con el cambio.",
 };
 
 const STYLE: Tool = {
@@ -27,7 +27,7 @@ const STYLE: Tool = {
   name: "Asesor de estilo",
   cta: "Probar el asesor de estilo",
   heading: "¿Qué te queda bien a ti?",
-  body: "Recibe recomendaciones de estilo según tus preferencias y tu tipo de cuerpo.",
+  body: "Sube una foto y el asesor te propone prendas y colores según tu ropa actual y tu tipo de cuerpo.",
 };
 
 const COACH: Tool = {
@@ -35,7 +35,7 @@ const COACH: Tool = {
   name: "Coach Triarvon",
   cta: "Hablar con el coach",
   heading: "Convierte esto en un plan para tu semana",
-  body: "Habla con el coach de IA de Triarvon sobre cuerpo, mentalidad, estilo o productividad.",
+  body: "Cuéntale al coach de IA tu situación y arma con él los próximos pasos en cuerpo, mentalidad, estilo o productividad.",
 };
 
 const FACE_SLUG = /barba|rostro|cara|cabello|pelo|corte/;
