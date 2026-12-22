@@ -7,7 +7,7 @@ import {
   ValidationError,
   parseJsonBody,
 } from "@/lib/api/error-handler";
-import { getAllUnifiedArticles, createBlogArticle } from "@/lib/blog/service";
+import { getAdminArticles, createBlogArticle } from "@/lib/blog/service";
 import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
 
 const getHandler = async (request: NextRequest) => {
@@ -32,7 +32,7 @@ const getHandler = async (request: NextRequest) => {
     });
   }
 
-  const all = await getAllUnifiedArticles();
+  const all = await getAdminArticles();
   const total = all.length;
   const skip = (page - 1) * limit;
   const posts = all.slice(skip, skip + limit);

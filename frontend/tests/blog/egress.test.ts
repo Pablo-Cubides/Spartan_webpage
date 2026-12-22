@@ -58,17 +58,27 @@ function createStore(rows: Row[]) {
 
 function createIncrementalCache() {
   const entries = new Map<string, unknown>()
+  const tagsByKey = new Map<string, string[]>()
+  const counters = { gets: 0, sets: 0 }
   return {
     entries,
+    counters,
     isOnDemandRevalidate: false,
     async generateSimpleCacheKey(key: string) {
       return key
     },
     async get(key: string) {
+      counters.gets++
       return entries.has(key) ? { value: entries.get(key), isStale: false } : null
     },
-    async set(key: string, value: unknown) {
+    async set(key: string, value: unknown, ctx?: { tags?: string[] }) {
+      counters.sets++
       entries.set(key, value)
+      tagsByKey.set(key, ctx?.tags ?? [])
+    },
+    /** Lo que hace revalidateTag en Next: borra las entradas con esa etiqueta (aquí se llama a mano). */
+    dropTag(tag: string) {
+      for (const [key, tags] of tagsByKey) if (tags.includes(tag)) entries.delete(key)
     },
   }
 }
@@ -105,6 +115,13 @@ async function main() {
   // Lo instala el runtime de Next; unstable_cache y next/server lo necesitan
   ;(globalThis as { AsyncLocalStorage?: unknown }).AsyncLocalStorage = AsyncLocalStorage
   process.env.DATABASE_URL = 'postgresql://memory:memory@127.0.0.1:1/egress_test'
+  delete process.env.NEXT_PUBLIC_FIREBASE_API_KEY
+  // Ninguna petición sale a la red (la verificación de Firebase por REST incluida): se registra y falla.
+  const outbound: string[] = []
+  globalThis.fetch = (async (input: unknown) => {
+    outbound.push(String(input instanceof Request ? input.url : input))
+    throw new Error('red bloqueada en el test')
+  }) as typeof fetch
   delete process.env.VERCEL
   const rows = makeRows()
   const store = createStore(rows)
@@ -121,6 +138,9 @@ async function main() {
   const { buildLlmsTxt } = await import('../../src/lib/seo/llms')
   const { GET } = await import('../../src/app/api/blog/route')
   const { NextRequest } = await import('next/server')
+  const adminArticles = await import('../../src/app/api/admin/blog/articles/route')
+  const adminBlog = await import('../../src/app/api/admin/blog/route')
+  const adminById = await import('../../src/app/api/admin/blog/articles/[id]/route')
 
   // 2) Listado: una consulta sin content ni email; el que no tiene extracto pide solo su contenido
   const list = await service.getPublicBlogArticles()
@@ -171,7 +191,65 @@ async function main() {
   const publicOutputs = [JSON.stringify(list), JSON.stringify(post), apiBody, await buildLlmsTxt(), full]
   for (const out of publicOutputs) assert.ok(!out.includes(AUTHOR_EMAIL), 'sin el email del autor')
 
-  // 7) Sin caché de Next (scripts, tests antiguos): funciona igual, sin caché
+  // 7) Panel y API del agente: misma respuesta (con content), pero de la caché con la etiqueta "blog"
+  const agentKey = 'clave-de-prueba-egress-' + Date.now()
+  process.env.BLOG_AGENT_API_KEY = agentKey
+  const auth = { Authorization: `Bearer ${agentKey}` }
+  const adminReq = (url: string, headers: Record<string, string> = {}) => new NextRequest(`http://localhost${url}`, { headers })
+  cache.dropTag('blog')
+  store.reset()
+  const gets0 = cache.counters.gets
+  // 7a) Sin autenticación (o con otra clave): 401 sin tocar la BD ni la caché
+  assert.equal((await adminArticles.GET(adminReq('/api/admin/blog/articles'))).status, 401)
+  assert.equal((await adminArticles.GET(adminReq('/api/admin/blog/articles', { Authorization: 'Bearer otra' }))).status, 401)
+  assert.equal((await adminById.GET(adminReq('/api/admin/blog/articles/1'), { params: Promise.resolve({ id: '1' }) })).status, 401)
+  assert.ok([401, 403].includes((await adminBlog.GET(adminReq('/api/admin/blog'))).status))
+  assert.equal(store.calls.length, 0, 'sin auth no se consulta la BD')
+  assert.equal(cache.counters.gets, gets0, 'sin auth no se lee la caché')
+
+  // 7b) N llamadas autenticadas a las tres rutas = 1 consulta
+  const bodies: Array<{ articles: Array<{ slug: string; content: string }>; metrics: { total: number }; total: number }> = []
+  for (let i = 0; i < 5; i++) {
+    const res = await adminArticles.GET(adminReq('/api/admin/blog/articles', auth))
+    assert.equal(res.status, 200)
+    bodies.push(await res.json())
+  }
+  const filtered = await (await adminArticles.GET(adminReq('/api/admin/blog/articles?category=estilo-y-presencia', auth))).json()
+  for (let i = 0; i < 2; i++) assert.equal((await adminBlog.GET(adminReq('/api/admin/blog?limit=100', auth))).status, 200)
+  const byId = await adminById.GET(adminReq('/api/admin/blog/articles/articulo-egress-5', auth), { params: Promise.resolve({ id: 'articulo-egress-5' }) })
+  assert.equal(byId.status, 200)
+  const byIdBody = await byId.json()
+  assert.equal(store.calls.length, 1, `9 llamadas del panel/agente = 1 consulta (hubo ${store.calls.length})`)
+  assert.ok('content' in (store.calls[0].args.select as object), 'esa consulta trae el contenido (mismo contrato)')
+  const adminBytes = store.bytes()
+
+  // 7c) Mismo contrato: lista completa con content; métricas de la lista sin filtrar; el filtro sigue funcionando
+  const direct = JSON.parse(JSON.stringify(await service.getAllUnifiedArticles()))
+  assert.deepEqual(bodies[0].articles, direct, 'la respuesta es la misma que la lectura directa sin caché')
+  const db = bodies[0].articles.filter((a) => a.slug.startsWith('articulo-egress-'))
+  assert.equal(db.length, 50)
+  assert.ok(db.every((a) => a.content.length > 9000), 'cada artículo de la BD trae su contenido')
+  assert.equal(bodies[0].metrics.total, bodies[0].articles.length, 'métricas de la misma lista')
+  assert.equal(filtered.metrics.total, bodies[0].articles.length, 'las métricas no dependen del filtro')
+  assert.ok(filtered.total < bodies[0].total && filtered.total > 0)
+  assert.ok(byIdBody.content.length > 9000 && byIdBody.slug === 'articulo-egress-5')
+  assert.ok(!JSON.stringify(bodies[0]).includes(AUTHOR_EMAIL), 'tampoco aquí sale el email del autor')
+
+  // 7d) Tras una escritura (revalidateTag("blog"), aquí a mano), la siguiente llamada lee una vez y ve el cambio
+  rows.push({ ...rows[0], id: 999, slug: 'articulo-egress-nuevo', title: 'Nuevo tras escribir' })
+  store.reset()
+  const stale = await (await adminArticles.GET(adminReq('/api/admin/blog/articles', auth))).json()
+  assert.ok(!stale.articles.some((a: { slug: string }) => a.slug === 'articulo-egress-nuevo'), 'sin invalidar, sigue la caché')
+  assert.equal(store.calls.length, 0)
+  cache.dropTag('blog')
+  const fresh = await (await adminArticles.GET(adminReq('/api/admin/blog/articles', auth))).json()
+  assert.ok(fresh.articles.some((a: { slug: string }) => a.slug === 'articulo-egress-nuevo'), 'tras invalidar, aparece')
+  assert.equal(store.calls.length, 1)
+  rows.pop()
+  delete process.env.BLOG_AGENT_API_KEY
+  assert.deepEqual(outbound, [], 'ninguna petición a la red')
+
+  // 8) Sin caché de Next (scripts, tests antiguos): funciona igual, sin caché
   delete (globalThis as { __incrementalCache?: unknown }).__incrementalCache
   store.reset()
   assert.equal((await service.getPublicBlogArticles()).filter((a) => String(a.slug).startsWith('articulo-egress-')).length, 50)
@@ -179,7 +257,7 @@ async function main() {
 
   const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`
   console.log(
-    `Blog egress tests passed (listing ${kb(listingBytes)} vs full table ${kb(fullReadBytes)}; article ${kb(articleBytes)}; cached listings 0 queries; no author email)`,
+    `Blog egress tests passed (listing ${kb(listingBytes)} vs full table ${kb(fullReadBytes)}; article ${kb(articleBytes)}; cached listings 0 queries; admin/agent 9 calls = 1 query of ${kb(adminBytes)}; no author email)`,
   )
 }
 

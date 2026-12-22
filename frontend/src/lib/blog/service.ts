@@ -445,6 +445,17 @@ const getCachedDbArticleBySlug = withBlogCache(
 );
 
 /**
+ * Lista COMPLETA (con contenido, todos los estados) para el panel y la API del agente, en caché con la misma etiqueta
+ * BLOG_CACHE_TAG: N llamadas = 0 consultas hasta la siguiente escritura (POST/PATCH/DELETE llaman a
+ * revalidateBlogSurfaces → revalidateTag). Nada de lo guardado depende de quién llama: la autenticación la hace cada
+ * ruta ANTES de llamar aquí. Ojo: la caché de datos de Vercel no guarda entradas de más de 2 MB.
+ */
+export const getAdminArticles = withBlogCache(
+  () => getAllUnifiedArticles({ withContent: true }),
+  "blog-admin-all-v1",
+);
+
+/**
  * Artículos públicos. Sin opciones, los de la BD llegan SIN `content` (los listados no lo usan).
  * `withContent: true` solo para llms-full.txt (lee todo, sin caché; su ruta ya se revalida cada hora).
  */
@@ -508,10 +519,9 @@ export async function getPublicBlogArticleBySlug(
 }
 
 /**
- * Get metrics for the Admin Dashboard
+ * Métricas del panel, calculadas sobre una lista ya leída (sin otra consulta).
  */
-export async function getBlogMetrics(): Promise<BlogMetrics> {
-  const articles = await getAllUnifiedArticles();
+export function computeBlogMetrics(articles: BlogArticle[]): BlogMetrics {
   const now = new Date().getTime();
 
   let published = 0;
@@ -541,6 +551,13 @@ export async function getBlogMetrics(): Promise<BlogMetrics> {
     paused,
     byAgent,
   };
+}
+
+/**
+ * Get metrics for the Admin Dashboard (desde la lista del panel en caché)
+ */
+export async function getBlogMetrics(): Promise<BlogMetrics> {
+  return computeBlogMetrics(await getAdminArticles());
 }
 
 /**
