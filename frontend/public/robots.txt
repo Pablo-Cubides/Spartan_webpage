@@ -1,53 +1,15 @@
-# Triarvon Club - robots.txt
+# Triarvon - robots.txt
+#
+# Un solo grupo para todos los rastreadores (F4/T1). Antes había grupos propios para Googlebot y para los bots de IA
+# (GPTBot, ChatGPT-User, ClaudeBot, PerplexityBot, CCBot) con «Allow: /»: un rastreador usa solo el grupo más
+# específico que le corresponde, así que esos grupos anulaban los Disallow de abajo. Los bots de IA siguen
+# permitidos (llms.txt incluido) por el «Allow: /» general.
+#
+# /perfil y /credits NO van aquí a propósito: llevan «noindex» en la página, y Google solo lo ve si puede rastrearla.
+# Si se bloquearan, podrían seguir indexadas sin contenido.
 User-agent: *
-Allow: /
-
-# Block access to admin areas
-Disallow: /admin/
-Disallow: /api/admin/
-
-# Block access to private API routes
-Disallow: /api/auth/
-Disallow: /api/webhooks/
-
-# Allow crawling of public content
-Allow: /blog/
-Allow: /herramientas/
-Allow: /nosotros/
-Allow: /politica-de-privacidad/
-Allow: /terminos-y-condiciones/
-Allow: /llms.txt
-Allow: /llms-full.txt
-
-# Explicit AI Crawlers & LLM Agents
-User-agent: GPTBot
-Allow: /
-
-User-agent: ChatGPT-User
-Allow: /
-
-User-agent: ClaudeBot
-Allow: /
-
-User-agent: PerplexityBot
-Allow: /
-
-User-agent: Google-Extended
-Allow: /
-
-User-agent: CCBot
-Allow: /
-
-# Sitemaps
-Sitemap: https://www.triarvon.com/sitemap.xml
-
-# Crawl delay
-Crawl-delay: 0.5
-
-# Specific rules
-User-agent: AdsBot-Google
 Disallow: /admin
-
-User-agent: Googlebot
+Disallow: /api/
 Allow: /
-Crawl-delay: 0.5
+
+Sitemap: https://www.triarvon.com/sitemap.xml
