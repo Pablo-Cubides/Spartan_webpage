@@ -23,7 +23,7 @@ const STATIC_ROUTES: Array<
   ["/herramientas", "weekly", 0.8],
   ["/herramientas/asesor-estilo", "weekly", 0.8],
   ["/herramientas/asesor-forma-cara", "weekly", 0.8],
-  ["/herramientas/couch_triarvono", "weekly", 0.8],
+  ["/herramientas/coach-triarvon", "weekly", 0.8],
   ["/links", "weekly", 0.9],
   ["/nosotros", "monthly", 0.7],
   ["/politica-de-privacidad", "monthly", 0.5],

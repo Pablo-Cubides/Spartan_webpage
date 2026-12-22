@@ -38,7 +38,7 @@ const HOME_TOOLS = [
   {
     name: "Coach Triarvon",
     line: "Chat de cuerpo, estilo, mentalidad y productividad.",
-    href: "/herramientas/couch_triarvono",
+    href: "/herramientas/coach-triarvon",
     cta: "Hablar con el coach",
     image: encodeURI("/Herramientas/Guerrero triarvono.png"),
   },

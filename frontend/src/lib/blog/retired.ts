@@ -118,7 +118,7 @@ export const ARTICLE_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   },
   {
     from: "/blog/mentalidad-y-disciplina/entrena-tu-mente-como-un-guerrero-coaching-ia-para-disciplina-y-resiliencia-masculina-",
-    to: "/herramientas/couch_triarvono",
+    to: "/herramientas/coach-triarvon",
   },
   {
     from: "/blog/mentalidad-y-disciplina/la-soledad-masculina-por-qu-necesitas-un-c-rculo-de-hierro-y-c-mo-crearlo",
@@ -134,7 +134,7 @@ export const ARTICLE_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   },
   {
     from: "/blog/mentalidad-y-disciplina/entrena-mente-guerrero-coaching-ia-disciplina-resiliencia",
-    to: "/herramientas/couch_triarvono",
+    to: "/herramientas/coach-triarvon",
   },
   {
     from: "/blog/entrenamiento-y-energia-fisica/duchas-frias-beneficios-hombre",
@@ -162,7 +162,7 @@ export const ARTICLE_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   },
   {
     from: "/blog/mentalidad-y-disciplina/entrena-tu-mente-como-un-guerrero-coaching-ia-para-disciplina-y-resiliencia-masculina",
-    to: "/herramientas/couch_triarvono",
+    to: "/herramientas/coach-triarvon",
   },
   {
     from: "/blog/estilo-y-presencia/el-corte-perfecto-como-elegir-cabello-y-barba-segun-tu-forma-facial-con-ia",
@@ -187,15 +187,15 @@ export const ARTICLE_MOVES: ReadonlyArray<{ from: string; to: string }> = [
 export const TOOL_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   {
     from: "/herramientas/coach-espartano",
-    to: "/herramientas/couch_triarvono",
+    to: "/herramientas/coach-triarvon",
   },
   {
     from: "/herramientas/mentalidad-espartana",
-    to: "/herramientas/couch_triarvono",
+    to: "/herramientas/coach-triarvon",
   },
   {
     from: "/herramientas/mentalidad-espartano",
-    to: "/herramientas/couch_triarvono",
+    to: "/herramientas/coach-triarvon",
   },
 ];
 

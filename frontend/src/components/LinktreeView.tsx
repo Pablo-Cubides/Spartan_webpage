@@ -142,7 +142,7 @@ export default function LinktreeView() {
       id: "coach-triarvono",
       title: "Coach Triarvono (IA)",
       subtitle: "Tu mentor virtual de disciplina, entrenamiento y metas",
-      url: "/herramientas/couch_triarvono",
+      url: "/herramientas/coach-triarvon",
       badge: "HERRAMIENTA IA",
       icon: <Bot className="w-6 h-6 text-amber-400" />,
       iconBgClass: "bg-neutral-900 border border-amber-500/30 shadow-md",
