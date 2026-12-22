@@ -26,6 +26,8 @@ export interface BlogArticle {
   };
   published_at: string;
   created_at: string;
+  /** Última modificación de la fila de la BD (los artículos del código no la tienen). */
+  updated_at?: string;
   status: "published" | "scheduled" | "paused" | "draft";
   source: "agent" | "manual" | "static";
   reading_time: string;
@@ -91,6 +93,7 @@ const SUMMARY_SELECT = {
   is_published: true,
   published_at: true,
   created_at: true,
+  updated_at: true,
   author: { select: { name: true } },
 } as const;
 
@@ -121,6 +124,25 @@ function withBlogCache<A extends unknown[], R>(
       throw error;
     }
   };
+}
+
+/**
+ * Portada de un artículo creado sin portada. La de antes (/images/blog/blog_default_cover.png) no existe: daba 404
+ * (22-dic-2026, como-proyectar-seguridad-al-hablar). Las filas que ya la tienen guardada se leen con esta.
+ */
+export const DEFAULT_BLOG_COVER = "/og/triarvon-default.jpg";
+const LEGACY_MISSING_COVER = "/images/blog/blog_default_cover.png";
+
+/**
+ * En producción (Vercel) una lectura de la BD que falla se propaga: la página responde 5xx y Next no la guarda en
+ * caché (ni unstable_cache ni el ISR guardan un error). Antes se seguía con el JSON local, que en Vercel no existe:
+ * un artículo de la BD daba 404 y ese 404 quedaba en caché; la lista del panel quedaba en caché solo con los del código.
+ * Sin DATABASE_URL (el build de CI y de qa:prepush, que no tienen BD) se sigue sin BD, como antes.
+ */
+function shouldPropagateDbError(): boolean {
+  const production =
+    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+  return production && Boolean(process.env.DATABASE_URL);
 }
 
 const LOCAL_STORAGE_PATH = path.join(
@@ -287,7 +309,9 @@ async function persistStaticOverride(
  * del código. Antes se partía SIEMPRE del código, así que un segundo PATCH por «static-N» devolvía 200 pero borraba los
  * cambios del primero (comprobado en local el 22-dic-2026).
  */
-async function staticOverrideBase(foundStatic: BlogArticle): Promise<BlogArticle> {
+async function staticOverrideBase(
+  foundStatic: BlogArticle,
+): Promise<BlogArticle> {
   const existing = await prismaBlog.blogPost.findUnique({
     where: { slug: foundStatic.slug },
     select: FULL_SELECT,
@@ -372,7 +396,10 @@ function dbRowToArticle(p: Record<string, unknown>): BlogArticle {
     title: (p.title as string) || "",
     content: contentStr,
     excerpt: (p.excerpt as string) || extractExcerpt(contentStr),
-    cover_image: p.cover_image as string | undefined,
+    cover_image:
+      p.cover_image === LEGACY_MISSING_COVER
+        ? DEFAULT_BLOG_COVER
+        : (p.cover_image as string | undefined),
     category_slug: categorySlug,
     category_name: getCategoryEpicName(categorySlug),
     keywords: Array.isArray(p.keywords) ? (p.keywords as string[]) : [],
@@ -381,6 +408,9 @@ function dbRowToArticle(p: Record<string, unknown>): BlogArticle {
     },
     published_at: publishedAtStr ? publishedAtStr.toISOString() : createdAtStr,
     created_at: createdAtStr,
+    ...(p.updated_at
+      ? { updated_at: new Date(p.updated_at as string | Date).toISOString() }
+      : {}),
     status: derivedStatus,
     source: (p.source as string as BlogArticle["source"]) || "agent",
     reading_time:
@@ -421,7 +451,8 @@ async function getDynamicArticles({
       "[BlogService:getDynamicArticles] Error al consultar artículos en PostgreSQL (Prisma):",
       error,
     );
-    // Fallback to local json file if DB is offline in local dev
+    if (shouldPropagateDbError()) throw error;
+    // Solo en desarrollo: JSON local si la BD no está
   }
 
   return readLocalArticles();
@@ -466,7 +497,7 @@ export async function getAllUnifiedArticles({
 /** Listado público en caché: sin `content` en los artículos de la BD (los estáticos lo traen de memoria, sin BD). */
 const getCachedPublicSummaries = withBlogCache(
   () => getAllUnifiedArticles({ withContent: false }),
-  "blog-public-summaries-v1",
+  "blog-public-summaries-v2",
 );
 
 /** Artículo de la BD por slug, en caché: una fila con su contenido, o null si no está en la BD. */
@@ -478,7 +509,7 @@ const getCachedDbArticleBySlug = withBlogCache(
     });
     return row ? dbRowToArticle(row) : null;
   },
-  "blog-article-by-slug-v1",
+  "blog-article-by-slug-v2",
 );
 
 /**
@@ -489,7 +520,7 @@ const getCachedDbArticleBySlug = withBlogCache(
  */
 export const getAdminArticles = withBlogCache(
   () => getAllUnifiedArticles({ withContent: true }),
-  "blog-admin-all-v1",
+  "blog-admin-all-v2",
 );
 
 /**
@@ -545,6 +576,8 @@ export async function getPublicBlogArticleBySlug(
       "[BlogService:getPublicBlogArticleBySlug] Error al consultar el artículo en PostgreSQL (Prisma):",
       error,
     );
+    // Sin la BD no se sabe si hay una fila que sustituye al estático (p. ej. pausada): 5xx, ni 404 ni el estático
+    if (shouldPropagateDbError()) throw error;
     found = readLocalArticles().find((p) => p.slug === slug);
   }
   // La fila de la BD sustituye al estático con el mismo slug; si no hay fila, el estático.
@@ -640,7 +673,7 @@ export async function createBlogArticle(data: {
     title: data.title,
     content: data.content,
     excerpt,
-    cover_image: data.cover_image || "/images/blog/blog_default_cover.png",
+    cover_image: data.cover_image || DEFAULT_BLOG_COVER,
     category_slug,
     category_name: getCategoryEpicName(category_slug),
     keywords: data.keywords || [],
