@@ -27,6 +27,8 @@ export interface ProfileData {
 export interface CreditInfo {
     credits: number;
     messagesRemaining: number;
+    /** F2/P3: mensajes de bienvenida que quedan (una sola vez por cuenta, con email verificado). */
+    welcomeRemaining?: number;
 }
 
 export interface CoachChatState {

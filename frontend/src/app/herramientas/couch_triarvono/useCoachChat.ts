@@ -14,9 +14,11 @@ interface UseCoachChatReturn {
     loading: boolean;
     credits: number;
     messagesRemaining: number;
+    welcomeRemaining: number;
     showWelcomeModal: boolean;
     showCreditsModal: boolean;
     showLoginModal: boolean;
+    showVerifyNotice: boolean;
 
     // Actions
     setCoaches: (coaches: Coach[]) => void;
@@ -25,6 +27,7 @@ interface UseCoachChatReturn {
     sendMessage: (content: string) => Promise<void>;
     setShowCreditsModal: (show: boolean) => void;
     setShowLoginModal: (show: boolean) => void;
+    setShowVerifyNotice: (show: boolean) => void;
     updateCredits: (info: CreditInfo) => void;
     addFirstMessage: (coachId: string, message: string) => void;
 
@@ -40,6 +43,8 @@ export function useCoachChat(initialCoaches: Coach[]): UseCoachChatReturn {
     const [loading, setLoading] = useState(false);
     const [credits, setCredits] = useState(0);
     const [messagesRemaining, setMessagesRemaining] = useState(0);
+    const [welcomeRemaining, setWelcomeRemaining] = useState(0);
+    const [showVerifyNotice, setShowVerifyNotice] = useState(false);
     const [showWelcomeModal, setShowWelcomeModal] = useState(false);
     const [showCreditsModal, setShowCreditsModal] = useState(false);
     const [showLoginModal, setShowLoginModal] = useState(false);
@@ -170,6 +175,16 @@ export function useCoachChat(initialCoaches: Coach[]): UseCoachChatReturn {
                 return;
             }
 
+            // D19 (F2): sin email verificado (y sin saldo pagado) se muestra el aviso de verificación, no la compra
+            if (res.status === 403 && data.error === 'EMAIL_NOT_VERIFIED') {
+                setShowVerifyNotice(true);
+                setMessages(prev => ({
+                    ...prev,
+                    [selectedCoach]: (prev[selectedCoach] || []).slice(0, -1)
+                }));
+                return;
+            }
+
             // Handle 402 - no credits, show credits modal
             if (res.status === 402) {
                 setShowCreditsModal(true);
@@ -192,9 +207,13 @@ export function useCoachChat(initialCoaches: Coach[]): UseCoachChatReturn {
             }));
 
             // Update credits
-            if (data.credits) {
+            if (data.credits && typeof data.credits.remaining === 'number') {
                 setCredits(data.credits.remaining);
-                setMessagesRemaining(data.credits.remaining * 5); // 5 messages per credit
+                // F2: bienvenida + mensajes pagados + créditos × 5, calculado en el servidor
+                setMessagesRemaining(typeof data.credits.messagesRemaining === 'number'
+                    ? data.credits.messagesRemaining
+                    : data.credits.remaining * 5);
+                if (typeof data.credits.welcomeRemaining === 'number') setWelcomeRemaining(data.credits.welcomeRemaining);
             }
         } catch (err) {
             // Add error message
@@ -213,6 +232,7 @@ export function useCoachChat(initialCoaches: Coach[]): UseCoachChatReturn {
     const updateCredits = useCallback((info: CreditInfo) => {
         setCredits(info.credits);
         setMessagesRemaining(info.messagesRemaining);
+        setWelcomeRemaining(info.welcomeRemaining ?? 0);
     }, []);
 
     const addFirstMessage = useCallback((coachId: string, message: string) => {
@@ -230,11 +250,14 @@ export function useCoachChat(initialCoaches: Coach[]): UseCoachChatReturn {
         loading,
         credits,
         messagesRemaining,
+        welcomeRemaining,
         showWelcomeModal,
         showCreditsModal,
         showLoginModal,
+        showVerifyNotice,
 
         // Actions
+        setShowVerifyNotice,
         setCoaches,
         selectCoach,
         closeWelcomeModal,

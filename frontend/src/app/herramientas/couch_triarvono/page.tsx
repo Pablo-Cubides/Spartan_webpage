@@ -13,7 +13,28 @@ import { Breadcrumb } from "@/components/Breadcrumb";
 import { useCoachChat } from "./useCoachChat";
 import { pickInitialCoach } from "./initialCoach";
 import { COACHES } from "@/lib/coach-triarvon/config/coaches.config";
-import type { ProfileData } from "./types";
+import type { CreditInfo, ProfileData } from "./types";
+import { EmailVerificationNotice } from "@/components/EmailVerificationNotice";
+
+// F2: antes se mostraban 5 créditos (25 mensajes) a quien tenía 0 («data.credits || 5»)
+function creditInfoFrom(data: {
+  credits?: number;
+  creditStatus?: {
+    credits: number;
+    welcomeRemaining: number;
+    messagesRemaining: number;
+  };
+}): CreditInfo {
+  if (data.creditStatus) {
+    return {
+      credits: data.creditStatus.credits,
+      welcomeRemaining: data.creditStatus.welcomeRemaining,
+      messagesRemaining: data.creditStatus.messagesRemaining,
+    };
+  }
+  const credits = data.credits ?? 0;
+  return { credits, messagesRemaining: credits * 5 };
+}
 
 import {
   OnboardingFlow,
@@ -29,6 +50,8 @@ type PageState =
 
 export default function CoachTriarvonPage() {
   const { user, loading: authLoading } = useAuth();
+  // P3b: tras «Ya lo verifiqué», user.emailVerified de useAuth puede seguir en false hasta el próximo cambio de sesión
+  const [emailJustVerified, setEmailJustVerified] = useState(false);
   const [pageState, setPageState] = useState<PageState>("loading");
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [summaryResponse, setSummaryResponse] = useState("");
@@ -95,10 +118,7 @@ export default function CoachTriarvonPage() {
         // Initialize coaches in hook
         const coaches = data.coaches || [];
         chatState.setCoaches(coaches);
-        chatState.updateCredits({
-          credits: data.credits || 5,
-          messagesRemaining: (data.credits || 5) * 5,
-        });
+        chatState.updateCredits(creditInfoFrom(data));
 
         // Coach inicial: el de ?coach= si está habilitado; si no, el general (F5/U12). Se selecciona en el efecto
         // de abajo, cuando la lista ya está en el estado del hook (selectCoach la lee para el modal de bienvenida).
@@ -168,10 +188,7 @@ export default function CoachTriarvonPage() {
       });
       const data = await res.json();
       chatState.setCoaches(data.coaches || []);
-      chatState.updateCredits({
-        credits: data.credits || 5,
-        messagesRemaining: (data.credits || 5) * 5,
-      });
+      chatState.updateCredits(creditInfoFrom(data));
       setPageState("chat");
     } catch (error) {
       console.error("Error fetching coaches:", error);
@@ -334,6 +351,20 @@ export default function CoachTriarvonPage() {
         )}
 
         {/* Chat View */}
+        {pageState === "chat" &&
+          (chatState.showVerifyNotice ||
+            (user && !user.emailVerified && !emailJustVerified)) && (
+            <div className="mt-6">
+              <EmailVerificationNotice
+                message="Verifica tu correo para recibir tus 10 mensajes de bienvenida."
+                onVerified={() => {
+                  setEmailJustVerified(true);
+                  chatState.setShowVerifyNotice(false);
+                }}
+              />
+            </div>
+          )}
+
         {pageState === "chat" && (
           <div className="flex flex-col md:flex-row gap-6 mt-6">
             {/* Sidebar */}
@@ -347,6 +378,7 @@ export default function CoachTriarvonPage() {
               <CreditStatus
                 credits={chatState.credits}
                 messagesRemaining={chatState.messagesRemaining}
+                welcomeRemaining={chatState.welcomeRemaining}
               />
             </div>
 

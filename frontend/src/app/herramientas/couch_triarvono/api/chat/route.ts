@@ -16,8 +16,9 @@ import {
   type ChatMessage,
 } from "@/lib/coach-triarvon/gemini";
 import {
-  canSendMessage,
-  recordMessageSent,
+  reserveCoachMessage,
+  refundCoachMessage,
+  getCreditStatus,
 } from "@/lib/coach-triarvon/credits";
 import {
   encryptMessage,
@@ -120,19 +121,7 @@ const handler = async (request: NextRequest) => {
     );
   }
 
-  // Check credits/free tier
-  const creditCheck = await canSendMessage(user.id);
-  if (!creditCheck.canSend) {
-    return NextResponse.json(
-      {
-        error: "INSUFFICIENT_CREDITS",
-        message: "No credits available. Please buy more credits.",
-      },
-      { status: 402 },
-    );
-  }
-
-  // Safety check
+  // Safety check (no llama a la IA: no cobra ni reserva nada)
   const safetyResult = checkMessageSafety(message);
   if (!safetyResult.isSafe && safetyResult.response) {
     // Return safety response without consuming credits
@@ -143,116 +132,146 @@ const handler = async (request: NextRequest) => {
     });
   }
 
-  // Get or create conversation
-  let conversation = await prisma.coachConversation.findUnique({
-    where: {
-      profile_id_coachType: {
-        profile_id: user.triarvonProfile.id,
-        coachType: coachType as CoachType,
-      },
-    },
-    include: {
-      messages: {
-        orderBy: { created_at: "asc" },
-        take: 50, // Limit context window
-      },
-    },
-  });
-
-  if (!conversation) {
-    conversation = await prisma.coachConversation.create({
-      data: {
-        profile_id: user.triarvonProfile.id,
-        coachType: coachType as CoachType,
-      },
-      include: {
-        messages: true,
-      },
-    });
-  }
-
-  // Build chat history
-  const chatHistory: ChatMessage[] = conversation.messages.map((m) => ({
-    role: m.role as "user" | "assistant" | "system",
-    content: decryptMessage(m.content),
-  }));
-
-  // Add current message
-  chatHistory.push({ role: "user", content: message });
-
-  // Build profile context
-  const profileContext: TriarvonProfileContext = {
-    mainGoal: user.triarvonProfile.mainGoal,
-    subGoals: user.triarvonProfile.subGoals,
-    levels: user.triarvonProfile.levels as Record<string, string> | undefined,
-    restrictions: user.triarvonProfile.restrictions as
-      Record<string, string> | undefined,
-    preferences: user.triarvonProfile.preferences as
-      Record<string, boolean> | undefined,
-    currentFocuses: user.triarvonProfile.currentFocuses,
-  };
-
-  // Get strategist guidance if available
-  const strategistGuidance = user.triarvonProfile.strategistPlan as
-    Record<string, unknown> | undefined;
-
-  // Get AI response
-  const aiResponse = await getChatResponse(
-    coachType as CoachType,
-    chatHistory,
-    profileContext,
-    strategistGuidance,
-  );
-
-  // Store messages (encrypted)
-  await prisma.coachMessage.createMany({
-    data: [
+  // P2 + P3 (F2): reserva del mensaje ANTES de la IA: bienvenida (con email verificado), mensajes pagados o crédito
+  const reserved = await reserveCoachMessage(user.id, decoded.email_verified === true);
+  if (!reserved.ok) {
+    if (reserved.reason === "EMAIL_NOT_VERIFIED") {
+      return NextResponse.json(
+        {
+          error: "EMAIL_NOT_VERIFIED",
+          message:
+            "Verifica tu correo para recibir tus 10 mensajes de bienvenida.",
+        },
+        { status: 403 },
+      );
+    }
+    return NextResponse.json(
       {
-        conversationId: conversation.id,
-        role: "user",
-        content: encryptMessage(message),
+        error: "INSUFFICIENT_CREDITS",
+        message: "No credits available. Please buy more credits.",
       },
-      {
-        conversationId: conversation.id,
-        role: "assistant",
-        content: encryptMessage(aiResponse),
-      },
-    ],
-  });
-
-  // Update message count
-  const newMessageCount = conversation.messageCount + 2;
-  await prisma.coachConversation.update({
-    where: { id: conversation.id },
-    data: { messageCount: newMessageCount },
-  });
-
-  // Record message sent (handles credit consumption)
-  const creditResult = await recordMessageSent(user.id);
-
-  // Check if we should trigger Layer 2 (strategist)
-  if (
-    newMessageCount >= COACH_SETTINGS.STRATEGIST_THRESHOLD &&
-    newMessageCount % COACH_SETTINGS.STRATEGIST_THRESHOLD === 0
-  ) {
-    // Estratega en segundo plano: after() mantiene viva la función serverless hasta que termine, sin retrasar la
-    // respuesta (antes se lanzaba sin await y Vercel podía cortarla al responder, F1/S14)
-    const profileId = user.triarvonProfile.id;
-    runAfterResponse(
-      () =>
-        triggerStrategist(profileId, coachType as CoachType, profileContext),
-      "strategist",
+      { status: 402 },
     );
   }
+  let delivered = false;
+  try {
 
-  return NextResponse.json({
-    success: true,
-    response: aiResponse,
-    credits: {
-      remaining: creditResult.remainingCredits,
-      creditConsumed: creditResult.creditConsumed,
-    },
-  });
+    // Get or create conversation
+    let conversation = await prisma.coachConversation.findUnique({
+      where: {
+        profile_id_coachType: {
+          profile_id: user.triarvonProfile.id,
+          coachType: coachType as CoachType,
+        },
+      },
+      include: {
+        messages: {
+          orderBy: { created_at: "asc" },
+          take: 50, // Limit context window
+        },
+      },
+    });
+
+    if (!conversation) {
+      conversation = await prisma.coachConversation.create({
+        data: {
+          profile_id: user.triarvonProfile.id,
+          coachType: coachType as CoachType,
+        },
+        include: {
+          messages: true,
+        },
+      });
+    }
+
+    // Build chat history
+    const chatHistory: ChatMessage[] = conversation.messages.map((m) => ({
+      role: m.role as "user" | "assistant" | "system",
+      content: decryptMessage(m.content),
+    }));
+
+    // Add current message
+    chatHistory.push({ role: "user", content: message });
+
+    // Build profile context
+    const profileContext: TriarvonProfileContext = {
+      mainGoal: user.triarvonProfile.mainGoal,
+      subGoals: user.triarvonProfile.subGoals,
+      levels: user.triarvonProfile.levels as Record<string, string> | undefined,
+      restrictions: user.triarvonProfile.restrictions as
+        Record<string, string> | undefined,
+      preferences: user.triarvonProfile.preferences as
+        Record<string, boolean> | undefined,
+      currentFocuses: user.triarvonProfile.currentFocuses,
+    };
+
+    // Get strategist guidance if available
+    const strategistGuidance = user.triarvonProfile.strategistPlan as
+      Record<string, unknown> | undefined;
+
+    // Get AI response
+    const aiResponse = await getChatResponse(
+      coachType as CoachType,
+      chatHistory,
+      profileContext,
+      strategistGuidance,
+    );
+
+    // Store messages (encrypted)
+    await prisma.coachMessage.createMany({
+      data: [
+        {
+          conversationId: conversation.id,
+          role: "user",
+          content: encryptMessage(message),
+        },
+        {
+          conversationId: conversation.id,
+          role: "assistant",
+          content: encryptMessage(aiResponse),
+        },
+      ],
+    });
+
+    // Update message count
+    const newMessageCount = conversation.messageCount + 2;
+    await prisma.coachConversation.update({
+      where: { id: conversation.id },
+      data: { messageCount: newMessageCount },
+    });
+
+    // Check if we should trigger Layer 2 (strategist)
+    if (
+      newMessageCount >= COACH_SETTINGS.STRATEGIST_THRESHOLD &&
+      newMessageCount % COACH_SETTINGS.STRATEGIST_THRESHOLD === 0
+    ) {
+      // Estratega en segundo plano: after() mantiene viva la función serverless hasta que termine, sin retrasar la
+      // respuesta (antes se lanzaba sin await y Vercel podía cortarla al responder, F1/S14)
+      const profileId = user.triarvonProfile.id;
+      runAfterResponse(
+        () =>
+          triggerStrategist(profileId, coachType as CoachType, profileContext),
+        "strategist",
+      );
+    }
+
+    delivered = true;
+    const status = await getCreditStatus(user.id).catch(() => null);
+    return NextResponse.json({
+      success: true,
+      response: aiResponse,
+      credits: {
+        remaining: status?.credits,
+        creditConsumed: reserved.reservation.kind === "credit",
+        source: reserved.reservation.kind,
+        welcomeRemaining: status?.welcomeRemaining,
+        messagesRemaining: status?.messagesRemaining,
+      },
+    });
+  } finally {
+    // La IA no respondió (o falló guardar la conversación): se devuelve el mensaje reservado
+    if (!delivered) await refundCoachMessage(reserved.reservation);
+  }
 };
 
 // Background task to run strategist analysis

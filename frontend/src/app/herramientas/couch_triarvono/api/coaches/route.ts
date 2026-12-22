@@ -6,6 +6,7 @@ import { prisma } from '@/lib/server/prisma';
 import { verifyIdToken } from '@/lib/server/firebaseAdmin';
 import { withErrorHandler, AuthenticationError, NotFoundError } from '@/lib/api/error-handler';
 import { COACHES, type CoachType } from '@/lib/coach-triarvon/config/coaches.config';
+import { getCreditStatus } from '@/lib/coach-triarvon/credits';
 
 const handler = async (request: NextRequest) => {
     const auth = request.headers.get('authorization') || '';
@@ -79,7 +80,9 @@ const handler = async (request: NextRequest) => {
         hasProfile: true,
         onboardingDone: user.triarvonProfile.onboardingDone,
         coaches,
-        credits: user.credits // Include user credits
+        credits: user.credits, // Include user credits
+        // F2: bienvenida + mensajes pagados + créditos × 5 (lo que muestra CreditStatus)
+        creditStatus: await getCreditStatus(user.id)
     });
 };
 

@@ -17,6 +17,14 @@ import { NextRequest } from 'next/server'
 
 type Row = Record<string, unknown>
 
+function matches(row: Row, where: Row) {
+  return Object.entries(where).every(([k, v]) => {
+    if (v && typeof v === 'object' && 'gte' in (v as Row)) return Number(row[k] ?? 0) >= Number((v as Row).gte)
+    if (v && typeof v === 'object' && 'gt' in (v as Row)) return Number(row[k] ?? 0) > Number((v as Row).gt)
+    return row[k] === v
+  })
+}
+
 function applyData(row: Row, data: Row) {
   for (const [k, v] of Object.entries(data)) {
     if (v && typeof v === 'object' && 'increment' in (v as Row)) row[k] = Number(row[k] ?? 0) + Number((v as Row).increment)
@@ -44,13 +52,31 @@ function memoryDb() {
     { id: 3, uid: 'uid-verified', email: 'ok@example.com', role: 'user', credits: 0 },
   ]
   const free: Row[] = []
+  const usages: Row[] = []
   const conversations: Row[] = []
   const messages: Row[] = []
   const pick = (where: Row) => users.find((u) => Object.entries(where).every(([k, v]) => u[k] === v)) ?? null
-  return {
-    messages,
-    client: {
+  // F2: la reserva del coach usa $transaction, createMany, update/updateMany y creditUsage (P2 + P3)
+  const client = {
+      $transaction: async <T>(fn: (tx: unknown) => Promise<T>) => fn(client),
+      creditUsage: {
+        create: async ({ data }: { data: Row }) => {
+          const u = { id: usages.length + 1, ...data }
+          usages.push(u)
+          return { ...u }
+        },
+      },
       user: {
+        updateMany: async ({ where, data }: { where: Row; data: Row }) => {
+          const hit = users.filter((u) => matches(u, where))
+          for (const u of hit) applyData(u, data)
+          return { count: hit.length }
+        },
+        findUniqueOrThrow: async ({ where }: { where: Row }) => {
+          const u = pick(where)
+          if (!u) throw new Error('no user')
+          return { ...u }
+        },
         findUnique: async ({ where }: { where: Row }) => {
           const u = pick(where)
           return u ? { ...u } : null
@@ -64,6 +90,26 @@ function memoryDb() {
       },
       coachFreeMessages: {
         findUnique: async ({ where }: { where: Row }) => free.find((f) => f.user_id === where.user_id) ?? null,
+        createMany: async ({ data }: { data: Row[] }) => {
+          let count = 0
+          for (const d of data) {
+            if (free.some((f) => f.user_id === d.user_id)) continue
+            free.push({ count: 0, welcome_remaining: 10, paid_left: 0, ...d })
+            count++
+          }
+          return { count }
+        },
+        update: async ({ where, data }: { where: Row; data: Row }) => {
+          const f = free.find((r) => r.user_id === where.user_id)
+          if (!f) throw new Error('no free row')
+          applyData(f, data)
+          return { ...f }
+        },
+        updateMany: async ({ where, data }: { where: Row; data: Row }) => {
+          const hit = free.filter((r) => matches(r, where))
+          for (const f of hit) applyData(f, data)
+          return { count: hit.length }
+        },
         upsert: async ({ where, update, create }: { where: Row; update: Row; create: Row }) => {
           const f = free.find((r) => r.user_id === where.user_id)
           if (f) {
@@ -99,8 +145,8 @@ function memoryDb() {
           return { count: data.length }
         },
       },
-    },
   }
+  return { messages, client }
 }
 
 
