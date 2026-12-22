@@ -2,6 +2,42 @@ import type { Metadata } from "next";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
+/** Imagen social por defecto (F4/T4): la cambia la PR de imágenes OG. */
+export const DEFAULT_OG_IMAGE = {
+  url: `${BASE_URL}/Triarvon/triarvon-logo-black-background.png`,
+  width: 1200,
+  height: 630,
+  alt: "Triarvon",
+};
+
+/**
+ * Open Graph propio de una página (F4/T5). En Next, el `openGraph` de una página sustituye entero al del layout raíz,
+ * así que se repiten siteName, locale e imagen; sin esto og:url heredaba la portada.
+ */
+export function pageOpenGraph(config: {
+  path: string;
+  title: string;
+  description: string;
+  type?: "website" | "article" | "profile";
+}): NonNullable<Metadata["openGraph"]> {
+  return {
+    type: config.type || "website",
+    locale: "es_ES",
+    siteName: "Triarvon",
+    url: `${BASE_URL}${config.path}`,
+    title: config.title,
+    description: config.description,
+    images: [DEFAULT_OG_IMAGE],
+  };
+}
+
+/** Páginas privadas o de cuenta (F4/T2): fuera del índice y sin canonical heredado de la portada. */
+export const PRIVATE_PAGE_ROBOTS: Metadata["robots"] = {
+  index: false,
+  follow: false,
+  googleBot: { index: false, follow: false },
+};
+
 export interface PageMetadataConfig {
   title: string;
   description: string;
@@ -19,7 +55,7 @@ export interface PageMetadataConfig {
 
 export function generatePageMetadata(config: PageMetadataConfig): Metadata {
   const canonical = config.canonical || `${BASE_URL}${config.path}`;
-  const ogImage = config.ogImage || `${BASE_URL}/og-image-default.png`;
+  const ogImage = config.ogImage || DEFAULT_OG_IMAGE.url;
 
   return {
     title: config.title,

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageOpenGraph } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicBlogArticles } from "@/lib/blog/service";
@@ -27,12 +28,16 @@ export async function generateMetadata({
   const profile = AUTHORS[slug];
   const articles = await articlesBy(slug);
   if (!profile || !articles.length)
-    return { title: "Autor no encontrado | Triarvon" };
+    return { title: { absolute: "Autor no encontrado | Triarvon" } };
+  const title = fitTitle(`${profile.name}, autor en Triarvon`);
+  const description =
+    `${profile.bio} ${articles.length} artículos publicados.`.slice(0, 160);
   return {
-    title: { absolute: fitTitle(`${profile.name}, autor en Triarvon`) },
-    description:
-      `${profile.bio} ${articles.length} artículos publicados.`.slice(0, 160),
+    title: { absolute: title },
+    description,
     alternates: { canonical: `${BASE_URL}/autor/${slug}` },
+    // og:url propio (F4/T5): antes heredaba el de la portada.
+    openGraph: pageOpenGraph({ path: `/autor/${slug}`, title, description, type: "profile" }),
   };
 }
 
