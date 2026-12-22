@@ -234,3 +234,50 @@ Si hay nombres duplicados, no toca nada: hay que revisarlo a mano.
 Verificación: `curl.exe -s https://www.triarvon.com/api/credits/packages` debe listar los 3 paquetes
 con `is_active: true`. Ojo: hasta que se publique R1, producción usa la ruta antigua, que lista **todos**
 los paquetes, activos o no.
+
+## 8. F2: migración de la bienvenida del coach (antes de fusionar F2)
+
+El código de F2 lee `CoachFreeMessages.welcome_remaining` y `paid_left`. **Si las columnas no existen, el chat del coach falla.** Por eso la migración se aplica en producción ANTES de fusionar, y solo cuando el baseline (`0_baseline` + `20261222000001_alinear_con_schema`) ya está en main y aplicado.
+
+Desde una copia de la rama de F2, **sin `.env.local`** (`prisma.config.ts` lo carga con override y, si no hay URL, usa localhost):
+
+```powershell
+cd frontend
+$env:DATABASE_URL = Read-Host "DATABASE_URL de produccion"
+npx prisma migrate status
+```
+
+- Comprueba que el host que muestra es el de producción y que la única pendiente es `20261222000002_coach_welcome`.
+
+```powershell
+npx prisma migrate deploy
+npx prisma migrate status
+```
+
+- Debe decir «Database schema is up to date!».
+- Comprobación opcional, sin cambios: `npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` debe terminar con código 0.
+- Al terminar: `Remove-Item Env:DATABASE_URL`.
+
+**Qué hace:** `ALTER TABLE "CoachFreeMessages" ADD COLUMN "paid_left" INTEGER NOT NULL DEFAULT 0, ADD COLUMN "welcome_remaining" INTEGER NOT NULL DEFAULT 10;`. Las filas existentes reciben 10 de bienvenida (decisión (a) del dueño, 21-dic). No toca otras tablas. El código actual de main no lee esas columnas, así que aplicarla antes de fusionar no cambia nada visible.
+
+**Marcha atrás** (solo si se revierte F2): `ALTER TABLE "CoachFreeMessages" DROP COLUMN "paid_left", DROP COLUMN "welcome_remaining";` y borrar la fila `20261222000002_coach_welcome` de `_prisma_migrations`.
+
+**Configuración de Firebase para F2 (la hace el dueño):**
+- `www.triarvon.com` (y el dominio de cualquier preview que se pruebe) en los dominios autorizados de Authentication. Si falta, el correo de verificación sale igual, pero sin el enlace de vuelta a Triarvon.
+- Plantilla del correo de verificación en español: Authentication > Templates.
+
+**Consultas útiles (F2):**
+
+```sql
+-- Bienvenida y mensajes pagados de un usuario
+SELECT u.email, u.credits, f.welcome_remaining, f.paid_left
+FROM "User" u LEFT JOIN "CoachFreeMessages" f ON f.user_id = u.id
+WHERE u.email = '<correo>';
+
+-- Reservas del asesor de las últimas 24 h y su devolución, si la hubo (cada refund apunta a su reserva con refund_of)
+SELECT r.id AS reserva, r.operation, r.created_at, d.id AS devolucion
+FROM "CreditUsage" r
+LEFT JOIN "CreditUsage" d ON d.operation = 'refund' AND (d.metadata->>'refund_of')::int = r.id
+WHERE r.operation IN ('analyze', 'generate') AND r.created_at > now() - interval '24 hours'
+ORDER BY r.id DESC LIMIT 50;
+```

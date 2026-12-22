@@ -162,3 +162,38 @@ Idempotent: no (consumes credits)
 | Storage (Cloudinary) | `lib/storage.ts` |
 | AI analysis | `lib/asesor-estilo/ai/gemini.ts` |
 | Credit gate | `lib/asesor-estilo/credits.ts` |
+
+---
+
+## F2 — Cobro por uso (vigente; prevalece sobre lo anterior)
+
+Diseño: `pagos-f2-diseno.md` (Pagos, P2, D14, D18, D19, P4). Aplica a `analyze`, `analyze-clothing` e `iterate`.
+
+**Orden en el servidor:** sesión → validación de la imagen → email verificado → caché → **reserva** → IA → resultado.
+
+- Sin sesión válida: **401 `UNAUTHENTICATED`**, antes de validar, mirar la caché o llamar a la IA.
+- Sin email verificado: **403 `EMAIL_NOT_VERIFIED`** (el cliente muestra el aviso de verificación con «Reenviar correo» y «Ya lo verifiqué»).
+- **Caché por usuario (D14):** la clave incluye el `uid`. Un acierto del mismo usuario es gratis (`cached: true`); otro usuario con la misma foto paga.
+- **Reserva (P2):** el crédito se descuenta de forma atómica (`credits >= coste`) y se crea la fila de `CreditUsage` (`operation` = `analyze` o `generate`) ANTES de llamar a la IA. Con peticiones simultáneas solo pasan las que cubre el saldo; las demás reciben **402 `INSUFFICIENT_CREDITS`**.
+- **Devolución:** si no se entrega resultado (error de la IA, 503/502 del editor, excepción), se devuelve el crédito: `credits += coste` y fila `CreditUsage` con `operation: "refund"`, `amount` negativo y `metadata.refund_of = <id de la reserva>`. Una reserva se devuelve como mucho una vez.
+
+**IA no disponible (D18):** `analyze` y `analyze-clothing` ya no entregan un texto fijo ni el resultado de la API de Vision como si fueran un análisis.
+
+```
+Status: 503
+```
+```json
+{
+  "error": "ANALYSIS_UNAVAILABLE",
+  "message": "No hemos podido analizar tu foto ahora mismo. No se te ha cobrado ningún crédito. Inténtalo de nuevo en unos minutos.",
+  "retryable": true
+}
+```
+
+**Edición de imagen (`iterate`, P4):**
+- Como mucho **2 llamadas de generación de pago por petición**, entre todos los modelos y proveedores. La segunda solo tras un fallo transitorio (429, 5xx, timeout o red). Un 4xx, un 200 sin imagen o un bloqueo paran en seco.
+- Editor no disponible: **503 `IMAGE_SERVICE_UNAVAILABLE`** con `retryable: true` si el último fallo fue transitorio, `false` si no. Sin cobro.
+- `GENERATION_FAILED` (503) lleva `retryable: false`.
+- El cliente reintenta **como máximo una vez**, y solo con 503 y `retryable: true`. Los errores de red no se reintentan.
+
+Pruebas: `tests/payments/usage-certification.test.ts` (job de certificación, Postgres real) y `tests/asesor-estilo/image-retries.test.ts`.

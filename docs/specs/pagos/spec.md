@@ -111,3 +111,16 @@ See `docs/specs/pagos/test-scenarios.md`.
 - [x] Runbook para debugging de webhooks y reconciliación — `docs/runbooks/pagos-runbook.md` (pendiente de crear)
 - [x] Contratos de webhook documentados — `docs/specs/api-contracts/payments-mercadopago-webhook.md` y `docs/specs/api-contracts/payments-stripe-webhook.md`
 - [x] ADR sobre decisión de dual gateway — `docs/adr/002-dual-payment-gateway.md` (sustituido por `docs/adr/004-mercadopago-only.md`)
+
+## F2 — Cobro por uso (21-dic-2026)
+
+Diseño completo: `pagos-f2-diseno.md` (coordinación). Contratos: `api-contracts/asesor-estilo.md` y `api-contracts/coach-chat.md`, sección «F2».
+
+- **P2:** cada uso se reserva ANTES de llamar a la IA (descuento atómico) y se devuelve si no hay resultado (`CreditUsage` `refund`, `metadata.refund_of`). Aplica al asesor (`analyze`, `analyze-clothing`, `iterate`) y al coach.
+- **D14:** la caché del asesor es por usuario.
+- **D18:** si la IA falla, 503 `ANALYSIS_UNAVAILABLE` sin cobro; no se entrega texto fijo ni Vision.
+- **P3:** 10 mensajes de bienvenida del coach, una sola vez por cuenta y con email verificado. El registro no regala créditos.
+- **P3b / D19:** el registro con email y contraseña envía el correo de verificación de Firebase; el coach y los asesores tratan `EMAIL_NOT_VERIFIED` con un aviso («Reenviar correo», «Ya lo verifiqué»).
+- **P4:** como mucho 2 llamadas de generación de imagen por petición; el cliente reintenta una vez solo si `retryable`.
+- **P5:** `seed-credit-packages.js` rechaza precios no enteros. `amount_paid` sigue siendo Float (paso a Int en F6).
+- **Esquema:** migración `20261222000002_coach_welcome`, escrita a mano y aditiva. El código NO tolera que falten las columnas: el dueño la aplica antes de fusionar (runbook, §8).

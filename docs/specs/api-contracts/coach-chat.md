@@ -144,3 +144,40 @@ Model: CoachFreeMessages  (frontend/prisma/schema.prisma:167)
 | AI response | `getChatResponse()` in `lib/coach-triarvon/gemini.ts` |
 | Encryption | `lib/coach-triarvon/encryption.ts` |
 | Strategist (Layer 2) | `runStrategistAnalysis()` — async, runs periodically |
+
+---
+
+## F2 — Bienvenida y cobro por mensaje (vigente; prevalece sobre lo anterior)
+
+Diseño: `pagos-f2-diseno.md` (Pagos, P2, P3, P3b). Sustituye al cupo mensual gratuito (D15).
+
+**Fondos de un usuario** (`CoachFreeMessages`, columnas nuevas de la migración `20261222000002_coach_welcome`):
+- `welcome_remaining` (DEFAULT 10): mensajes de bienvenida. **Una sola vez por cuenta**: no se renuevan al cambiar de mes ni al volver a sincronizar. Solo se usan con **email verificado** (`email_verified` del token).
+- `paid_left` (DEFAULT 0): mensajes ya pagados. 1 crédito = 5 mensajes: al gastar un crédito, `paid_left += 4`.
+- `count` y `monthYear` quedan sin uso (se pueden borrar en F6).
+
+**Reserva antes de la IA**, en este orden y en una transacción que bloquea la fila del usuario:
+1. Bienvenida (`welcome_remaining > 0` y email verificado).
+2. Mensajes pagados (`paid_left > 0`).
+3. Crédito nuevo (`credits >= 1`): baja 1 crédito, `paid_left += 4` y fila `CreditUsage` con `operation: "coach_messages"`.
+4. Nada disponible: **402 `INSUFFICIENT_CREDITS`**; si además el email no está verificado, **403 `EMAIL_NOT_VERIFIED`** (la pantalla muestra el aviso de verificación, no la compra).
+
+La respuesta de seguridad (mensaje de crisis) no llama a la IA y no reserva nada.
+
+**Si la IA falla**, se devuelve **un mensaje** al fondo del que salió (`welcome_remaining + 1`, o `paid_left + 1` para `paid` y `credit`; el crédito queda como mensaje pagado, mismo valor).
+
+**Respuesta 200**, campo `credits`:
+
+```json
+{
+  "remaining": 0,
+  "creditConsumed": false,
+  "source": "welcome | paid | credit",
+  "welcomeRemaining": 9,
+  "messagesRemaining": 9
+}
+```
+
+`messagesRemaining` = `welcome_remaining + paid_left + credits × 5`. `GET /herramientas/couch_triarvono/api/coaches` devuelve lo mismo en `creditStatus` (`credits`, `welcomeRemaining`, `paidLeft`, `messagesRemaining`).
+
+Pruebas: `tests/payments/welcome.test.ts` y `tests/payments/usage-certification.test.ts` (job de certificación, Postgres real).
