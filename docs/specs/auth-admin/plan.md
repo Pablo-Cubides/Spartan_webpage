@@ -9,7 +9,7 @@
 
 ## Verification
 
-- Run `frontend/tests/users/signup-bonus.test.ts`.
+- Run `frontend/tests/auth/admin-scope.test.ts` and `frontend/tests/payments/welcome.test.ts` (the latter needs `TEST_DATABASE_URL`).
 - Run `node scripts/qa-spec-completeness.js --strict`.
 - Run `node scripts/qa-spec-verifier.js --strict`.
 

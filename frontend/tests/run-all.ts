@@ -57,6 +57,9 @@ async function runAllTests() {
     // CSP: iframe del authDomain de Firebase (inicio de sesión con Google)
     const cspAuthRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'security', 'csp-firebase-auth.test.ts')], { stdio: 'inherit', env: process.env });
     if (cspAuthRun.status !== 0) throw new Error('CSP Firebase auth test failed');
+    // auth-admin: redirección sin sesión y borrado de la cookie al salir (antes citaban users/signup-bonus, que no lo probaba)
+    const sessionCookieRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'auth', 'session-cookie.test.ts')], { stdio: 'inherit', env: process.env });
+    if (sessionCookieRun.status !== 0) throw new Error('Session cookie test failed');
     // F2/P4: como mucho 2 llamadas de generación de imagen por petición
     const imageRetriesRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'asesor-estilo', 'image-retries.test.ts')], { stdio: 'inherit', env: process.env });
     if (imageRetriesRun.status !== 0) throw new Error('Image retries (P4) test failed');

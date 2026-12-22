@@ -48,13 +48,13 @@ Proveer un sistema de autenticación basado en Firebase con roles en DB (user, e
 
 ## Acceptance Criteria
 
-- Un usuario no autenticado es redirigido a `/` con `?auth=required` al acceder a `/admin` o `/dashboard`. {@test: frontend/tests/users/signup-bonus.test.ts}
-- Un usuario autenticado con `role: user` recibe `403` al llamar rutas de admin. {@test: frontend/tests/users/signup-bonus.test.ts}
-- Un administrador puede ver la lista de usuarios paginada. {@test: frontend/tests/users/signup-bonus.test.ts}
-- Un administrador puede cambiar el rol de cualquier usuario. {@test: frontend/tests/users/signup-bonus.test.ts}
-- El cambio de rol es efectivo inmediatamente (no requiere logout/login del afectado en el servidor — el token se revalida en cada request). {@test: frontend/tests/users/signup-bonus.test.ts}
-- Al hacer login, `POST /api/auth/sync` crea o actualiza el registro en DB. {@test: frontend/tests/users/signup-bonus.test.ts}
-- Al hacer logout, la cookie `__session` es eliminada. {@test: frontend/tests/users/signup-bonus.test.ts}
+- Un usuario no autenticado es redirigido a `/` con `?auth=required` al acceder a `/admin` o `/dashboard`. {@test: frontend/tests/auth/session-cookie.test.ts}
+- Un usuario autenticado con `role: user` recibe `403` al llamar rutas de admin. {@test: frontend/tests/auth/admin-scope.test.ts}
+- Un administrador puede ver la lista de usuarios paginada. {@test: frontend/tests/auth/admin-scope.test.ts}
+- Un administrador puede cambiar el rol de cualquier usuario. {@test: frontend/tests/auth/admin-scope.test.ts}
+- El cambio de rol es efectivo inmediatamente (no requiere logout/login del afectado en el servidor — el token se revalida en cada request). {@test: frontend/tests/security/f1-backend.test.ts}
+- Al hacer login, `POST /api/auth/sync` crea o actualiza el registro en DB. {@test: frontend/tests/payments/welcome.test.ts}
+- Al hacer logout, la cookie `__session` es eliminada. {@test: frontend/tests/auth/session-cookie.test.ts}
 - La clave del agente de publicación solo se acepta si `BLOG_AGENT_API_KEY` está definida y no es el valor que se publicó en el repositorio; se compara en tiempo constante. Sin variable, cualquier Bearer de agente recibe `401`. {@test: frontend/tests/auth/agent-key.test.ts}
 - El rol de administrador sale solo de la BD. Si la consulta falla, se deniega el acceso (`401`), aunque el email del token contenga «admin». {@test: frontend/tests/auth/agent-key.test.ts}
 - La clave del agente (`BLOG_AGENT_API_KEY`) solo abre las rutas del blog (`/api/admin/blog/**`, `verifyBlogAgent`) y recibe el rol `blog-agent`. Usuarios, cambio de rol, compras y ajustes (`verifyAdmin`) exigen ID token de Firebase y rol `admin` en la BD: con la clave del agente o con un usuario sin rol admin responden `401`/`403` y no cambian nada. {@test: frontend/tests/auth/admin-scope.test.ts}
@@ -105,7 +105,7 @@ Proveer un sistema de autenticación basado en Firebase con roles en DB (user, e
 
 ## Test Scenarios
 
-`frontend/tests/users/signup-bonus.test.ts`
+`frontend/tests/auth/admin-scope.test.ts` (rutas de admin y cambio de rol) `frontend/tests/payments/welcome.test.ts` (`POST /api/auth/sync` real), `frontend/tests/auth/session-cookie.test.ts` (redirección sin sesión y logout) y `frontend/tests/security/f1-backend.test.ts` (S7: el rol se lee de la BD en cada petición). El antiguo `users/signup-bonus.test.ts` se retiró en F2: no llamaba a ningún handler.
 
 ### Scenario 1 — Unauthenticated redirect
 - GET `/admin` sin cookie → redirect a `/?auth=required`
