@@ -12,6 +12,7 @@ import {
   UPLOAD_CONFIG,
 } from "../../../lib/asesor-estilo/config/api";
 import ModalLogin from "@/components/ModalLogin";
+import { EmailVerificationNotice } from "@/components/EmailVerificationNotice";
 import BuyCredits from "@/components/BuyCredits";
 import { useAuth } from "@/lib/firebase";
 import { getTokenCookie } from "@/lib/api";
@@ -121,6 +122,9 @@ export default function Page() {
   // Auth & Credits State
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showCreditsModal, setShowCreditsModal] = useState(false);
+  // D19 (F2): aviso de verificación de correo (403 EMAIL_NOT_VERIFIED)
+  const [showVerifyNotice, setShowVerifyNotice] = useState(false);
+  const [emailJustVerified, setEmailJustVerified] = useState(false);
 
   const suggestions = [
     "Sugerir un outfit casual para un cuerpo tipo rectángulo",
@@ -128,11 +132,12 @@ export default function Page() {
     "Qué tipo de corte de ropa favorece mi silueta y proporciones?",
   ];
 
-  // Helper: perform /api/iterate with retries for transient 503 errors
+  // Helper: perform /api/iterate. P4 (F2): como máximo 1 reintento, y solo si el servidor responde 503 con
+  // retryable: true (fallo transitorio). Los errores de red no se reintentan.
   async function performIterateWithRetries(
     payload: IteratePayload,
-    maxAttempts = 3,
-    baseDelay = 300,
+    maxAttempts = 2,
+    baseDelay = 1000,
   ) {
     let attempt = 0;
     const iterateUrl = getApiUrl("ITERATE");
@@ -151,11 +156,16 @@ export default function Page() {
         });
 
         if (res.status === 503) {
-          // transient - retry
-          if (attempt >= maxAttempts) return { success: false, status: 503 };
-          const delay = baseDelay * Math.pow(2, attempt - 1);
-          await new Promise((r) => setTimeout(r, delay));
-          continue;
+          const data = await res.json().catch(() => ({}));
+          if (data.retryable === true && attempt < maxAttempts) {
+            await new Promise((r) => setTimeout(r, baseDelay));
+            continue;
+          }
+          return {
+            success: false,
+            status: 503,
+            error: data.message || data.error || "unavailable",
+          };
         }
 
         // Handle Auth/Credits errors
@@ -166,6 +176,14 @@ export default function Page() {
         if (res.status === 402 || res.status === 403) {
           // Check if it's a credit issue
           const data = await res.json();
+          if (data.error === "EMAIL_NOT_VERIFIED") {
+            setShowVerifyNotice(true);
+            return {
+              success: false,
+              error: "Verifica tu correo para usar el asesor.",
+              status: 403,
+            };
+          }
           if (
             data.error === "INSUFFICIENT_CREDITS" ||
             data.message?.includes("credits")
@@ -192,16 +210,12 @@ export default function Page() {
           status: res.status,
         };
       } catch (err: unknown) {
-        // network or other error - retry
-        if (attempt >= maxAttempts) {
-          const msg =
-            err && typeof err === "object" && "message" in err
-              ? String((err as Record<string, unknown>).message)
-              : String(err);
-          return { success: false, error: msg };
-        }
-        const delay = baseDelay * Math.pow(2, attempt - 1);
-        await new Promise((r) => setTimeout(r, delay));
+        // network or other error: sin reintento (P4)
+        const msg =
+          err && typeof err === "object" && "message" in err
+            ? String((err as Record<string, unknown>).message)
+            : String(err);
+        return { success: false, error: msg };
       }
     }
     return { success: false, error: "max_attempts_reached" };
@@ -434,7 +448,19 @@ export default function Page() {
         return;
       }
       if (analyzeRes.status === 402 || analyzeRes.status === 403) {
-        const data = await analyzeRes.json();
+        const data = await analyzeRes.clone().json();
+        if (data.error === "EMAIL_NOT_VERIFIED") {
+          setShowVerifyNotice(true);
+          setMessages((m) => [
+            ...m,
+            {
+              from: "system",
+              text: "Verifica tu correo para usar el asesor. Te enviamos un enlace al registrarte.",
+            },
+          ]);
+          setLoading(false);
+          return;
+        }
         if (
           data.error === "INSUFFICIENT_CREDITS" ||
           data.message?.includes("credits")
@@ -455,6 +481,15 @@ export default function Page() {
       // Handle 500 or other server errors explicitly
       if (!analyzeRes.ok) {
         const errData = await analyzeRes.json().catch(() => ({}));
+        // D18 (F2): la IA no respondió; el servidor no cobró y su mensaje ya lo dice
+        if (errData.error === "ANALYSIS_UNAVAILABLE") {
+          setMessages((m) => [
+            ...m,
+            { from: "system", text: String(errData.message) },
+          ]);
+          setLoading(false);
+          return;
+        }
         const errorMessage =
           errData.message ||
           errData.error ||
@@ -758,6 +793,20 @@ export default function Page() {
     if (file && file.type.startsWith("image/")) await processUpload(file);
   }
 
+  // D19 / P3b (F2): aviso de verificación si el servidor respondió EMAIL_NOT_VERIFIED o la cuenta no está verificada
+  const verifyNotice =
+    showVerifyNotice || (user && !user.emailVerified && !emailJustVerified) ? (
+      <div className="mx-auto mb-4 w-full max-w-3xl">
+        <EmailVerificationNotice
+          message="Verifica tu correo para usar el asesor de estilo."
+          onVerified={() => {
+            setEmailJustVerified(true);
+            setShowVerifyNotice(false);
+          }}
+        />
+      </div>
+    ) : null;
+
   if (step === "upload") {
     return (
       <div className="app-center">
@@ -765,6 +814,7 @@ export default function Page() {
           open={showLoginModal}
           onClose={() => setShowLoginModal(false)}
         />
+        {verifyNotice}
         {showCamera && (
           <CameraModal
             onCapture={handleCameraCapture}
@@ -1097,6 +1147,7 @@ export default function Page() {
         open={showLoginModal}
         onClose={() => setShowLoginModal(false)}
       />
+      {verifyNotice}
       {showCamera && (
         <CameraModal
           onCapture={handleCameraCapture}

@@ -10,6 +10,7 @@ import {
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
 import { setTokenCookie } from "@/lib/api";
+import { sendVerificationEmail } from "@/lib/emailVerification";
 
 // Helper para traducir errores de Firebase a español
 function getFirebaseErrorMessage(error: AuthError): string {
@@ -213,8 +214,19 @@ export default function ModalLogin({
         password,
       );
       await saveUserToken(userCredential.user);
-      setMsg("¡Registro exitoso!");
-      setTimeout(onClose, 1000);
+      // P3b (F2): sin verificar no hay bienvenida del coach ni asesor. Si el envío falla, el aviso permite reenviarlo.
+      try {
+        await sendVerificationEmail(userCredential.user);
+        setMsg(
+          "Te hemos enviado un correo para verificar tu cuenta. Revisa también la carpeta de spam.",
+        );
+      } catch (verifyError) {
+        console.error("Verification email error:", verifyError);
+        setMsg(
+          "Cuenta creada. No pudimos enviar el correo de verificación: podrás reenviarlo desde el aviso.",
+        );
+      }
+      setTimeout(onClose, 3000);
     } catch (error) {
       console.error("Register error:", error);
       if (error && typeof error === "object" && "code" in error) {

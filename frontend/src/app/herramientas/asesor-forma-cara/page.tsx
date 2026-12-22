@@ -6,6 +6,7 @@ import type { IteratePayload } from "@/lib/asesor-estilo/types/ai";
 import { uploadImage } from "@/lib/asesor-estilo/api-client";
 import { getTokenCookie } from "@/lib/api";
 import ModalLogin from "@/components/ModalLogin";
+import { EmailVerificationNotice } from "@/components/EmailVerificationNotice";
 import BuyCredits from "@/components/BuyCredits";
 import { useAuth } from "@/lib/firebase";
 
@@ -101,6 +102,9 @@ export default function Page() {
   const [isDragging, setIsDragging] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [showCreditsModal, setShowCreditsModal] = useState(false);
+  // D19 (F2): aviso de verificación de correo (403 EMAIL_NOT_VERIFIED)
+  const [showVerifyNotice, setShowVerifyNotice] = useState(false);
+  const [emailJustVerified, setEmailJustVerified] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
 
   const suggestions = [
@@ -109,11 +113,12 @@ export default function Page() {
     "¿Qué productos necesito para una barba saludable y bien arreglada?",
   ];
 
-  // Helper: perform /api/asesor-estilo/iterate with retries for transient 503 errors
+  // Helper: perform /api/asesor-estilo/iterate. P4 (F2): como máximo 1 reintento, y solo si el servidor responde
+  // 503 con retryable: true (fallo transitorio). Los errores de red no se reintentan.
   async function performIterateWithRetries(
     payload: IteratePayload,
-    maxAttempts = 3,
-    baseDelay = 300,
+    maxAttempts = 2,
+    baseDelay = 1000,
   ) {
     let attempt = 0;
     while (attempt < maxAttempts) {
@@ -129,31 +134,40 @@ export default function Page() {
         });
 
         if (res.status === 503) {
-          // transient - retry
-          if (attempt >= maxAttempts) return { success: false, status: 503 };
-          const delay = baseDelay * Math.pow(2, attempt - 1);
-          await new Promise((r) => setTimeout(r, delay));
-          continue;
+          const data = await res.json().catch(() => ({}));
+          if (data.retryable === true && attempt < maxAttempts) {
+            await new Promise((r) => setTimeout(r, baseDelay));
+            continue;
+          }
+          return {
+            success: false,
+            status: 503,
+            error: data.message || data.error || "unavailable",
+          };
         }
 
         const data = await res.json();
         if (res.ok) return { success: true, data, status: res.status };
+        if (res.status === 403 && data.error === "EMAIL_NOT_VERIFIED") {
+          setShowVerifyNotice(true);
+          return {
+            success: false,
+            error: "Verifica tu correo para usar el asesor.",
+            status: 403,
+          };
+        }
         return {
           success: false,
           error: data.error || data.message || "unknown",
           status: res.status,
         };
       } catch (err: unknown) {
-        // network or other error - retry
-        if (attempt >= maxAttempts) {
-          const msg =
-            err && typeof err === "object" && "message" in err
-              ? String((err as Record<string, unknown>).message)
-              : String(err);
-          return { success: false, error: msg };
-        }
-        const delay = baseDelay * Math.pow(2, attempt - 1);
-        await new Promise((r) => setTimeout(r, delay));
+        // network or other error: sin reintento (P4)
+        const msg =
+          err && typeof err === "object" && "message" in err
+            ? String((err as Record<string, unknown>).message)
+            : String(err);
+        return { success: false, error: msg };
       }
     }
     return { success: false, error: "max_attempts_reached" };
@@ -362,6 +376,25 @@ export default function Page() {
       // Handle 500 or other server errors
       if (!analyzeRes.ok) {
         const errData = await analyzeRes.json().catch(() => ({}));
+        // D19 / D18 (F2): sin verificar → aviso; IA caída → el mensaje del servidor (no se cobró)
+        if (
+          errData.error === "EMAIL_NOT_VERIFIED" ||
+          errData.error === "ANALYSIS_UNAVAILABLE"
+        ) {
+          if (errData.error === "EMAIL_NOT_VERIFIED") setShowVerifyNotice(true);
+          setMessages((m) => [
+            ...m.filter((msg) => !msg.processingPhase),
+            {
+              from: "system",
+              text:
+                errData.error === "EMAIL_NOT_VERIFIED"
+                  ? "Verifica tu correo para usar el asesor. Te enviamos un enlace al registrarte."
+                  : String(errData.message),
+            },
+          ]);
+          setLoading(false);
+          return;
+        }
         const errorMessage =
           errData.message ||
           errData.error ||
@@ -446,6 +479,14 @@ export default function Page() {
         setShowCreditsModal(true);
         setLoading(false);
         return;
+      }
+      if (iterateRes.status === 403) {
+        const data403 = await iterateRes.clone().json().catch(() => ({}));
+        if (data403.error === "EMAIL_NOT_VERIFIED") {
+          setShowVerifyNotice(true);
+          setLoading(false);
+          return;
+        }
       }
 
       if (iterateRes.status === 503) {
@@ -675,9 +716,24 @@ export default function Page() {
     if (file && file.type.startsWith("image/")) await processUpload(file);
   }
 
+  // D19 / P3b (F2): aviso de verificación si el servidor respondió EMAIL_NOT_VERIFIED o la cuenta no está verificada
+  const verifyNotice =
+    showVerifyNotice || (user && !user.emailVerified && !emailJustVerified) ? (
+      <div className="mx-auto w-full max-w-3xl px-4 pt-4">
+        <EmailVerificationNotice
+          message="Verifica tu correo para usar el asesor de forma de cara."
+          onVerified={() => {
+            setEmailJustVerified(true);
+            setShowVerifyNotice(false);
+          }}
+        />
+      </div>
+    ) : null;
+
   if (step === "upload") {
     return (
       <div className="min-h-screen bg-[#0a0a0a] text-white">
+        {verifyNotice}
         {showCamera && (
           <CameraModal
             onCapture={handleCameraCapture}
@@ -875,6 +931,7 @@ export default function Page() {
   // Ready/chat view
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-white">
+      {verifyNotice}
       {showCamera && (
         <CameraModal
           onCapture={handleCameraCapture}
