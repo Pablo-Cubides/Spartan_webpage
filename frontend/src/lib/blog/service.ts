@@ -137,9 +137,12 @@ const LEGACY_MISSING_COVER = "/images/blog/blog_default_cover.png";
  * En producción (Vercel) una lectura de la BD que falla se propaga: la página responde 5xx y Next no la guarda en
  * caché (ni unstable_cache ni el ISR guardan un error). Antes se seguía con el JSON local, que en Vercel no existe:
  * un artículo de la BD daba 404 y ese 404 quedaba en caché; la lista del panel quedaba en caché solo con los del código.
+ * Sin DATABASE_URL (el build de CI y de qa:prepush, que no tienen BD) se sigue sin BD, como antes.
  */
-function isProductionRuntime(): boolean {
-  return process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+function shouldPropagateDbError(): boolean {
+  const production =
+    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+  return production && Boolean(process.env.DATABASE_URL);
 }
 
 const LOCAL_STORAGE_PATH = path.join(
@@ -448,7 +451,7 @@ async function getDynamicArticles({
       "[BlogService:getDynamicArticles] Error al consultar artículos en PostgreSQL (Prisma):",
       error,
     );
-    if (isProductionRuntime()) throw error;
+    if (shouldPropagateDbError()) throw error;
     // Solo en desarrollo: JSON local si la BD no está
   }
 
@@ -574,7 +577,7 @@ export async function getPublicBlogArticleBySlug(
       error,
     );
     // Sin la BD no se sabe si hay una fila que sustituye al estático (p. ej. pausada): 5xx, ni 404 ni el estático
-    if (isProductionRuntime()) throw error;
+    if (shouldPropagateDbError()) throw error;
     found = readLocalArticles().find((p) => p.slug === slug);
   }
   // La fila de la BD sustituye al estático con el mismo slug; si no hay fila, el estático.

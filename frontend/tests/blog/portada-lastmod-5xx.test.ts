@@ -144,6 +144,15 @@ async function run() {
   assert.equal((await service.getPublicBlogArticleBySlug('editado-despues', 'estilo-y-presencia'))?.slug, 'editado-despues', 'Al volver la BD: el artículo sale')
   assert.ok((await service.getAdminArticles()).some((a) => a.slug === 'editado-despues'), 'Al volver la BD: la lista del panel está completa')
 
+  // 3b. Producción SIN DATABASE_URL (build de CI y de qa:prepush, sin BD): se sigue sin BD, como antes
+  cache.dropTag('blog')
+  const savedUrl = env.DATABASE_URL
+  delete env.DATABASE_URL
+  down = true
+  assert.ok((await service.getPublicBlogArticles()).some((a) => a.slug === 'rutina-corta-ejercicios-hombres-sin-tiempo'), 'Sin DATABASE_URL: lista con los del código')
+  down = false
+  env.DATABASE_URL = savedUrl
+
   // 4. Fuera de producción (desarrollo local sin BD) se mantiene la lectura de respaldo
   env.NODE_ENV = 'test'
   cache.dropTag('blog')
