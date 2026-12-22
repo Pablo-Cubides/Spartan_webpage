@@ -85,7 +85,26 @@ async function main() {
     // 1. Seis primeros mensajes simultáneos, sin conversación previa: ningún 500 y una sola conversación
     {
       const { user, profile, token } = await makeUser('sim')
-      const rs = await Promise.all(Array.from({ length: 6 }, (_, i) => send(token, `simultaneo ${i}`)))
+      // Coincidencia forzada (determinista): las consultas que deciden si crear la conversación (createMany en la
+      // ruta; findUnique en el código anterior, findUnique + create) esperan a que lleguen las 6 peticiones, así
+      // que todas deciden antes de que exista ninguna fila. Con findUnique + create, 5 chocan con la clave única.
+      const delegate = prisma.coachConversation as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>
+      const originals = { findUnique: delegate.findUnique, createMany: delegate.createMany }
+      let arrived = 0
+      let release!: () => void
+      const allArrived = new Promise<void>((resolve) => (release = resolve))
+      const gate = (name: 'findUnique' | 'createMany') => async (...args: unknown[]) => {
+        if (++arrived === 6) release()
+        await Promise.race([allArrived, new Promise((r) => setTimeout(r, 5000))])
+        return originals[name].apply(prisma.coachConversation, args)
+      }
+      delegate.findUnique = gate('findUnique')
+      delegate.createMany = gate('createMany')
+      const rs = await Promise.all(Array.from({ length: 6 }, (_, i) => send(token, `simultaneo ${i}`))).finally(() => {
+        delegate.findUnique = originals.findUnique
+        delegate.createMany = originals.createMany
+      })
+      assert.equal(arrived, 6, 'las 6 peticiones pasaron por la barrera (la coincidencia se forzó de verdad)')
       const statuses = rs.map((r) => r.status)
       assert.deepEqual(statuses, [200, 200, 200, 200, 200, 200], `6 mensajes simultáneos: ningún 500 (${statuses})`)
       const conversations = await prisma.coachConversation.findMany({ where: { profile_id: profile.id } })
@@ -98,7 +117,7 @@ async function main() {
         assert.equal(b.contents[0].role, 'user')
         for (let i = 1; i < b.contents.length; i++) assert.notEqual(b.contents[i].role, b.contents[i - 1].role, 'papeles alternos')
       }
-      console.log(`[evidence] chat simultaneo: 6 primeros mensajes a la vez -> ${statuses.join(',')}; 1 conversacion; messageCount 12`)
+      console.log(`[evidence] chat simultaneo: 6 primeros mensajes a la vez (coincidencia forzada en la creacion) -> ${statuses.join(',')}; 1 conversacion; messageCount 12`)
     }
 
     // 2. Conversación de 60 mensajes (pares guardados con el mismo created_at, como el createMany de la ruta):
