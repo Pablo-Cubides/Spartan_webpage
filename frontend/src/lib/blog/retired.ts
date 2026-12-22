@@ -5,6 +5,33 @@
 // salen de las listas y del sitemap por estar aqui.
 
 export const ARTICLE_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
+  // 2026-12-22 (plan del blog aprobado por Andrés): 6 uniones. El texto del origen pasó al destino y el origen redirige
+  // con 308. Las redirecciones antiguas que apuntaban a estos orígenes (rutina de mañana, sistema Spartan, fuerza 40)
+  // se cambiaron para ir directas al destino final, en un solo salto.
+  {
+    from: "/blog/entrenamiento-y-energia-fisica/entrenamiento-de-fuerza-hombres-40-anos-guia-para-ganar-musculo-sin-lesionarte",
+    to: "/blog/entrenamiento-y-energia-fisica/entrenamiento-fuerza-hombres-40-anos",
+  },
+  {
+    from: "/blog/mentalidad-y-disciplina/como-construir-una-rutina-de-manana-masculina-en-5-pasos-que-si-puedas-cumplir",
+    to: "/blog/productividad-y-gestion-del-tiempo/rutina-matutina-inquebrantable",
+  },
+  {
+    from: "/blog/mentalidad-y-disciplina/rutina-matutina-hombres-productivos",
+    to: "/blog/productividad-y-gestion-del-tiempo/rutina-matutina-inquebrantable",
+  },
+  {
+    from: "/blog/mentalidad-y-disciplina/como-dejar-de-procrastinar-trabajo-remoto",
+    to: "/blog/mentalidad-y-disciplina/como-vencer-procrastinacion-hombres",
+  },
+  {
+    from: "/blog/mentalidad-y-disciplina/el-sistema-spartan-de-disciplina-como-ser-constante-cuando-se-acaba-la-motivacion",
+    to: "/blog/mentalidad-y-disciplina/disciplina-mental-como-espartano",
+  },
+  {
+    from: "/blog/mentalidad-y-disciplina/como-proyectar-seguridad-al-hablar",
+    to: "/blog/mentalidad-y-disciplina/regla-7-38-55-comunicacion-seguridad-voz",
+  },
   // 2026-12-14 (encargo 4f, confirmado por el dueño): dos estáticos competían con artículos de la BD sobre el mismo tema.
   // Su contenido único pasó a los artículos que quedan (ids 37 y 31) y redirigen ahí con 308.
   {
@@ -13,7 +40,7 @@ export const ARTICLE_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   },
   {
     from: "/blog/mentalidad-y-disciplina/como-ser-mas-disciplinado-en-la-vida",
-    to: "/blog/mentalidad-y-disciplina/el-sistema-spartan-de-disciplina-como-ser-constante-cuando-se-acaba-la-motivacion",
+    to: "/blog/mentalidad-y-disciplina/disciplina-mental-como-espartano",
   },
   // 2026-11-24: dos pares de articulos competian por la misma busqueda. La guia de moda (1.700 palabras) absorbe a la mas corta
   // (sus secciones de oficina a vida social y plan de accion pasaron a la guia) y "barba segun forma de rostro" absorbe a
@@ -54,15 +81,15 @@ export const ARTICLE_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   },
   {
     from: "/blog/mentalidad-y-disciplina/rutina-de-manana-para-hombres-exitosos",
-    to: "/blog/mentalidad-y-disciplina/como-construir-una-rutina-de-manana-masculina-en-5-pasos-que-si-puedas-cumplir",
+    to: "/blog/productividad-y-gestion-del-tiempo/rutina-matutina-inquebrantable",
   },
   {
     from: "/blog/mentalidad-y-disciplina/c-mo-construir-una-rutina-de-ma-ana-masculina-en-5-pasos-que-s-puedas-cumplir",
-    to: "/blog/mentalidad-y-disciplina/como-construir-una-rutina-de-manana-masculina-en-5-pasos-que-si-puedas-cumplir",
+    to: "/blog/productividad-y-gestion-del-tiempo/rutina-matutina-inquebrantable",
   },
   {
     from: "/blog/estilo-y-presencia/zapatillas-blancas-y-traje-se-puede-3-reglas-para-no-verte-rid-culo",
-    to: "/blog/estilo-y-presencia/zapatillas-blancas-y-traje-se-puede-3-reglas-para-no-verte-ridiculo",
+    to: "/blog/estilo-y-presencia/como-combinar-zapatillas-con-ropa-formal-hombre",
   },
   {
     from: "/blog/productividad-y-gestion-del-tiempo/URL",
@@ -98,11 +125,11 @@ export const ARTICLE_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   },
   {
     from: "/blog/entrenamiento-y-energia-fisica/entrenamiento-de-fuerza-hombres-40-a-os-gu-a-para-ganar-m-sculo-sin-lesionarte",
-    to: "/blog/entrenamiento-y-energia-fisica/entrenamiento-de-fuerza-hombres-40-anos-guia-para-ganar-musculo-sin-lesionarte",
+    to: "/blog/entrenamiento-y-energia-fisica/entrenamiento-fuerza-hombres-40-anos",
   },
   {
     from: "/blog/mentalidad-y-disciplina/el-sistema-spartan-de-disciplina-c-mo-ser-constante-cuando-se-acaba-la-motivaci-n",
-    to: "/blog/mentalidad-y-disciplina/el-sistema-spartan-de-disciplina-como-ser-constante-cuando-se-acaba-la-motivacion",
+    to: "/blog/mentalidad-y-disciplina/disciplina-mental-como-espartano",
   },
   {
     from: "/blog/estilo-y-presencia/barba-de-3-d-as-vs-barba-completa-cu-l-te-favorece-seg-n-tu-tipo-de-cara",

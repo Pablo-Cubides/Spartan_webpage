@@ -32,6 +32,8 @@ async function runAllTests() {
     // Estado de los artículos estáticos y retirados (BD en memoria; proceso aparte porque fija global.__prisma)
     const staticRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'static-override.test.ts')], { stdio: 'inherit', env: process.env });
     if (staticRun.status !== 0) throw new Error('Static blog override test failed');
+    const unionesRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'uniones.test.ts')], { stdio: 'inherit', env: process.env });
+    if (unionesRun.status !== 0) throw new Error('Blog merges (22-dic) test failed');
     // F1: alcance de la clave del agente y seguridad del backend (BD en memoria; procesos aparte porque fijan global.__prisma)
     const scopeRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'auth', 'admin-scope.test.ts')], { stdio: 'inherit', env: process.env });
     if (scopeRun.status !== 0) throw new Error('Admin scope test failed');
