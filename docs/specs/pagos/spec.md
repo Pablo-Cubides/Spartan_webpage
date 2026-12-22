@@ -42,6 +42,7 @@ Proveer un sistema de pagos con MercadoPago en COP que: crea una `Purchase` pend
 - El usuario recibe un email de confirmación con el nombre del paquete y los créditos comprados. {@test: frontend/tests/payments/flow.test.ts}
 - Los webhooks con firma inválida son rechazados con `401/403` (no procesados). {@test: frontend/tests/payments/signature.test.ts}
 - Al volver de MercadoPago con `payment_id`, el servidor confirma la compra consultando el pago con su token (sin esperar al webhook): solo un pago `approved`, de una compra del usuario con sesión y con monto y moneda iguales; con el webhook a la vez se acredita una vez. {@test: frontend/tests/payments/return-confirmation.test.ts}
+- Las `back_urls` de MercadoPago salen de la base fija del servidor (`NEXT_PUBLIC_SITE_URL` o el dominio público), nunca del Host de la petición ni del cuerpo: un Host falso no desvía al comprador. {@test: frontend/tests/payments/back-urls.test.ts}
 - En admin, un administrador puede ver todas las `Purchase` con su estado y proveedor. {@test: frontend/tests/payments/flow.test.ts}
 - La preferencia de MercadoPago cobra en COP (`currency_id: 'COP'` en cada ítem). {@test: frontend/tests/payments/mercadopago-only.test.ts}
 - Con `PAYMENT_STRIPE_ENABLED` apagada (por defecto), `POST /api/credits/buy-stripe` responde `404` antes de mirar la sesión o la BD. {@test: frontend/tests/payments/mercadopago-only.test.ts}

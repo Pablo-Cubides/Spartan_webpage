@@ -79,6 +79,8 @@ Status: 200
 | 500 | `mp_error` | MercadoPago API failure |
 | 500 | `internal_error` | DB or unexpected error |
 
+**back_urls**: el servidor las construye siempre como `<base>/credits?status=success|failure|pending`, con `<base>` = origen de `NEXT_PUBLIC_SITE_URL` (si falta o no es una URL http(s) válida, `https://www.triarvon.com`). Nunca salen del Host de la petición (`Host`, `X-Forwarded-Host`) ni de las `back_urls` que mande el cliente en el cuerpo, que se ignoran. Implementación: `frontend/src/lib/server/site-url.ts`.
+
 ---
 
 ## POST /api/credits/buy-stripe — Initiate Stripe checkout (apagado)

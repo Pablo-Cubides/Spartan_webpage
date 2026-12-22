@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { prisma } from "@/lib/server/prisma";
 import { verifyIdToken } from "@/lib/server/firebaseAdmin";
 import { BuyCreditSchema } from "@/lib/validation/schemas";
+import { getSiteBaseUrl } from "@/lib/server/site-url";
 import {
   withErrorHandler,
   AuthenticationError,
@@ -29,7 +30,8 @@ const handler = async (request: NextRequest) => {
   // Parse and validate body
   const body = await parseJsonBody(request, BuyCreditSchema);
   const packageId = body.package_id;
-  const origin = request.nextUrl.origin;
+  // Base fija del servidor (NEXT_PUBLIC_SITE_URL), no el Host de la petición ni las back_urls del cuerpo
+  const origin = getSiteBaseUrl();
   const back_urls = {
     success: `${origin}/credits?status=success`,
     failure: `${origin}/credits?status=failure`,
