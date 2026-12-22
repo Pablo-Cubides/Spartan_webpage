@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     url: `${BASE_URL}/herramientas/couch_triarvono`,
     images: [
       {
-        url: `${BASE_URL}/Triarvon/triarvon-logo-black-background.png`,
+        url: `${BASE_URL}/og/triarvon-default.jpg`,
         width: 1200,
         height: 630,
         alt: "Coach Triarvon - Coaching con IA",
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     title: "Coach Triarvon | Coaching con IA",
     description:
       "5 coaches especializados para transformación masculina completa",
-    images: [`${BASE_URL}/Triarvon/triarvon-logo-black-background.png`],
+    images: [`${BASE_URL}/og/triarvon-default.jpg`],
   },
   alternates: {
     canonical: `${BASE_URL}/herramientas/couch_triarvono`,

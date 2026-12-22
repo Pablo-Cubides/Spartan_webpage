@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     url: `${BASE_URL}/herramientas`,
     images: [
       {
-        url: `${BASE_URL}/Triarvon/triarvon-logo-black-background.png`,
+        url: `${BASE_URL}/og/triarvon-default.jpg`,
         width: 1200,
         height: 630,
         alt: "Herramientas de IA de Triarvon",

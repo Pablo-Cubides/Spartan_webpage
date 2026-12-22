@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
-/** Imagen social por defecto (F4/T4): la cambia la PR de imágenes OG. */
+/** Imagen social por defecto (F4/T4): 1200×630, JPEG de 23 KB, sin espacios en la URL. Antes el logo PNG de 2 MB y 1254×1254. */
 export const DEFAULT_OG_IMAGE = {
-  url: `${BASE_URL}/Triarvon/triarvon-logo-black-background.png`,
+  url: `${BASE_URL}/og/triarvon-default.jpg`,
   width: 1200,
   height: 630,
   alt: "Triarvon",

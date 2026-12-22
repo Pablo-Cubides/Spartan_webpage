@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: `${BASE_URL}/Triarvon/triarvon-logo-black-background.png`,
+        url: `${BASE_URL}/og/triarvon-default.jpg`,
         width: 1200,
         height: 630,
         alt: "Triarvon - Enlaces Oficiales",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     title: "Enlaces Oficiales & Redes | Triarvon",
     description:
       "Página web oficial, redes sociales (Instagram, Facebook, X) y herramientas de Triarvon.",
-    images: [`${BASE_URL}/Triarvon/triarvon-logo-black-background.png`],
+    images: [`${BASE_URL}/og/triarvon-default.jpg`],
   },
 };
 
