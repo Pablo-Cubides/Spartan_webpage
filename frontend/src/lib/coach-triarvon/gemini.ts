@@ -64,6 +64,32 @@ export const GEMINI_MODEL =
 const MAX_OUTPUT_TOKENS = 500;
 const STRATEGIST_MAX_TOKENS = 2000;
 
+type GeminiTurn = { role: "user" | "model"; parts: { text: string }[] };
+
+/**
+ * El SDK de Gemini exige que el historial empiece por "user" y que los papeles se alternen. Con mensajes simultáneos
+ * del mismo usuario la conversación guardada puede quedar intercalada (dos "user" seguidos) o, al cortar a los últimos
+ * N, empezar por una respuesta del modelo; antes eso daba «First content should be with role 'user'» y un 500.
+ * Se quitan las respuestas del modelo del principio y se fusionan los mensajes seguidos del mismo papel. Modifica el array.
+ */
+export function normalizeGeminiHistory(history: GeminiTurn[]): GeminiTurn[] {
+  while (history.length > 0 && history[0].role === "model") history.shift();
+  for (let i = history.length - 1; i > 0; i--) {
+    if (history[i].role === history[i - 1].role) {
+      history[i - 1] = {
+        role: history[i - 1].role,
+        parts: [
+          {
+            text: `${history[i - 1].parts.map((p) => p.text).join("\n\n")}\n\n${history[i].parts.map((p) => p.text).join("\n\n")}`,
+          },
+        ],
+      };
+      history.splice(i, 1);
+    }
+  }
+  return history;
+}
+
 // Layer 1: Real-time coach responses
 export async function getChatResponse(
   coachType: CoachType,
@@ -89,8 +115,7 @@ ${JSON.stringify(strategistGuidance, null, 2)}
   });
 
   // Gemini usa los roles 'user' y 'model'
-  const geminiHistory: { role: "user" | "model"; parts: { text: string }[] }[] =
-    [];
+  const geminiHistory: GeminiTurn[] = [];
   for (const msg of messages) {
     if (msg.role === "system") continue;
     geminiHistory.push({
@@ -98,6 +123,8 @@ ${JSON.stringify(strategistGuidance, null, 2)}
       parts: [{ text: msg.content }],
     });
   }
+
+  normalizeGeminiHistory(geminiHistory);
 
   // If there's no user message yet, just return the first message
   if (geminiHistory.length === 0) {

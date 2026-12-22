@@ -181,3 +181,10 @@ La respuesta de seguridad (mensaje de crisis) no llama a la IA y no reserva nada
 `messagesRemaining` = `welcome_remaining + paid_left + credits × 5`. `GET /herramientas/couch_triarvono/api/coaches` devuelve lo mismo en `creditStatus` (`credits`, `welcomeRemaining`, `paidLeft`, `messagesRemaining`).
 
 Pruebas: `tests/payments/welcome.test.ts` y `tests/payments/usage-certification.test.ts` (job de certificación, Postgres real).
+
+## Historial y mensajes simultáneos (encima de F2)
+
+- El modelo recibe los **50 mensajes más recientes** de la conversación, en orden (`created_at desc, id desc`, `take 50`, invertidos). Antes, el orden ascendente con `take` cogía los 50 más antiguos.
+- Antes de llamar a Gemini, el historial se normaliza (`normalizeGeminiHistory`): se quitan las respuestas del modelo del principio y se fusionan los mensajes seguidos del mismo papel. Ya no hay 500 «First content should be with role 'user'».
+- La conversación se crea con `createMany skipDuplicates` y luego `findUniqueOrThrow`: varios primeros mensajes a la vez ya no chocan con la clave única `(profile_id, coachType)`. `messageCount` se incrementa de forma atómica.
+- Prueba: `frontend/tests/payments/coach-chat.test.ts` (Postgres real, dentro de `test:payments:certification`).

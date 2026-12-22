@@ -33,6 +33,9 @@ import {
 import { enforceDistributedRateLimit } from "@/lib/security/distributedRateLimit";
 import { runAfterResponse } from "@/lib/server/background";
 
+/** Mensajes de la conversación que se envían al modelo como contexto (los más recientes). */
+const COACH_HISTORY_LIMIT = 50;
+
 const handler = async (request: NextRequest) => {
   const auth = request.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) {
@@ -156,36 +159,31 @@ const handler = async (request: NextRequest) => {
   let delivered = false;
   try {
 
-    // Get or create conversation
-    let conversation = await prisma.coachConversation.findUnique({
-      where: {
-        profile_id_coachType: {
-          profile_id: user.triarvonProfile.id,
-          coachType: coachType as CoachType,
-        },
-      },
+    // Get or create conversation. INSERT … ON CONFLICT DO NOTHING: con varios primeros mensajes a la vez ya no
+    // choca con la clave única (profile_id, coachType) (antes findUnique + create daba P2002 y un 500).
+    const conversationKey = {
+      profile_id: user.triarvonProfile.id,
+      coachType: coachType as CoachType,
+    };
+    await prisma.coachConversation.createMany({
+      data: [conversationKey],
+      skipDuplicates: true,
+    });
+    const conversation = await prisma.coachConversation.findUniqueOrThrow({
+      where: { profile_id_coachType: conversationKey },
       include: {
+        // Los ÚLTIMOS mensajes (antes, orden ascendente + take cogía los 50 más antiguos). El id deshace el empate
+        // del par usuario/asistente, que se guarda con un solo createMany y comparte created_at.
         messages: {
-          orderBy: { created_at: "asc" },
-          take: 50, // Limit context window
+          orderBy: [{ created_at: "desc" }, { id: "desc" }],
+          take: COACH_HISTORY_LIMIT,
         },
       },
     });
-
-    if (!conversation) {
-      conversation = await prisma.coachConversation.create({
-        data: {
-          profile_id: user.triarvonProfile.id,
-          coachType: coachType as CoachType,
-        },
-        include: {
-          messages: true,
-        },
-      });
-    }
+    const recentMessages = [...conversation.messages].reverse();
 
     // Build chat history
-    const chatHistory: ChatMessage[] = conversation.messages.map((m) => ({
+    const chatHistory: ChatMessage[] = recentMessages.map((m) => ({
       role: m.role as "user" | "assistant" | "system",
       content: decryptMessage(m.content),
     }));
@@ -233,12 +231,13 @@ const handler = async (request: NextRequest) => {
       ],
     });
 
-    // Update message count
-    const newMessageCount = conversation.messageCount + 2;
-    await prisma.coachConversation.update({
-      where: { id: conversation.id },
-      data: { messageCount: newMessageCount },
-    });
+    // Update message count (incremento atómico: con mensajes simultáneos no se pierden cuentas)
+    const { messageCount: newMessageCount } =
+      await prisma.coachConversation.update({
+        where: { id: conversation.id },
+        data: { messageCount: { increment: 2 } },
+        select: { messageCount: true },
+      });
 
     // Check if we should trigger Layer 2 (strategist)
     if (

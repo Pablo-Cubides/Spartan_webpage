@@ -121,6 +121,24 @@ function memoryDb() {
         },
       },
       coachConversation: {
+        createMany: async ({ data }: { data: Row[] }) => {
+          let count = 0
+          for (const d of data) {
+            if (conversations.some((r) => r.profile_id === d.profile_id && r.coachType === d.coachType)) continue
+            conversations.push({ id: conversations.length + 1, messageCount: 0, ...d })
+            count++
+          }
+          return { count }
+        },
+        findUniqueOrThrow: async ({ where, include }: { where: { profile_id_coachType: Row }; include?: { messages?: { take?: number } } }) => {
+          const c = conversations.find(
+            (r) => r.profile_id === where.profile_id_coachType.profile_id && r.coachType === where.profile_id_coachType.coachType,
+          )
+          if (!c) throw new Error('no conversation')
+          // Orden de la ruta: los más recientes primero (desc), limitados a take
+          const own = messages.filter((m) => m.conversationId === c.id).reverse()
+          return { ...c, messages: include?.messages?.take ? own.slice(0, include.messages.take) : own }
+        },
         findUnique: async ({ where }: { where: { profile_id_coachType: Row } }) => {
           const c = conversations.find(
             (r) => r.profile_id === where.profile_id_coachType.profile_id && r.coachType === where.profile_id_coachType.coachType,
