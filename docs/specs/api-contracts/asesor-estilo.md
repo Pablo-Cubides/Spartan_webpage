@@ -144,11 +144,37 @@ Idempotent: no (consumes credits)
 
 ---
 
+## DELETE /api/asesor-estilo/images — Borrar mis fotos (F3/A3)
+
+```
+Method:     DELETE
+Path:       /api/asesor-estilo/images
+Auth:       Bearer <Firebase ID Token>
+Body:       —
+```
+
+Borra todas las fotos de `abstain/` con la etiqueta del usuario (`u_<sha256(uid)[0:32]>`): las subidas y las generadas por los dos asesores.
+
+| Status | Body |
+|---|---|
+| 200 | `{ "found": n, "deleted": n, "failed": 0 }` |
+| 401 | `{ "error": "UNAUTHORIZED" }` (sin token o token inválido) |
+| 502 | `{ found, deleted, failed > 0 }` (Cloudinary no borró alguna) |
+
+Implementation: `frontend/src/app/api/asesor-estilo/images/route.ts`. Test: `frontend/tests/privacy/a3-photos.test.ts`.
+
+## Retención (F3/A3, fase 1)
+
+- Plazo: 24 h (`RETENTION_HOURS`), aprobado por el dueño. El cron diario (`/api/cron/purge-asesor-images`, ver [cron.md](cron.md)) borra todo lo de `abstain/` con más de 24 h, con o sin etiqueta, así que una foto dura como máximo unas 48 h.
+- Solo Admin API básica de Cloudinary, sin borrado masivo: `api.resources` (por prefijo `abstain/`), `api.resources_by_tag` y `api.delete_resources` en lotes de 100, con `invalidate: true`.
+- Nunca borra fuera de `abstain/`: las imágenes del blog (`triarvon-uploads/`) no se tocan.
+- `iterate` borra además la copia intermedia que sube `nanobanana` (`abstain/nanobanana*`), que no lleva etiqueta.
+
 ## Data Contract
 
 | Field | Description |
 |-------|-------------|
-| `imageUrl` | Cloudinary CDN URL (permanent, served via HTTPS) |
+| `imageUrl` | Cloudinary CDN URL (HTTPS). Carpeta `abstain/`, etiquetas `asesor` y `u_<sha256(uid)[0:32]>`; se borra a las 24 h (ver Retención) |
 | `analysisId` | UUID linking upload → analysis → iterate sessions |
 | `creditsUsed` | Credits deducted for this request (configurable per operation) |
 
@@ -159,6 +185,7 @@ Idempotent: no (consumes credits)
 | Auth | `lib/server/firebaseAdmin.ts:verifyIdToken()` |
 | Image validation | `lib/asesor-estilo/validation/image.ts` |
 | Moderation | `lib/asesor-estilo/moderation.ts` |
-| Storage (Cloudinary) | `lib/storage.ts` |
+| Storage (Cloudinary) | `lib/asesor-estilo/storage.ts` |
+| Retención y borrado de fotos | `lib/asesor-estilo/photoRetention.ts` |
 | AI analysis | `lib/asesor-estilo/ai/gemini.ts` |
 | Credit gate | `lib/asesor-estilo/credits.ts` |

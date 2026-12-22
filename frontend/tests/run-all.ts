@@ -50,6 +50,8 @@ async function runAllTests() {
     if (privacyRun.status !== 0) throw new Error('Privacy A2/A4 test failed');
     const egressRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'egress.test.ts')], { stdio: 'inherit', env: process.env });
     if (egressRun.status !== 0) throw new Error('Blog egress test failed');
+    const photosRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'privacy', 'a3-photos.test.ts')], { stdio: 'inherit', env: process.env });
+    if (photosRun.status !== 0) throw new Error('Privacy A3 photo retention test failed');
     // F6/R0-a: el pre-commit no reformatea los archivos modificados
     const hookRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'hooks', 'r0a-format.test.ts')], { stdio: 'inherit', env: process.env });
     if (hookRun.status !== 0) throw new Error('R0-a hook test failed');

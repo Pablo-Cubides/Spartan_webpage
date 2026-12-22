@@ -151,8 +151,10 @@ export default function PrivacidadPage() {
             exista.
           </li>
           <li>
-            <strong>Fotos de los asesores:</strong> hoy no se borran solas;
-            puedes pedirnos que las borremos.
+            <strong>Fotos de los asesores:</strong> se borran solas en 24
+            horas (la limpieza se hace una vez al día, así que pueden durar
+            hasta 48 horas). Con la sesión iniciada puedes borrarlas antes con
+            «Borrar mis fotos ahora», en cada asesor.
           </li>
           <li>
             <strong>Datos enviados a Google Gemini:</strong> según las

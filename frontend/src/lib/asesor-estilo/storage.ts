@@ -39,7 +39,7 @@ if (CLOUDINARY_AVAILABLE) {
   })();
 }
 
-export async function uploadToStorage(buffer: Buffer, filename: string) {
+export async function uploadToStorage(buffer: Buffer, filename: string, tags: string[] = []) {
   if (!CLOUDINARY_AVAILABLE) {
     const uploadsDir = path.join(process.cwd(), 'public', 'uploads')
     await fs.mkdir(uploadsDir, { recursive: true })
@@ -62,7 +62,7 @@ export async function uploadToStorage(buffer: Buffer, filename: string) {
     const _cldUp = cloudinary as CloudinaryV2 | null
     const uploadStream = _cldUp?.uploader?.upload_stream
       ? _cldUp.uploader.upload_stream(
-          { folder: 'abstain', public_id: uniquePublicId, overwrite: false, resource_type: 'image' },
+          { folder: 'abstain', public_id: uniquePublicId, overwrite: false, resource_type: 'image', tags },
           (error: unknown, result: { secure_url?: string; public_id?: string } | undefined) => {
             if (error) return reject(new Error(String(error)))
             if (!result || !result.secure_url || !result.public_id) return reject(new Error('No result from Cloudinary'))

@@ -4,6 +4,7 @@ import { mapUserTextToIntent } from '@/lib/asesor-estilo/ai/gemini';
 import { editWithNanoBanana } from '@/lib/asesor-estilo/ai/nanobanana';
 import { applyWatermark } from '@/lib/asesor-estilo/watermark';
 import { uploadToStorage, deleteFromStorage } from '@/lib/asesor-estilo/storage';
+import { photoTags } from '@/lib/asesor-estilo/photoRetention';
 import { moderateImage } from '@/lib/asesor-estilo/moderation';
 import { appendLog } from '@/lib/asesor-estilo/ai/logger';
 import { enforceRateLimit, getRequestIdentifier } from '@/lib/asesor-estilo/rate-limit';
@@ -222,7 +223,9 @@ export async function POST(req: Request) {
         : buffer;
 
       const filename = `edited_iter_${Date.now()}`;
-      uploaded = await uploadToStorage(withMark, filename);
+      uploaded = await uploadToStorage(withMark, filename, photoTags(userId));
+      // La copia intermedia que subió nanobanana (sin etiqueta) ya no hace falta (F3/A3); nunca el original del usuario
+      if (out.publicId?.startsWith('abstain/nanobanana') && out.publicId !== uploaded.public_id) await deleteFromStorage(out.publicId).catch(() => false);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
       await appendLog({
