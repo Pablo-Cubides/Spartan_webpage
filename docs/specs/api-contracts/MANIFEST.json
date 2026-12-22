@@ -15,6 +15,7 @@
     "/api/admin/purchases": "docs/specs/api-contracts/admin-purchases.md",
     "/api/admin/settings": "docs/specs/api-contracts/admin-settings.md",
     "/api/credits/packages": "docs/specs/api-contracts/credits.md",
+    "/api/credits/status": "docs/specs/api-contracts/credits.md",
     "/api/credits/buy": "docs/specs/api-contracts/credits.md",
     "/api/credits/buy-stripe": "docs/specs/api-contracts/credits.md",
     "/api/payments/webhook": "docs/specs/api-contracts/payments-mercadopago-webhook.md",

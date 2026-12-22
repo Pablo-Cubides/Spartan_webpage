@@ -13,24 +13,24 @@
 
 export const FLAGS = {
   /** Enables Layer 2 strategist plan in Coach Triarvon (gradual 10/50/100%). */
-  COACH_LAYER2_ENABLED: 'coach_layer2_enabled',
-  /** Master kill switch for Stripe payment gateway. */
-  PAYMENT_STRIPE_ENABLED: 'payment_stripe_enabled',
+  COACH_LAYER2_ENABLED: "coach_layer2_enabled",
+  /** Master kill switch for Stripe payment gateway. Off by default: Stripe is not available from Colombia (ADR 004). */
+  PAYMENT_STRIPE_ENABLED: "payment_stripe_enabled",
   /** Master kill switch for MercadoPago payment gateway. */
-  PAYMENT_MERCADOPAGO_ENABLED: 'payment_mercadopago_enabled',
+  PAYMENT_MERCADOPAGO_ENABLED: "payment_mercadopago_enabled",
   /** Toggles the new asesor-estilo image generation flow. */
-  ASESOR_NEW_FLOW_ENABLED: 'asesor_new_flow_enabled',
+  ASESOR_NEW_FLOW_ENABLED: "asesor_new_flow_enabled",
 } as const;
 
-export type FlagKey = typeof FLAGS[keyof typeof FLAGS];
+export type FlagKey = (typeof FLAGS)[keyof typeof FLAGS];
 
 /**
  * Defaults applied if Harness FF is unreachable. These should match the
  * "fail closed" / "fail open" decision for each flag.
  */
 export const defaults: Record<FlagKey, boolean> = {
-  [FLAGS.COACH_LAYER2_ENABLED]: false,           // fail closed (don't expose new feature)
-  [FLAGS.PAYMENT_STRIPE_ENABLED]: true,          // fail open (don't block payments)
-  [FLAGS.PAYMENT_MERCADOPAGO_ENABLED]: true,     // fail open (don't block payments)
-  [FLAGS.ASESOR_NEW_FLOW_ENABLED]: false,        // fail closed
+  [FLAGS.COACH_LAYER2_ENABLED]: false, // fail closed (don't expose new feature)
+  [FLAGS.PAYMENT_STRIPE_ENABLED]: false, // off: MercadoPago only (docs/adr/004-mercadopago-only.md)
+  [FLAGS.PAYMENT_MERCADOPAGO_ENABLED]: true, // fail open (don't block payments)
+  [FLAGS.ASESOR_NEW_FLOW_ENABLED]: false, // fail closed
 };

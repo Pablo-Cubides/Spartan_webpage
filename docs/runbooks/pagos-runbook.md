@@ -1,6 +1,12 @@
 # Pagos Runbook
 
-Sistema: MercadoPago + Stripe | Modelo: `Purchase` | Env: `MERCADOPAGO_*`, `STRIPE_*`
+Sistema: MercadoPago (COP); Stripe apagado tras `PAYMENT_STRIPE_ENABLED`, ver `docs/adr/004-mercadopago-only.md` | Modelo: `Purchase` | Env: `MERCADOPAGO_*`, `STRIPE_*`
+
+## Sesiones Stripe creadas antes de registrar el importe en metadata
+
+El webhook acepta una sesión anterior si el `payment_id` guardado coincide con la sesión, el pago está confirmado y el importe USD coincide con la conversión COP/USD configurada. Si cambió `USD_COP_EXCHANGE_RATE` desde la compra, no se puede reconstruir el importe pactado con certeza: verifica manualmente la sesión y la compra en Stripe y en la base, y utiliza el procedimiento de reconciliación autorizado. No modifiques la tasa ni acredites créditos sin confirmar que no hayan sido abonados.
+
+Los eventos aprobados posteriores a un intento rechazado en MercadoPago pueden completar la compra. `completed` nunca vuelve a `pending` o `failed`.
 
 ---
 
@@ -14,7 +20,7 @@ Sistema: MercadoPago + Stripe | Modelo: `Purchase` | Env: `MERCADOPAGO_*`, `STRI
 
 ```sql
 -- Ver purchases pendientes recientes
-SELECT id, user_id, payment_id, status, gateway, created_at
+SELECT id, user_id, payment_id, status, payment_method, created_at
 FROM "Purchase"
 WHERE status = 'pending'
 ORDER BY created_at DESC
@@ -41,17 +47,21 @@ Verifica logs del servidor (Vercel → Functions → `/api/payments/webhook`):
 
 ### Resolución manual (último recurso)
 
-Si el pago está confirmado en el portal del proveedor pero el webhook no llega:
+Si el pago está confirmado en el portal del proveedor pero el webhook no llega, verifica proveedor, moneda, importe, referencia y que la compra no haya sido abonada. Registra la autorización y el ID del pago antes de actuar. La siguiente sentencia actualiza el saldo solo si consigue completar la compra; repetirla no vuelve a abonar:
 
 ```sql
--- Solo ejecutar si el pago está CONFIRMADO en el portal del proveedor
-UPDATE "Purchase"
-SET status = 'completed', completed_at = NOW(), payment_id = '<id_del_proveedor>'
-WHERE id = <purchase_id> AND status = 'pending';
-
+-- Solo ejecutar tras verificar el pago y el importe con el proveedor.
+WITH completed AS (
+  UPDATE "Purchase"
+  SET status = 'completed', completed_at = NOW(), payment_id = '<id_del_proveedor>'
+  WHERE id = <purchase_id> AND status IN ('pending', 'failed')
+  RETURNING user_id, credits_received
+)
 UPDATE "User"
-SET credits = credits + <credits_received>
-WHERE id = <user_id>;
+SET credits = "User".credits + completed.credits_received
+FROM completed
+WHERE "User".id = completed.user_id
+RETURNING "User".id, "User".credits;
 ```
 
 Documentar el ajuste manual en el canal de operaciones.
@@ -138,13 +148,35 @@ AND p.completed_at > NOW() - INTERVAL '30 days'
 ORDER BY p.completed_at DESC;
 
 -- Compras pending de más de 24h (posible webhook perdido)
-SELECT id, user_id, payment_id, gateway, created_at
+SELECT id, user_id, payment_id, payment_method, created_at
 FROM "Purchase"
 WHERE status = 'pending'
 AND created_at < NOW() - INTERVAL '24 hours';
 ```
 
 Para cada `pending` de más de 24h: verificar manualmente en el portal del proveedor y aplicar el paso de "resolución manual" si el pago fue aprobado.
+
+---
+
+## 5b. Reembolsos y contracargos (MercadoPago)
+
+El reembolso se hace **en el panel de MercadoPago** (total). La app reacciona a la notificación:
+la compra pasa a `refunded` (o `charged_back` si es contracargo) y se descuentan sus créditos una
+sola vez, sin bajar de 0. Los reembolsos **parciales** no descuentan créditos (MP mantiene `approved`):
+ajustar a mano si procede.
+
+```sql
+-- Reversiones con créditos ya gastados (shortfall > 0): revisar caso a caso
+SELECT cu.created_at, cu.user_id, cu.operation, cu.amount AS deducted,
+       cu.metadata->>'purchase_id' AS purchase_id, cu.metadata->>'shortfall' AS shortfall
+FROM "CreditUsage" cu
+WHERE cu.operation IN ('purchase_refund', 'purchase_chargeback')
+  AND (cu.metadata->>'shortfall')::int > 0
+ORDER BY cu.created_at DESC;
+```
+
+Política: lo ya gastado no se convierte en deuda. En un contracargo, la fila de `CreditUsage` y el
+historial de uso del usuario sirven de evidencia para disputarlo en MercadoPago.
 
 ---
 
@@ -157,3 +189,48 @@ Para cada `pending` de más de 24h: verificar manualmente en el portal del prove
 | `STRIPE_SECRET_KEY` | API key de Stripe (`sk_live_...`) | Dashboard Stripe → API Keys |
 | `STRIPE_WEBHOOK_SECRET` | Secret para validar webhooks Stripe (`whsec_...`) | Dashboard Stripe → Webhooks |
 | `BREVO_TEMPLATE_PURCHASE` | ID de template de email de compra (default: 2) | Brevo → Templates |
+
+---
+
+## 7. Crear los paquetes de créditos (producción vacía)
+
+Síntoma: `GET /api/credits/packages` devuelve `{"packages":[]}` y la página de créditos no ofrece
+nada que comprar. La ruta solo lista paquetes con `is_active = true`.
+
+Usa **`frontend/scripts/seed-credit-packages.js`**. **No** uses `scripts/update-packages.js`: borra todos
+los paquetes (`deleteMany`) y lee `.env.local` sin decir a qué BD apunta.
+
+Paquetes aprobados por el dueño (2026-12-14): 5 créditos por 10 000 COP, 20 por 30 000 y 100 por 100 000.
+
+El script:
+- crea solo los que falten, buscando por nombre;
+- nunca borra;
+- por defecto no escribe (dry-run);
+- lee `DATABASE_URL` solo del entorno del proceso, sin cargar `.env`;
+- imprime solo el host de la BD.
+
+Lo ejecuta el dueño desde `frontend/` en **su** terminal (PowerShell), con la cadena de conexión de
+producción. Esa cadena está en Vercel: Project, Settings, Environment Variables, `DATABASE_URL`, entorno Production.
+**No la pegues en el chat.**
+
+```powershell
+cd frontend
+$env:DATABASE_URL = Read-Host "DATABASE_URL de produccion"   # pega la cadena; no queda en el historial
+node scripts/seed-credit-packages.js                         # 1) DRY-RUN: revisa el host y la lista
+```
+
+Comprueba que el host impreso es el de producción y que la lista dice «crear» los 3 paquetes. Entonces:
+
+```powershell
+node scripts/seed-credit-packages.js --apply                 # 2) crea los que falten
+node scripts/seed-credit-packages.js                         # 3) comprobación: los 3 «sin cambios»
+Remove-Item Env:DATABASE_URL
+```
+
+Si un paquete ya existe con otros créditos o precio, el script lo dice y no lo toca. Para corregirlo,
+repite con `--apply --update-existing`, después de un dry-run con `--update-existing`.
+Si hay nombres duplicados, no toca nada: hay que revisarlo a mano.
+
+Verificación: `curl.exe -s https://www.triarvon.com/api/credits/packages` debe listar los 3 paquetes
+con `is_active: true`. Ojo: hasta que se publique R1, producción usa la ruta antigua, que lista **todos**
+los paquetes, activos o no.

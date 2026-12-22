@@ -3,20 +3,21 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useAuth } from "@/lib/firebase";
-import { getTokenCookie } from "@/lib/api";
+import {
+  CheckoutSummary,
+  PackageCard,
+  type CheckoutPackage,
+} from "@/components/buy-credits/checkout-parts";
 
-interface CreditPackage {
-  id: string;
-  name: string;
-  credits: number;
-  price: number;
+/**
+ * Compra de créditos: solo MercadoPago y solo COP (docs/adr/004-mercadopago-only.md).
+ * La otra pasarela está apagada tras su bandera (ver el ADR); este componente no la ofrece.
+ */
+interface CreditPackage extends CheckoutPackage {
   description?: string;
 }
 
-type PaymentMethod = "mercadopago" | "stripe";
-
-// Step indicators
-type CheckoutStep = "package" | "payment" | "confirm";
+type CheckoutStep = "package" | "confirm";
 
 export default function BuyCredits() {
   const { user: firebaseUser } = useAuth();
@@ -24,29 +25,65 @@ export default function BuyCredits() {
   const [selectedPackage, setSelectedPackage] = useState<CreditPackage | null>(
     null,
   );
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | null>(
-    null,
-  );
   const [currentStep, setCurrentStep] = useState<CheckoutStep>("package");
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
   const [userCredits, setUserCredits] = useState<number>(0);
+  const [paymentStatus, setPaymentStatus] = useState("");
 
-  // Fixed USD prices
-  const usdPriceMap: Record<string, number> = {
-    "Paquete Iniciación": 3,
-    "Paquete Guerrero": 8,
-    "Paquete Leónidas": 30,
-  };
-
-  const getUSDPrice = (pkgName: string) => {
-    return usdPriceMap[pkgName] || Math.round(10000 / 4000); // fallback
-  };
-
-  const formatCOP = (amount: number) => {
-    return new Intl.NumberFormat("es-CO").format(amount);
-  };
+  useEffect(() => {
+    if (
+      !firebaseUser ||
+      new URLSearchParams(window.location.search).get("status") !== "success"
+    )
+      return;
+    const purchaseId = sessionStorage.getItem("pending_credit_purchase");
+    if (!purchaseId) {
+      setPaymentStatus(
+        "Estamos confirmando tu pago. Revisa tu saldo en unos minutos.",
+      );
+      return;
+    }
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let attempts = 0;
+    const check = async () => {
+      try {
+        const token = await firebaseUser.getIdToken();
+        const response = await fetch(
+          `/api/credits/status?purchase_id=${encodeURIComponent(purchaseId)}`,
+          { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" },
+        );
+        if (!response.ok) throw new Error("status_unavailable");
+        const data = await response.json();
+        if (stopped) return;
+        if (data.status === "completed") {
+          setUserCredits(data.credits);
+          setPaymentStatus(
+            `Pago confirmado. Se añadieron ${data.credits_received} créditos.`,
+          );
+          sessionStorage.removeItem("pending_credit_purchase");
+          return;
+        }
+        if (data.status === "failed") {
+          setPaymentStatus("El pago no fue completado.");
+          return;
+        }
+      } catch {
+        if (stopped) return;
+      }
+      setPaymentStatus(
+        "Pago pendiente de confirmación. Tu saldo se actualizará al recibir la notificación.",
+      );
+      if (++attempts < 12) timer = setTimeout(check, 5000);
+    };
+    check();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [firebaseUser]);
 
   // Fetch packages and user info
   useEffect(() => {
@@ -83,18 +120,16 @@ export default function BuyCredits() {
 
   const handleSelectPackage = (pkg: CreditPackage) => {
     setSelectedPackage(pkg);
-    setCurrentStep("payment");
-    setError("");
-  };
-
-  const handleSelectPayment = (method: PaymentMethod) => {
-    setPaymentMethod(method);
     setCurrentStep("confirm");
     setError("");
   };
 
   const handleBuyCredits = async () => {
-    if (!selectedPackage || !paymentMethod) return;
+    if (!selectedPackage) return;
+    if (!firebaseUser) {
+      setError("Inicia sesión para comprar créditos");
+      return;
+    }
 
     setLoading(true);
     setError("");
@@ -107,36 +142,28 @@ export default function BuyCredits() {
     };
 
     try {
-      const endpoint =
-        paymentMethod === "stripe"
-          ? "/api/credits/buy-stripe"
-          : "/api/credits/buy";
-
-      const response = await fetch(endpoint, {
+      const response = await fetch("/api/credits/buy", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${getTokenCookie()}`,
+          Authorization: `Bearer ${await firebaseUser.getIdToken()}`,
         },
         body: JSON.stringify({
           package_id: selectedPackage.id,
-          back_urls: {
-            success: backUrls.success,
-            failure: backUrls.failure,
-            cancel: backUrls.cancel,
-          },
+          back_urls: backUrls,
         }),
       });
 
       if (response.ok) {
         const data = await response.json();
         const paymentUrl =
-          paymentMethod === "stripe"
-            ? data.checkout_url
-            : data.preference?.init_point ||
-              data.preference?.sandbox_init_point;
+          data.preference?.init_point || data.preference?.sandbox_init_point;
 
         if (paymentUrl) {
+          sessionStorage.setItem(
+            "pending_credit_purchase",
+            String(data.purchase.id),
+          );
           window.location.href = paymentUrl;
         } else {
           setError("No se pudo obtener la URL de pago");
@@ -153,12 +180,8 @@ export default function BuyCredits() {
   };
 
   const goBack = () => {
-    if (currentStep === "confirm") {
-      setCurrentStep("payment");
-    } else if (currentStep === "payment") {
-      setCurrentStep("package");
-      setSelectedPackage(null);
-    }
+    setCurrentStep("package");
+    setSelectedPackage(null);
   };
 
   // Get most popular package (middle one or largest)
@@ -227,25 +250,6 @@ export default function BuyCredits() {
           <div className="w-12 h-0.5 bg-[#342d2d]"></div>
 
           <div
-            className={`flex items-center gap-2 ${currentStep === "payment" ? "text-white" : "text-[#b2a4a4]"}`}
-          >
-            <div
-              className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                currentStep === "payment"
-                  ? "bg-[#c20909] text-white"
-                  : paymentMethod
-                    ? "bg-green-600 text-white"
-                    : "bg-[#342d2d] text-[#b2a4a4]"
-              }`}
-            >
-              {paymentMethod ? "✓" : "2"}
-            </div>
-            <span className="hidden sm:inline font-medium">Método</span>
-          </div>
-
-          <div className="w-12 h-0.5 bg-[#342d2d]"></div>
-
-          <div
             className={`flex items-center gap-2 ${currentStep === "confirm" ? "text-white" : "text-[#b2a4a4]"}`}
           >
             <div
@@ -255,7 +259,7 @@ export default function BuyCredits() {
                   : "bg-[#342d2d] text-[#b2a4a4]"
               }`}
             >
-              3
+              2
             </div>
             <span className="hidden sm:inline font-medium">Confirmar</span>
           </div>
@@ -269,6 +273,12 @@ export default function BuyCredits() {
         </div>
       )}
 
+      {paymentStatus && (
+        <p role="status" className="mb-4 text-sm text-white">
+          {paymentStatus}
+        </p>
+      )}
+
       {/* Step 1: Package Selection */}
       {currentStep === "package" && (
         <div>
@@ -277,53 +287,20 @@ export default function BuyCredits() {
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {packages.map((pkg) => (
-              <div
+              <PackageCard
                 key={pkg.id}
-                onClick={() => handleSelectPackage(pkg)}
-                className={`relative bg-[#1e1a1a] rounded-2xl p-6 border-2 transition-all cursor-pointer hover:scale-[1.02] hover:shadow-xl ${
-                  selectedPackage?.id === pkg.id
-                    ? "border-[#c20909] shadow-lg shadow-red-900/20"
-                    : "border-[#342d2d] hover:border-[#c20909]/50"
-                }`}
-              >
-                {/* Popular Badge */}
-                {pkg.id === popularPackageId && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                    <span className="bg-[#c20909] text-white text-xs font-bold px-4 py-1 rounded-full">
-                      MÁS POPULAR
-                    </span>
-                  </div>
-                )}
-
-                <div className="text-center pt-2">
-                  <div className="text-lg font-medium text-[#b2a4a4] mb-2">
-                    {pkg.name}
-                  </div>
-
-                  <div className="text-5xl font-bold text-[#d4af37] mb-1">
-                    {pkg.credits.toLocaleString()}
-                  </div>
-                  <div className="text-sm text-[#b2a4a4] mb-6">créditos</div>
-
-                  <div className="text-3xl font-bold text-white mb-1">
-                    ${formatCOP(pkg.price)} COP
-                  </div>
-                  <div className="text-sm text-[#b2a4a4] mb-6">
-                    ~${getUSDPrice(pkg.name)} USD
-                  </div>
-
-                  <button className="w-full bg-[#c20909] hover:bg-red-700 text-white py-3 px-4 rounded-xl font-bold transition-colors">
-                    Seleccionar
-                  </button>
-                </div>
-              </div>
+                pkg={pkg}
+                selected={selectedPackage?.id === pkg.id}
+                popular={pkg.id === popularPackageId}
+                onSelect={() => handleSelectPackage(pkg)}
+              />
             ))}
           </div>
         </div>
       )}
 
-      {/* Step 2: Payment Method */}
-      {currentStep === "payment" && selectedPackage && (
+      {/* Step 2: Confirmation (MercadoPago, COP) */}
+      {currentStep === "confirm" && selectedPackage && (
         <div>
           <button
             onClick={goBack}
@@ -332,131 +309,13 @@ export default function BuyCredits() {
             ← Volver a paquetes
           </button>
 
-          <div className="bg-[#1e1a1a] rounded-2xl p-6 border border-[#342d2d] mb-8">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-[#b2a4a4]">Paquete seleccionado:</p>
-                <p className="text-white font-bold text-xl">
-                  {selectedPackage.name}
-                </p>
-              </div>
-              <div className="text-right">
-                <p className="text-4xl font-bold text-[#d4af37]">
-                  {selectedPackage.credits.toLocaleString()}
-                </p>
-                <p className="text-[#b2a4a4]">créditos</p>
-              </div>
-            </div>
-          </div>
-
-          <h2 className="text-2xl font-bold text-white text-center mb-6">
-            Elige tu método de pago
-          </h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
-            {/* MercadoPago */}
-            <div
-              onClick={() => handleSelectPayment("mercadopago")}
-              className={`bg-[#1e1a1a] rounded-2xl p-6 border-2 cursor-pointer transition-all hover:scale-[1.02] ${
-                paymentMethod === "mercadopago"
-                  ? "border-[#009ee3] shadow-lg shadow-blue-900/20"
-                  : "border-[#342d2d] hover:border-[#009ee3]/50"
-              }`}
-            >
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-14 h-14 bg-[#009ee3] rounded-full flex items-center justify-center">
-                  <span className="text-white font-bold text-xl">MP</span>
-                </div>
-                <div>
-                  <p className="text-white font-bold text-lg">MercadoPago</p>
-                  <p className="text-[#b2a4a4] text-sm">Pago en Colombia 🇨🇴</p>
-                </div>
-              </div>
-              <p className="text-[#b2a4a4] text-sm mb-4">
-                Ideal para usuarios en Colombia. Paga con PSE, tarjeta de
-                crédito, Nequi, Daviplata y más.
-              </p>
-              <div className="text-xl font-bold text-white">
-                ${formatCOP(selectedPackage.price)} COP
-              </div>
-            </div>
-
-            {/* Stripe */}
-            <div
-              onClick={() => handleSelectPayment("stripe")}
-              className={`bg-[#1e1a1a] rounded-2xl p-6 border-2 cursor-pointer transition-all hover:scale-[1.02] ${
-                paymentMethod === "stripe"
-                  ? "border-[#635bff] shadow-lg shadow-purple-900/20"
-                  : "border-[#342d2d] hover:border-[#635bff]/50"
-              }`}
-            >
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-14 h-14 bg-[#635bff] rounded-full flex items-center justify-center">
-                  <span className="text-white font-bold text-xl">S</span>
-                </div>
-                <div>
-                  <p className="text-white font-bold text-lg">Stripe</p>
-                  <p className="text-[#b2a4a4] text-sm">
-                    Pago Internacional 🌎
-                  </p>
-                </div>
-              </div>
-              <p className="text-[#b2a4a4] text-sm mb-4">
-                Para usuarios internacionales. Acepta tarjetas de crédito y
-                débito de cualquier país.
-              </p>
-              <div className="text-xl font-bold text-white">
-                ${getUSDPrice(selectedPackage.name)} USD
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Step 3: Confirmation */}
-      {currentStep === "confirm" && selectedPackage && paymentMethod && (
-        <div>
-          <button
-            onClick={goBack}
-            className="flex items-center gap-2 text-[#b2a4a4] hover:text-white mb-6 transition-colors"
-          >
-            ← Volver a método de pago
-          </button>
-
           <div className="max-w-lg mx-auto">
             <div className="bg-[#1e1a1a] rounded-2xl p-8 border border-[#342d2d]">
               <h2 className="text-2xl font-bold text-white text-center mb-6">
                 Confirmar Compra
               </h2>
 
-              <div className="space-y-4 mb-8">
-                <div className="flex justify-between items-center py-3 border-b border-[#342d2d]">
-                  <span className="text-[#b2a4a4]">Paquete</span>
-                  <span className="text-white font-medium">
-                    {selectedPackage.name}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center py-3 border-b border-[#342d2d]">
-                  <span className="text-[#b2a4a4]">Créditos</span>
-                  <span className="text-[#d4af37] font-bold text-xl">
-                    {selectedPackage.credits.toLocaleString()}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center py-3 border-b border-[#342d2d]">
-                  <span className="text-[#b2a4a4]">Método de pago</span>
-                  <span className="text-white font-medium">
-                    {paymentMethod === "mercadopago" ? "MercadoPago" : "Stripe"}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center py-3">
-                  <span className="text-[#b2a4a4]">Total a pagar</span>
-                  <span className="text-white font-bold text-2xl">
-                    {paymentMethod === "stripe"
-                      ? `$${getUSDPrice(selectedPackage.name)} USD`
-                      : `$${formatCOP(selectedPackage.price)} COP`}
-                  </span>
-                </div>
-              </div>
+              <CheckoutSummary pkg={selectedPackage} />
 
               <button
                 onClick={handleBuyCredits}
@@ -489,9 +348,8 @@ export default function BuyCredits() {
               </button>
 
               <p className="text-[#b2a4a4] text-sm text-center mt-4">
-                Serás redirigido a{" "}
-                {paymentMethod === "mercadopago" ? "MercadoPago" : "Stripe"}{" "}
-                para completar el pago de forma segura.
+                Serás redirigido a MercadoPago para completar el pago de forma
+                segura.
               </p>
             </div>
           </div>
@@ -525,13 +383,8 @@ export default function BuyCredits() {
           </li>
           <li className="flex items-start gap-2">
             <span className="text-[#c20909]">•</span>
-            <strong className="text-white">MercadoPago:</strong> Ideal para
-            pagos en Colombia (COP)
-          </li>
-          <li className="flex items-start gap-2">
-            <span className="text-[#c20909]">•</span>
-            <strong className="text-white">Stripe:</strong> Ideal para pagos
-            internacionales (USD)
+            <strong className="text-white">MercadoPago:</strong> pago en pesos
+            colombianos (COP) con PSE, tarjeta, Nequi, Daviplata y más
           </li>
           <li className="flex items-start gap-2">
             <span className="text-[#c20909]">•</span>

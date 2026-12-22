@@ -26,8 +26,10 @@ export async function runCspFirebaseAuthTest() {
   process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN = 'spartan-abf01.firebaseapp.com'
   const directive = await frameSrc()
   assert.ok(directive.includes('https://spartan-abf01.firebaseapp.com'), `frame-src incluye el authDomain (${directive.join(' ')})`)
-  for (const kept of ["'self'", 'https://js.stripe.com', 'https://hooks.stripe.com']) {
-    assert.ok(directive.includes(kept), `frame-src conserva ${kept}`)
+  assert.ok(directive.includes("'self'"), "frame-src conserva 'self'")
+  // R1 (pagos solo con MercadoPago): Stripe no se carga, así que sus dominios no están en la CSP
+  for (const removed of ['https://js.stripe.com', 'https://hooks.stripe.com']) {
+    assert.ok(!directive.includes(removed), `frame-src no incluye ${removed}`)
   }
 
   // Se lee de la variable que usa Firebase (otro proyecto o dominio propio → ese dominio)

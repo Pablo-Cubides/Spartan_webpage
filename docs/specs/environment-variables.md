@@ -105,7 +105,7 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `critical` | public | [docs/specs/pagos/spec.md](pagos/spec.md) | Llave pública para Stripe.js |
 | `STRIPE_SECRET_KEY` | `critical` | server | [docs/specs/pagos/spec.md](pagos/spec.md) | **Never log or expose** |
 | `STRIPE_WEBHOOK_SECRET` | `critical` | server | [docs/specs/pagos/spec.md](pagos/spec.md) | Verificación de firma de webhooks. Sin esto, webhooks no verificados |
-| `USD_COP_EXCHANGE_RATE` | `medium` | server | [docs/specs/pagos/spec.md](pagos/spec.md) | Tasa de cambio USD/COP para pagos Stripe en COP. Default: `4000` si no está configurada o es inválida. Configurar manualmente — no se obtiene de una API externa (`getUsdCopExchangeRate()` en `frontend/src/lib/server/stripe.ts`) |
+| `USD_COP_EXCHANGE_RATE` | `medium` | server | [docs/specs/pagos/spec.md](pagos/spec.md) | **Solo Stripe** (apagado, `docs/adr/004-mercadopago-only.md`): no influye en lo que se cobra mientras `PAYMENT_STRIPE_ENABLED` esté en `false`. Tasa de cambio USD/COP para pagos Stripe en COP. Default: `4000` si no está configurada o es inválida. Configurar manualmente — no se obtiene de una API externa (`getUsdCopExchangeRate()` en `frontend/src/lib/server/stripe.ts`) |
 
 ---
 

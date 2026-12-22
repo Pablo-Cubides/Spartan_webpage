@@ -22,6 +22,11 @@ async function runAllTests() {
     const authRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'auth', 'agent-key.test.ts')], { stdio: 'inherit', env: process.env });
     if (authRun.status !== 0) throw new Error('Admin auth test failed');
 
+    // Firma de los webhooks de MercadoPago (sin BD)
+    await import('./payments/signature.test.js');
+    // Pagos solo con MercadoPago: buy-stripe 404, checkout en COP, preferencia en COP (sin BD ni red)
+    const mpOnlyRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'payments', 'mercadopago-only.test.ts')], { stdio: 'inherit', env: process.env });
+    if (mpOnlyRun.status !== 0) throw new Error('MercadoPago-only test failed');
     // Plantilla de artículo sin bloque de fuentes genéricas (sin BD)
     await import('./blog/no-generic-sources.test.js');
     // Estado de los artículos estáticos y retirados (BD en memoria; proceso aparte porque fija global.__prisma)

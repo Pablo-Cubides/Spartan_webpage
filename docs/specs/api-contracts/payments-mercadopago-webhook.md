@@ -57,8 +57,12 @@ Payment ID is resolved from: `body.data.id` → `body.resource` → `body.id` (f
 pending ──approved──► completed  (credits granted, email sent)
         ──failed ──► failed
         ──pending──► pending     (no-op update)
-completed              (terminal — no further transitions)
-failed                 (terminal — no further transitions)
+        ──refunded / charged_back──► refunded / charged_back (no balance change)
+completed ──refunded / charged_back──► refunded / charged_back
+                       (credits_received deducted once, floored at 0; CreditUsage row
+                        purchase_refund / purchase_chargeback with deducted + shortfall)
+failed    ──approved──► completed (another attempt for the same checkout)
+refunded, charged_back (terminal — no further transitions)
 ```
 
 ---

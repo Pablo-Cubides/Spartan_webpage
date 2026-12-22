@@ -1,6 +1,6 @@
 # Test Scenarios — Pagos
 
-Test file: `frontend/tests/payments/flow.test.ts`  
+Test files: `frontend/tests/payments/flow.test.ts` and `frontend/tests/payments/certification.test.ts`
 Implementation: `frontend/src/app/api/payments/webhook/route.ts`, `frontend/src/app/api/payments/stripe/webhook/route.ts`
 
 ---
@@ -53,7 +53,9 @@ Reference: `frontend/src/app/api/payments/webhook/route.ts:148–154`
 
 ---
 
-## Scenario 5 — Stripe: checkout.session.completed otorga créditos
+## Scenario 5 — Stripe desactivado: checkout.session.completed otorga créditos
+
+> Stripe está apagado (`docs/adr/004-mercadopago-only.md`). Este escenario aplica solo si se vuelve a encender `PAYMENT_STRIPE_ENABLED`.
 
 **Given** una `Purchase` con `status: pending` y `session.metadata.purchase_id` válido  
 **When** Stripe envía evento `checkout.session.completed` con firma válida  
@@ -67,7 +69,9 @@ Test: `frontend/tests/payments/flow.test.ts`
 
 ---
 
-## Scenario 6 — Stripe: firma inválida rechazada
+## Scenario 6 — Stripe desactivado: firma inválida rechazada
+
+> El webhook de Stripe sigue desplegado aunque Stripe esté apagado: la firma inválida se sigue rechazando.
 
 **Given** un webhook de Stripe con `stripe-signature` inválido  
 **When** el SDK de Stripe no puede verificar la firma  
@@ -86,3 +90,43 @@ Reference: `frontend/src/app/api/payments/stripe/webhook/route.ts:30–34`
 **And** el webhook responde `200`  
 
 Reference: `frontend/src/app/api/payments/webhook/route.ts:163–177` — try/catch en envío de email
+
+---
+
+## Scenario 8 — Stripe apagado: buy-stripe responde 404
+
+**Given** `PAYMENT_STRIPE_ENABLED` en `false` (valor por defecto en `flags.ts`)  
+**When** un cliente llama a `POST /api/credits/buy-stripe`, con o sin sesión  
+**Then** la ruta responde `404` sin consultar la sesión ni la BD  
+**And** con la bandera encendida la misma petición sin sesión responde `401` (control)  
+
+Reference: `frontend/src/app/api/credits/buy-stripe/route.ts`  
+Test: `frontend/tests/payments/mercadopago-only.test.ts`
+
+---
+
+## Scenario 9 — Checkout y preferencia solo en COP
+
+**Given** un paquete de créditos con precio en COP  
+**When** el usuario abre el checkout y paga  
+**Then** `BuyCredits` solo ofrece MercadoPago y no muestra Stripe ni USD  
+**And** la preferencia enviada a MercadoPago lleva `currency_id: 'COP'` en cada ítem  
+
+Reference: `frontend/src/components/BuyCredits.tsx`, `frontend/src/lib/server/mercadopago.ts`  
+Test: `frontend/tests/payments/mercadopago-only.test.ts`
+
+---
+
+## Scenario 10 — Reembolso o contracargo de MercadoPago descuenta una vez (D6)
+
+**Given** una `Purchase` de MercadoPago en `status: completed` que abonó N créditos  
+**When** MercadoPago notifica (una o varias veces, también en paralelo) que el pago está `refunded` o `charged_back`  
+**Then** la `Purchase` pasa a `refunded` / `charged_back`  
+**And** el saldo baja `min(saldo, N)` una sola vez y nunca queda negativo  
+**And** se crea una sola fila `CreditUsage` (`purchase_refund` / `purchase_chargeback`) con `deducted` y `shortfall`  
+**And** un `approved` posterior no reabre la compra ni vuelve a abonar  
+**And** si la compra nunca se completó, se cierra con el nuevo estado sin tocar el saldo  
+
+Reference: `frontend/src/lib/server/credits.ts` (`reversePurchaseCredits`), `frontend/src/app/api/payments/webhook/route.ts`  
+Test: `frontend/tests/payments/certification.test.ts`
+

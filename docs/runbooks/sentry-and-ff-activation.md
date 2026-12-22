@@ -100,7 +100,7 @@ Create these flags with default value `false` (or per `defaults` in `flags.ts`):
 | Flag Identifier | Default | Type |
 |----------------|---------|------|
 | `coach_layer2_enabled` | OFF | Boolean |
-| `payment_stripe_enabled` | ON | Boolean |
+| `payment_stripe_enabled` | OFF (Stripe apagado, `docs/adr/004-mercadopago-only.md`) | Boolean |
 | `payment_mercadopago_enabled` | ON | Boolean |
 | `asesor_new_flow_enabled` | OFF | Boolean |
 
@@ -132,7 +132,8 @@ const enabled = await isFlagEnabled(FLAGS.PAYMENT_STRIPE_ENABLED, {
 });
 
 if (!enabled) {
-  return NextResponse.json({ error: 'Stripe disabled' }, { status: 503 });
+  // buy-stripe lo hace así, con 404 (frontend/src/app/api/credits/buy-stripe/route.ts)
+  return NextResponse.json({ error: 'Not found' }, { status: 404 });
 }
 ```
 

@@ -9,11 +9,7 @@ export default function CookiePreferencesButton({
   className?: string;
 }) {
   return (
-    <button
-      type="button"
-      onClick={openCookiePreferences}
-      className={className}
-    >
+    <button type="button" onClick={openCookiePreferences} className={className}>
       Preferencias de cookies
     </button>
   );
