@@ -39,7 +39,11 @@ export default function BuyCredits() {
     )
       return;
     const purchaseId = sessionStorage.getItem("pending_credit_purchase");
-    if (!purchaseId) {
+    // MercadoPago añade payment_id a la URL de vuelta: con él, el servidor confirma la compra sin esperar al webhook
+    const returnedPaymentId = new URLSearchParams(window.location.search).get(
+      "payment_id",
+    );
+    if (!purchaseId && !returnedPaymentId) {
       setPaymentStatus(
         "Estamos confirmando tu pago. Revisa tu saldo en unos minutos.",
       );
@@ -51,10 +55,26 @@ export default function BuyCredits() {
     const check = async () => {
       try {
         const token = await firebaseUser.getIdToken();
-        const response = await fetch(
-          `/api/credits/status?purchase_id=${encodeURIComponent(purchaseId)}`,
-          { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" },
-        );
+        const response = returnedPaymentId
+          ? await fetch("/api/credits/confirm", {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                payment_id: returnedPaymentId,
+                ...(purchaseId ? { purchase_id: Number(purchaseId) } : {}),
+              }),
+              cache: "no-store",
+            })
+          : await fetch(
+              `/api/credits/status?purchase_id=${encodeURIComponent(purchaseId as string)}`,
+              {
+                headers: { Authorization: `Bearer ${token}` },
+                cache: "no-store",
+              },
+            );
         if (!response.ok) throw new Error("status_unavailable");
         const data = await response.json();
         if (stopped) return;

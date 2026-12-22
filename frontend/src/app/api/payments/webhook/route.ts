@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/server/prisma";
-import sendTemplateEmail, { describeEmailError } from "@/lib/server/email";
 import { verifyMercadopagoSignature } from "@/lib/server/mercadopago-signature";
 import { reversePurchaseCredits } from "@/lib/server/credits";
+import {
+  completeApprovedPurchase,
+  fetchMercadopagoPayment,
+  paymentStatus,
+  sendPurchaseConfirmationEmail,
+} from "@/lib/server/mercadopago-payments";
 
 /**
  * Verify MercadoPago webhook signature
@@ -62,30 +67,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
-    if (!mpToken)
-      return NextResponse.json(
-        { error: "mp_token_not_configured" },
-        { status: 500 },
-      );
-
-    // Fetch payment details from MercadoPago to verify status
-    const mpRes = await fetch(
-      `https://api.mercadopago.com/v1/payments/${paymentId}`,
-      {
-        headers: { Authorization: `Bearer ${mpToken}` },
-      },
-    );
-    const mpData = await mpRes.json();
-    if (!mpRes.ok) {
-      return NextResponse.json(
-        { error: "mp_verify_error", details: mpData },
-        { status: 502 },
-      );
+    // Fetch payment details from MercadoPago to verify status (misma consulta que la vuelta del comprador)
+    const fetched = await fetchMercadopagoPayment(String(paymentId));
+    if (!fetched.ok) {
+      return fetched.reason === "not_configured"
+        ? NextResponse.json(
+            { error: "mp_token_not_configured" },
+            { status: 500 },
+          )
+        : NextResponse.json(
+            { error: "mp_verify_error", details: fetched.details },
+            { status: 502 },
+          );
     }
+    const mpData = fetched.payment;
 
-    const status =
-      mpData.status || mpData.payment_status || mpData.status_detail;
+    const status = paymentStatus(mpData);
     const externalReference = mpData.external_reference;
 
     let purchase = null;
@@ -113,45 +110,19 @@ export async function POST(request: Request) {
 
     let newlyCompleted = false;
     if (status === "approved") {
-      if (purchase && purchase.status !== "completed") {
-        if (
-          purchase.payment_method !== "mercadopago" ||
-          mpData.currency_id !== "COP" ||
-          Number(mpData.transaction_amount) !== purchase.amount_paid
-        ) {
-          return NextResponse.json(
-            { error: "purchase_mismatch" },
-            { status: 400 },
-          );
-        }
-        const currentPurchase = purchase;
-        newlyCompleted = await prisma.$transaction(async (tx) => {
-          // Update purchase status
-          const claimed = await tx.purchase.updateMany({
-            where: {
-              id: currentPurchase.id,
-              status: { in: ["pending", "failed"] },
-            },
-            data: {
-              status: "completed",
-              completed_at: new Date(),
-              payment_id: String(paymentId),
-            },
-          });
-          if (claimed.count !== 1) return false;
-
-          // Add credits to user
-          if (currentPurchase.user_id && currentPurchase.credits_received > 0) {
-            await tx.user.update({
-              where: { id: currentPurchase.user_id },
-              data: {
-                credits: { increment: currentPurchase.credits_received },
-              },
-            });
-          }
-          return true;
-        });
+      // Misma función que la vuelta del comprador (/api/credits/confirm): una sola acreditación aunque lleguen a la vez
+      const result = await completeApprovedPurchase(
+        purchase,
+        mpData,
+        String(paymentId),
+      );
+      if (result === "mismatch") {
+        return NextResponse.json(
+          { error: "purchase_mismatch" },
+          { status: 400 },
+        );
       }
+      newlyCompleted = result;
     } else if (status === "pending") {
       if (purchase) {
         await prisma.purchase.updateMany({
@@ -182,37 +153,9 @@ export async function POST(request: Request) {
       }
     }
 
-    // Reload purchase to get latest data for email
-    if (purchase) {
-      purchase = await prisma.purchase.findUnique({
-        where: { id: purchase.id },
-        include: { user: true, package: true },
-      });
-    }
-
     // Send confirmation email for approved purchases
-    if (newlyCompleted && purchase && purchase.user?.email) {
-      try {
-        const templateId = Number(process.env.BREVO_TEMPLATE_PURCHASE) || 2;
-        await sendTemplateEmail(purchase.user.email, templateId, {
-          NAME: purchase.user.name || "Triarvon",
-          PACKAGE_NAME: purchase.package?.name || "Paquete de Créditos",
-          CREDITS: String(purchase.credits_received),
-          AMOUNT: String(purchase.amount_paid),
-        });
-        // Sin la dirección del comprador en los registros (L1): basta el id de la compra.
-        console.log(
-          "[Webhook] Purchase confirmation email sent for purchase",
-          purchase.id,
-        );
-      } catch (emailErr) {
-        console.error(
-          "[Webhook] Failed to send email for purchase",
-          purchase.id,
-          describeEmailError(emailErr),
-        );
-        // Don't fail the webhook for email errors
-      }
+    if (newlyCompleted) {
+      await sendPurchaseConfirmationEmail(purchase.id, "Webhook");
     }
 
     return NextResponse.json({ ok: true, mp_status: status });
