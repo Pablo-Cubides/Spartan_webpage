@@ -4,7 +4,7 @@ import LinktreeView from "@/components/LinktreeView";
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
 export const metadata: Metadata = {
-  title: "Enlaces Oficiales & Redes | Triarvon",
+  title: "Enlaces Oficiales & Redes",
   description:
     "Accede a todos los enlaces oficiales de Triarvon: página web, Instagram, Facebook, X (Twitter) y herramientas de alto rendimiento masculino.",
   alternates: {
