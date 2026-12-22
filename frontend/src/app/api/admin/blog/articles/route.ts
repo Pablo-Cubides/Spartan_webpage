@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from "next/server";
-import { revalidatePath } from "next/cache";
-import { verifyAdminOrAgentKey } from "@/lib/server/auth";
+import { internalLinkWarnings } from "@/lib/blog/internalLinks";
+import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
+import { verifyBlogAgent } from "@/lib/server/auth";
 import {
   getAllUnifiedArticles,
   getBlogMetrics,
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const user = await verifyAdminOrAgentKey(request);
+    const user = await verifyBlogAgent(request);
     if (!user) {
       return NextResponse.json(
         { error: "Unauthorized. Admin role or BLOG_AGENT_API_KEY required." },
@@ -64,7 +65,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const user = await verifyAdminOrAgentKey(request);
+    const user = await verifyBlogAgent(request);
     if (!user) {
       return NextResponse.json(
         {
@@ -142,22 +143,21 @@ export async function POST(request: NextRequest) {
       keywords: Array.isArray(keywords) ? keywords : [],
     });
 
-    try {
-      revalidatePath("/blog");
-      revalidatePath(`/blog/${createdArticle.category_slug}`);
-      revalidatePath(
-        `/blog/${createdArticle.category_slug}/${createdArticle.slug}`,
-      );
-    } catch {
-      // Non-blocking cache revalidation
-    }
+    revalidateBlogSurfaces(createdArticle);
+
+    const publicUrl = `/blog/${createdArticle.category_slug}/${createdArticle.slug}`;
+    const linkCheck = await internalLinkWarnings(
+      createdArticle.content,
+      publicUrl,
+    );
 
     return NextResponse.json(
       {
         success: true,
         message: "Artículo publicado exitosamente.",
         article: createdArticle,
-        public_url: `/blog/${createdArticle.category_slug}/${createdArticle.slug}`,
+        public_url: publicUrl,
+        ...linkCheck,
       },
       { status: 201 },
     );

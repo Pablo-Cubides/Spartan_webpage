@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { ARTICLE_MOVES, ARTICLE_REDIRECTS, TOOL_REDIRECTS } from "./src/lib/blog/retired";
+import { firebaseAuthFrameOrigin } from "./src/lib/security/firebaseAuthFrame";
 
 const nextConfig: NextConfig = {
   // Production mode settings
@@ -79,6 +80,10 @@ const nextConfig: NextConfig = {
           key: "Permissions-Policy",
           value: "camera=(self), microphone=(), geolocation=()",
         },
+        // CSP de Google Analytics 4 sin funciones de publicidad (F3/A1), según la guía de Google
+        // https://developers.google.com/tag-platform/security/guides/csp : script www.googletagmanager.com;
+        // img www.googletagmanager.com y *.google-analytics.com; connect además *.google.com (incluye
+        // region1.analytics.google.com y www.google.com).
         {
           key: "Content-Security-Policy",
           value: [
@@ -86,9 +91,10 @@ const nextConfig: NextConfig = {
             "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://www.googletagmanager.com https://js.braintreegateway.com",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
             "font-src 'self' https://fonts.gstatic.com",
-            "img-src 'self' data: blob: https://res.cloudinary.com https://lh3.googleusercontent.com https://i.pravatar.cc https://images.unsplash.com https://replicate.delivery https://*.supabase.co https://*.r2.cloudflarestorage.com",
-            "connect-src 'self' https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.supabase.co https://*.upstash.io https://api.openai.com https://generativelanguage.googleapis.com https://api.brevo.com",
-            "frame-src 'self'",
+            "img-src 'self' data: blob: https://www.googletagmanager.com https://*.google-analytics.com https://res.cloudinary.com https://lh3.googleusercontent.com https://i.pravatar.cc https://images.unsplash.com https://replicate.delivery https://*.supabase.co https://*.r2.cloudflarestorage.com",
+            "connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.google.com https://*.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://*.supabase.co https://*.upstash.io https://api.openai.com https://generativelanguage.googleapis.com https://api.brevo.com",
+            // authDomain de Firebase: sin él, signInWithPopup se queda sin resultado (auth/popup-closed-by-user)
+            `frame-src 'self' ${firebaseAuthFrameOrigin()}`,
             "media-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",
@@ -115,6 +121,11 @@ const nextConfig: NextConfig = {
         source: "/api/v1/:path*",
         destination: "/api/:path*",
       },
+      // Sitemap y llms se generan en rutas normales para poder invalidarlas con revalidatePath sobre el destino
+      // al publicar o pausar (lib/seo/revalidate.ts).
+      { source: "/sitemap.xml", destination: "/seo/sitemap" },
+      { source: "/llms.txt", destination: "/seo/llms" },
+      { source: "/llms-full.txt", destination: "/seo/llms-full" },
     ],
   }),
 

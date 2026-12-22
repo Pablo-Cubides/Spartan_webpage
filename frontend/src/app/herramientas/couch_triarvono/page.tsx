@@ -11,6 +11,7 @@ import BuyCredits from "@/components/BuyCredits";
 import { Breadcrumb } from "@/components/Breadcrumb";
 
 import { useCoachChat } from "./useCoachChat";
+import { pickInitialCoach } from "./initialCoach";
 import { COACHES } from "@/lib/coach-triarvon/config/coaches.config";
 import type { ProfileData } from "./types";
 
@@ -34,6 +35,16 @@ export default function CoachTriarvonPage() {
 
   // Initialize coach chat hook with empty coaches (will be populated after fetch)
   const chatState = useCoachChat([]);
+  const [initialCoach, setInitialCoach] = useState<string | null>(null);
+
+  // Selecciona el coach inicial cuando la lista ya está cargada en el hook (F5/U12).
+  useEffect(() => {
+    if (!initialCoach) return;
+    if (!chatState.coaches.some((c) => c.id === initialCoach)) return;
+    chatState.selectCoach(initialCoach);
+    setInitialCoach(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCoach, chatState.coaches]);
 
   // Fetch profile and coaches on mount
   useEffect(() => {
@@ -89,13 +100,14 @@ export default function CoachTriarvonPage() {
           messagesRemaining: (data.credits || 5) * 5,
         });
 
-        // Auto-select the general coach (main coach) if available
-        const generalCoach = coaches.find(
-          (c: { id: string }) => c.id === "general",
+        // Coach inicial: el de ?coach= si está habilitado; si no, el general (F5/U12). Se selecciona en el efecto
+        // de abajo, cuando la lista ya está en el estado del hook (selectCoach la lee para el modal de bienvenida).
+        setInitialCoach(
+          pickInitialCoach(
+            new URLSearchParams(window.location.search).get("coach"),
+            coaches.map((c: { id: string }) => c.id),
+          ),
         );
-        if (generalCoach) {
-          chatState.selectCoach("general");
-        }
 
         setPageState("chat");
       } catch (error) {
@@ -463,12 +475,11 @@ export default function CoachTriarvonPage() {
             </div>
             <div className="bg-[#141416] p-5 rounded-xl border border-gray-800">
               <h3 className="font-bold text-white mb-1 text-red-500">
-                🔒 Privacidad y Seguridad
+                🔒 Privacidad
               </h3>
               <p className="text-gray-300 text-xs leading-relaxed">
-                Tus conversaciones están protegidas bajo estándares de cifrado
-                seguro. Ninguna interacción se comparte públicamente ni se
-                utiliza para entrenar modelos externos con tus datos privados.
+                Tus mensajes se guardan cifrados y no se publican. Para generar
+                las respuestas, se envían a la API de Google Gemini.
               </p>
             </div>
           </div>
@@ -487,29 +498,8 @@ export default function CoachTriarvonPage() {
               respuestas teóricas superficiales.
             </p>
             <p className="leading-relaxed">
-              La arquitectura del sistema combina principios de coaching
-              ontológico, psicología de la acción y modelado de hábitos basado
-              en evidencia neurocientífica. Consulta más información sobre los
-              fundamentos de la formación de hábitos y fijación de objetivos en
-              recursos de acceso abierto como{" "}
-              <a
-                href="https://es.wikipedia.org/wiki/Psicolog%C3%ADa_del_deporte"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-red-400 hover:text-red-300 underline"
-              >
-                Wikipedia: Psicología del Rendimiento
-              </a>{" "}
-              y estudios de{" "}
-              <a
-                href="https://pubmed.ncbi.nlm.nih.gov/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-red-400 hover:text-red-300 underline"
-              >
-                NCBI / PubMed
-              </a>
-              .
+              El coach es un asistente de IA (Google Gemini) con instrucciones
+              de coaching sobre hábitos, objetivos y disciplina.
             </p>
           </div>
         </section>

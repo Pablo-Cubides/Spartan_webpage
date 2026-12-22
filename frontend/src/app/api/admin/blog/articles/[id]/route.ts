@@ -1,6 +1,7 @@
 import { NextResponse, NextRequest } from "next/server";
-import { revalidatePath } from "next/cache";
-import { verifyAdminOrAgentKey } from "@/lib/server/auth";
+import { revalidateBlogSurfaces } from "@/lib/seo/revalidate";
+import { verifyBlogAgent } from "@/lib/server/auth";
+import { internalLinkWarnings } from "@/lib/blog/internalLinks";
 import {
   updateBlogArticle,
   deleteBlogArticle,
@@ -9,12 +10,25 @@ import {
 
 export const dynamic = "force-dynamic";
 
+/** Ubicacion actual del articulo, para invalidar tambien su categoria y su pagina antiguas. */
+async function findArticleLocation(id: string) {
+  try {
+    const articles = await getAllUnifiedArticles();
+    const found = articles.find((a) => String(a.id) === id || a.slug === id);
+    return found
+      ? { category_slug: found.category_slug, slug: found.slug }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await verifyAdminOrAgentKey(request);
+    const user = await verifyBlogAgent(request);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
@@ -43,13 +57,14 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await verifyAdminOrAgentKey(request);
+    const user = await verifyBlogAgent(request);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
     const body = await request.json().catch(() => ({}));
+    const previous = await findArticleLocation(id);
 
     const updated = await updateBlogArticle(id, body);
     if (!updated) {
@@ -59,18 +74,22 @@ export async function PATCH(
       );
     }
 
-    try {
-      revalidatePath("/blog");
-      revalidatePath(`/blog/${updated.category_slug}`);
-      revalidatePath(`/blog/${updated.category_slug}/${updated.slug}`);
-    } catch {
-      // Non-blocking cache revalidation
-    }
+    revalidateBlogSurfaces(previous, updated);
+
+    // Solo si se cambió el contenido: aviso de enlaces internos rotos o redirigidos (F1/S15)
+    const linkCheck =
+      typeof body?.content === "string"
+        ? await internalLinkWarnings(
+            updated.content,
+            `/blog/${updated.category_slug}/${updated.slug}`,
+          )
+        : {};
 
     return NextResponse.json({
       success: true,
       message: `Artículo actualizado (${updated.status})`,
       article: updated,
+      ...linkCheck,
     });
   } catch (error: unknown) {
     const message =
@@ -84,12 +103,13 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const user = await verifyAdminOrAgentKey(request);
+    const user = await verifyBlogAgent(request);
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { id } = await params;
+    const previous = await findArticleLocation(id);
     const deleted = await deleteBlogArticle(id);
 
     if (!deleted) {
@@ -99,11 +119,7 @@ export async function DELETE(
       );
     }
 
-    try {
-      revalidatePath("/blog");
-    } catch {
-      // Non-blocking cache revalidation
-    }
+    revalidateBlogSurfaces(previous);
 
     return NextResponse.json({
       success: true,

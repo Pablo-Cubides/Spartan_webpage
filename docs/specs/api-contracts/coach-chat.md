@@ -52,7 +52,9 @@ Status: 200
 | 400 | `MESSAGE_FLAGGED` | Safety check rejected message |
 | 401 | `unauthorized` | Token missing or invalid |
 | 402 | `INSUFFICIENT_CREDITS` | User out of free messages and credits |
+| 400 | `MESSAGE_TOO_LONG` | `message` longer than 2000 characters (`COACH_SETTINGS.MAX_MESSAGE_CHARS`) |
 | 404 | `user_not_found` | Firebase UID has no DB record |
+| 429 | `RATE_LIMITED` | More than 15 messages per user per minute (shared counter in Upstash; `Retry-After` header) |
 | 500 | `internal_error` | AI or DB failure |
 
 ---
@@ -86,6 +88,20 @@ Auth:   Bearer <Firebase ID Token>
 Note: messages are stored encrypted in DB and decrypted on retrieval.
 
 ---
+
+## POST /herramientas/couch_triarvono/api/reports — Informe de comunidad (admin)
+
+```
+Auth: ID token de Firebase con rol admin en la BD (403 si no)
+```
+
+Genera y guarda (`CoachAnalytics`) un informe con cifras agregadas por tipo de coach: usuarios, conversaciones y mensajes
+de las conversaciones con al menos `ANALYTICS_MIN_MESSAGES` mensajes. Requiere `ANALYTICS_MIN_USERS` usuarios distintos
+(si no, `400 INSUFFICIENT_DATA`). **No lee el texto de los mensajes, no incluye ids de usuario y no llama a ninguna IA ni
+servicio externo** (F3/A2; antes enviaba fragmentos de mensajes a OpenAI).
+
+Response `200`: `{ "success": true, "report": { "id", "content", "userCount", "messageCount", "createdAt" } }`.
+`GET` devuelve los 10 últimos informes.
 
 ## Data Contract
 

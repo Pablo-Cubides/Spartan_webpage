@@ -2,28 +2,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
-async function verifyFirebaseIdToken(idToken: string): Promise<boolean> {
-    const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-    if (!apiKey || !idToken) return false;
-
-    try {
-        const response = await fetch(
-            `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${apiKey}`,
-            {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ idToken }),
-            }
-        );
-
-        if (!response.ok) return false;
-        const data = await response.json();
-        return Array.isArray(data?.users) && data.users.length > 0;
-    } catch {
-        return false;
-    }
-}
-
 function redirectToLogin(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = '/';
@@ -48,12 +26,8 @@ export async function middleware(request: NextRequest) {
             return redirectToLogin(request);
         }
 
-        const validToken = await verifyFirebaseIdToken(session);
-        if (!validToken) {
-            const response = redirectToLogin(request);
-            response.cookies.delete('__session');
-            return response;
-        }
+        // La cookie es una session cookie de Firebase: su validez y el rol de administrador los comprueba el layout de
+        // /admin en el servidor (src/app/admin/layout.tsx), porque en Edge no se puede usar el Admin SDK (F1/S7).
     }
 
     return NextResponse.next();

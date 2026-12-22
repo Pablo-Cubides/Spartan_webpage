@@ -135,6 +135,12 @@ Idempotent: no (consumes credits)
   "creditsRemaining": 47
 }
 ```
+### Response — Errors (extracto)
+
+| Status | `error` code | Condition |
+|--------|-------------|-----------|
+| 403 | `EMAIL_NOT_VERIFIED` | Signed in with an unverified email (same rule as `analyze`, F1/S4) |
+| 402 | `INSUFFICIENT_CREDITS` | Not enough credits |
 
 ---
 

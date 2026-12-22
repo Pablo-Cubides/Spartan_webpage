@@ -1,6 +1,3 @@
-#!/usr/bin/env sh
-# Spartan pre-commit hook — runs lint-staged on staged files only.
-
-. "$(dirname -- "$0")/_/husky.sh"
+# Pre-commit: lint-staged (lint-staged.config.mjs) comprueba el formato solo de los archivos nuevos.
 
 npx lint-staged

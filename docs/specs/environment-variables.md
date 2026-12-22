@@ -42,6 +42,8 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 |----------|-------------|------------|--------------|-------|
 | `DATABASE_URL` | `critical` | server | [docs/specs/database-migrations.md](database-migrations.md) | Connection pooler URL (PgBouncer / Supabase) |
 | `DIRECT_URL` | `critical` | server | [docs/specs/database-migrations.md](database-migrations.md) | Direct URL para Prisma migrate/generate |
+| `TEST_DATABASE_URL` | `low` | test | [docs/specs/auth-admin/spec.md](auth-admin/spec.md) | Solo pruebas: BD de pruebas para las que escriben en BD. Las pruebas no leen `.env.local`; sin esta variable, `DATABASE_URL` apunta a una BD inexistente y esas pruebas se saltan (F1/1c). Nunca la de producción. |
+| `SEED_CONFIRM_DELETE_BLOG_POSTS` | `low` | script | [docs/specs/auth-admin/spec.md](auth-admin/spec.md) | Solo para `prisma/seed.ts`, que borra todos los `BlogPost`: tiene que ser el host de `DATABASE_URL` (confirmación). Bloqueado siempre en producción y en Vercel (F1/S12). |
 
 ---
 
@@ -70,8 +72,8 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 | `GEMINI_API_KEY_CLOTHING` | `high` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Asesor de estilo |
 | `GEMINI_API_KEY_COACH` | `high` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Coach Espartano |
 | `GEMINI_API_KEY` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Fallback si clave específica no configurada |
-| `GEMINI_MODEL` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Modelo para asesor de estilo/forma de cara. Default: `gemini-2.5-flash`. Google retira modelos periódicamente — ver docs/runbooks/ia-tools-runbook.md |
-| `GEMINI_COACH_MODEL` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Modelo para Coach Espartano. Default: `gemini-2.5-flash` |
+| `GEMINI_MODEL` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Modelo para asesor de estilo/forma de cara. Default: `gemini-3.5-flash-lite` (gemini-2.5-flash está retirado). Google retira modelos periódicamente — ver docs/runbooks/ia-tools-runbook.md |
+| `GEMINI_COACH_MODEL` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Modelo para Coach Espartano. Default: `gemini-3.5-flash-lite` (gemini-2.5-flash está retirado) |
 | `GEMINI_IMAGE_MODEL` | `medium` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Modelo de edición de imágenes (Nano Banana). Default: `gemini-3.1-flash-image`, con fallback automático a `gemini-2.5-flash-image` en `nanobanana.ts` |
 
 ---
@@ -111,7 +113,7 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 
 | Variable | Criticality | Visibility | Feature Spec | Notes |
 |----------|-------------|------------|--------------|-------|
-| `UPSTASH_REDIS_REST_URL` | `medium` | server | — | Sin Redis se usa caché en memoria |
+| `UPSTASH_REDIS_REST_URL` | `medium` | server | — | Sin Redis se usa caché en memoria. También guarda el rate limit del chat del coach (sin Redis: límite por instancia) |
 | `UPSTASH_REDIS_REST_TOKEN` | `medium` | server | — | |
 | `REDIS_URL` | `medium` | server | — | Alias alternativo |
 | `REDIS_TOKEN` | `medium` | server | — | Alias alternativo |
@@ -205,6 +207,8 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 | Variable | Criticality | Visibility | Feature Spec | Notes |
 |----------|-------------|------------|--------------|-------|
 | `MONITORING_ENABLED` | `low` | server | — | |
+| `AI_LOG_DIR` | `low` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Carpeta del registro de las herramientas (`ai_calls.log`). Por defecto, el directorio temporal del sistema (`triarvon-logs`), fuera del repositorio. Los registros no llevan datos personales (F3/A4) |
+| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | `low` | public | [docs/specs/auth-admin/spec.md](auth-admin/spec.md) | Id de Google Analytics 4. Default en código: `G-W4EP5DLSPH`. GA solo se carga si la persona acepta las cookies analíticas (F3/A1) |
 | `LOG_LEVEL` | `low` | server | — | Default: info |
 | `SENTRY_DSN` | `medium` | server | — | Server-side error tracking. See `frontend/sentry.server.config.example.ts` |
 | `NEXT_PUBLIC_SENTRY_DSN` | `medium` | public | — | Browser error tracking. See `frontend/sentry.client.config.example.ts` |

@@ -3,35 +3,46 @@
 Implementation: `frontend/src/app/api/admin/settings/route.ts`
 
 ```
-Schema: `None`
-Auth: Admin Bearer token (all routes)
+Schema: `AdminSettingsSchema` (frontend/src/lib/validation/schemas.ts)
+Auth: verifyAdmin — ID token de Firebase con rol admin en la BD (la clave del agente no sirve)
 ```
+
+Corregido en F1 parte B (2026-12-21): el contrato anterior describía claves y un `PUT` que no existían.
+Nota: hoy nada de la app lee `AppSetting` y el panel de ajustes no llama a esta API; guardar un ajuste no cambia el comportamiento del sitio.
 
 ---
 
-## GET /api/admin/settings — Get site settings
+## GET /api/admin/settings — Leer ajustes
 
 ```
 Status: 200
 ```
 ```json
 {
-  "maintenanceMode": false,
-  "allowRegistrations": true,
-  "freeMessagesPerMonth": 10
+  "creditCostAnalysis": 1,
+  "creditCostGeneration": 1,
+  "appEnabled": true,
+  "maintenanceMode": false
 }
 ```
 
-## PUT /api/admin/settings — Update settings
+Los valores no guardados salen con esos valores por defecto.
+
+## POST /api/admin/settings — Guardar ajustes
 
 ### Request
 
+Uno o varios de estos campos, y ningún otro (lista blanca, F1/S8):
+
+| Campo | Tipo |
+|-------|------|
+| `creditCostAnalysis` | entero 0–100 |
+| `creditCostGeneration` | entero 0–100 |
+| `appEnabled` | boolean |
+| `maintenanceMode` | boolean |
+
 ```json
-{
-  "maintenanceMode": false,
-  "allowRegistrations": true,
-  "freeMessagesPerMonth": 10
-}
+{ "maintenanceMode": true }
 ```
 
 ### Response — Success
@@ -40,14 +51,13 @@ Status: 200
 Status: 200
 ```
 ```json
-{ "ok": true }
+{ "success": true }
 ```
 
 ### Response — Errors
 
-| Status | `error` code | Condition |
-|--------|-------------|-----------|
-| 401 | `unauthorized` | Token missing |
-| 403 | `forbidden` | Not admin |
-| 400 | `invalid_value` | Value out of allowed range |
-| 500 | `internal_error` | DB failure |
+| Status | `code` | Condición |
+|--------|--------|-----------|
+| 400 | `VALIDATION_ERROR` | Clave desconocida, tipo o rango incorrecto, o cuerpo vacío. No se guarda nada. |
+| 403 | `AUTHORIZATION_ERROR` | Sin token o sin rol admin |
+| 500 | `INTERNAL_ERROR` | Fallo de la BD |

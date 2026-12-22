@@ -257,6 +257,12 @@ export const COACH_SETTINGS = {
   // Messages per credit (5 messages = 1 credit consumed)
   MESSAGES_PER_CREDIT: 5,
 
+  // Límites del chat (F1/S3): longitud máxima de un mensaje y mensajes por usuario y minuto (compartido entre
+  // instancias con Upstash; sin Upstash, por instancia).
+  MAX_MESSAGE_CHARS: 2000,
+  RATE_LIMIT_MESSAGES: 15,
+  RATE_LIMIT_WINDOW_MS: 60 * 1000,
+
   // Threshold after which Layer 2 (strategist) is triggered
   STRATEGIST_THRESHOLD: 15,
 

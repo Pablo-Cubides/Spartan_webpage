@@ -1,8 +1,8 @@
 ---
-version: "1.1"
+version: "1.4"
 status: active
 owner: engineering
-last_changed: "2026-04-29"
+last_changed: "2026-12-21"
 ---
 
 # Spec: Blog Publish
@@ -39,6 +39,11 @@ Definir un flujo de publicación de posts que garantice: metadata completa y vá
 - Un post marcado como `is_published: true` en el panel admin aparece en `GET /api/blog` y en el sitemap. {@test: frontend/tests/production-checklist.ts}
 - Los datos estáticos del blog (`static-data.ts`) se regeneran en cada build. {@test: frontend/tests/production-checklist.ts}
 - `qa:content:validate` y `qa:images:validate` pasan sin errores en main. {@test: frontend/tests/production-checklist.ts}
+- La página de artículo no añade ningún bloque genérico de «Fuentes y Referencias» por categoría: las fuentes de cada artículo van dentro de su contenido y el resto del artículo no cambia. {@test: frontend/tests/blog/no-generic-sources.test.ts}
+- Pausar, poner en borrador o borrar un artículo estático (`static-data.ts`) desde la API guarda su estado en la BD (fila de `BlogPost` con el mismo slug y `source: "static"`), y ese estado lo oculta de su página, los listados del blog y de categoría, la portada, el sitemap y `llms*.txt`. {@test: frontend/tests/blog/static-override.test.ts}
+- Un artículo retirado (`ARTICLE_REDIRECTS` en `frontend/src/lib/blog/retired.ts`) redirige con 308 directo a su destino (sin cadena ni barra final) y no aparece en listados, sitemap ni `llms*.txt`. {@test: frontend/tests/blog/static-override.test.ts}
+- Publicar (`POST /api/admin/blog/articles`) o cambiar el contenido (`PATCH /api/admin/blog/articles/[id]`) devuelve `internal_link_issues`: cada enlace interno del contenido que no lleva a una página existente (`not_found`) o que solo existe como redirección (`redirected`, con `redirectsTo`). Es un aviso: el artículo se guarda igual. Si la comprobación falla, `internal_link_check_failed: true`. {@test: frontend/tests/security/f1b-backend.test.ts}
+- Los textos fuente de los artículos están en `docs/content-sources/blog/`, no en `frontend/public` (no se sirven). En `public` solo quedan `robots.txt` y la clave de IndexNow. {@test: frontend/tests/security/f1b-backend.test.ts}
 
 ## Frontmatter Required Fields
 
@@ -81,9 +86,12 @@ author: string (optional, defaults to "Spartan Club")
 | Validación de imágenes | `scripts/validate-image-urls.js` |
 | Datos estáticos del blog | `frontend/src/lib/blog/static-data.ts` |
 | Parser de Markdown | `frontend/src/lib/blog/utils.ts` |
-| Sitemap dinámico | `frontend/src/app/sitemap.ts` |
+| Sitemap dinámico | `frontend/src/app/seo/sitemap/route.ts` (servido en `/sitemap.xml` por rewrite; contenido en `frontend/src/lib/seo/sitemap.ts`) |
 | Schema Markdown a JSON | `frontend/src/lib/blog/utils.ts` |
 | Schema de blog (Prisma) | `frontend/prisma/schema.prisma` |
+| Estado de los artículos estáticos en la BD | `frontend/src/lib/blog/service.ts` (`persistStaticOverride`) |
+| Artículos retirados y redirecciones 308 | `frontend/src/lib/blog/retired.ts`, `frontend/next.config.ts` |
+| Plantilla de artículo (sin bloque de fuentes genéricas) | `frontend/src/app/blog/[category]/[slug]/page.tsx` |
 | Panel admin blog | `frontend/src/app/api/admin/blog/route.ts` |
 | Edición de post | `frontend/src/app/api/admin/blog/[id]/route.ts` |
 
@@ -120,7 +128,7 @@ author: string (optional, defaults to "Spartan Club")
 - [x] `qa:content:validate` pasa en CI — `scripts/validate-blog-content.js`
 - [x] `qa:images:validate` pasa en CI — `scripts/validate-image-urls.js`
 - [x] Datos estáticos generados en build — `frontend/src/lib/blog/static-data.ts`
-- [x] Sitemap dinámico funcional — `frontend/src/app/sitemap.ts`
+- [x] Sitemap dinámico funcional — `frontend/src/app/seo/sitemap/route.ts`
 - [x] ADR de migración estática — `docs/adr/003-blog-static-migration.md`
 - [x] Contratos de API documentados — `docs/specs/api-contracts/blog.md`
 - [ ] Scheduling de publicación (backlog)

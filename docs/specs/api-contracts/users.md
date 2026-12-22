@@ -1,6 +1,6 @@
 # API Contract — Users Profile & Avatar
 
-Implementation: `frontend/src/app/api/users/profile/route.ts`, `frontend/src/app/api/users/avatar/confirm/route.ts`, `frontend/src/app/api/avatar/`
+Implementation: `frontend/src/app/api/users/profile/route.ts`, `frontend/src/app/api/avatar/`
 
 ---
 
@@ -33,10 +33,10 @@ Status: 200
 
 ---
 
-## PATCH /api/users/profile — Update own profile
+## PUT /api/users/profile — Update own profile
 
 ```
-Method: PATCH
+Method: PUT
 Path:   /api/users/profile
 Auth:   Bearer <Firebase ID Token>
 ```
@@ -46,9 +46,12 @@ Auth:   Bearer <Firebase ID Token>
 ```json
 {
   "name": "string (optional)",
-  "avatar_id": "string URL (optional)"
+  "alias": "string (optional)"
 }
 ```
+
+- Solo se guardan `name` y `alias` (F1/S9). `avatar_id` ya no se acepta aquí.
+- `email` no se puede cambiar: si llega distinto del guardado → `400 VALIDATION_ERROR` (`EMAIL_CHANGE_NOT_ALLOWED`); si es el mismo, se ignora. El email es el de la cuenta de Firebase.
 
 ### Response — Success
 
@@ -69,32 +72,9 @@ Status: 200
 
 ---
 
-## POST /api/avatar/presign — Get presigned upload URL
+## POST /api/avatar/presign — RETIRADA (F1/S2, 2026-12-21)
 
-```
-Method: POST
-Path:   /api/avatar/presign
-Auth:   Bearer <Firebase ID Token>
-```
-
-### Request
-
-```json
-{ "contentType": "image/jpeg | image/png | image/webp" }
-```
-
-### Response — Success
-
-```
-Status: 200
-```
-```json
-{
-  "uploadUrl": "https://...s3.amazonaws.com/... (presigned PUT URL)",
-  "publicUrl": "https://... (final CDN URL after upload)",
-  "key": "avatars/user_7_abc123.jpg"
-}
-```
+Firmaba subidas a R2 sin autenticación, con cualquier nombre y tipo. Su único cliente (`AvatarSelector`) no estaba montado en ninguna página, así que se retiró junto con él. Hoy responde 404. Si vuelve a hacer falta: token obligatorio, clave `avatars/<uid>/<uuid>`, solo imagen y tamaño máximo en la firma.
 
 ---
 
@@ -116,27 +96,9 @@ Max size:    5 MB
 
 ---
 
-## POST /api/users/avatar/confirm — Confirm avatar after S3 upload
+## POST /api/users/avatar/confirm — RETIRADA (F1 parte B, 2026-12-21)
 
-```
-Method: POST
-Path:   /api/users/avatar/confirm
-Auth:   Bearer <Firebase ID Token>
-```
-
-### Request
-
-```json
-{ "key": "avatars/user_7_abc123.jpg", "publicUrl": "https://..." }
-```
-
-### Response — Success
-
-```json
-{ "ok": true, "avatar_id": "https://..." }
-```
-
-Updates `User.avatar_id` in DB after the client confirms the S3 upload completed.
+Guardaba como avatar cualquier `object_key` recibido. Su único cliente era `AvatarSelector`, retirado en S2 junto con la firma de subidas; hoy responde 404.
 
 ---
 
@@ -145,6 +107,5 @@ Updates `User.avatar_id` in DB after the client confirms the S3 upload completed
 | Responsibility | Owner |
 |---|---|
 | Auth | `lib/server/firebaseAdmin.ts:verifyIdToken()` |
-| S3 presign | `lib/server/` — AWS SDK `@aws-sdk/s3-request-presigner` |
 | Cloudinary fallback | `lib/storage.ts` |
 | Profile update | `prisma.user.update()` in route handler |

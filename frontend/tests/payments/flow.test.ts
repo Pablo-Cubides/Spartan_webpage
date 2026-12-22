@@ -2,20 +2,10 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
-import dotenv from 'dotenv';
-import path from 'path';
-import { fileURLToPath } from 'url';
+import { requireTestDatabase } from '../test-env';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-// Load env vars BEFORE importing app code
-dotenv.config({ path: path.resolve(__dirname, '../../.env.local'), override: true });
-
-const databaseUrl = process.env.DATABASE_URL;
-if (!databaseUrl) {
-  throw new Error('DATABASE_URL is required');
-}
+// Solo una BD de pruebas explícita (TEST_DATABASE_URL), nunca la de .env.local (F1/1c)
+const databaseUrl = requireTestDatabase();
 const prisma = new PrismaClient({
   adapter: new PrismaPg(new Pool({ connectionString: databaseUrl })),
 });
