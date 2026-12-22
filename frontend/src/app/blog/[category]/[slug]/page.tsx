@@ -94,7 +94,7 @@ export async function generateMetadata({
   const post = await getPublicBlogArticleBySlug(slug, category);
 
   if (!post || post.category_slug !== category) {
-    return { title: "Artículo no encontrado | Triarvon Club" };
+    return { title: "Artículo no encontrado | Triarvon" };
   }
 
   const postUrl = `${BASE_URL}/blog/${category}/${slug}`;
@@ -103,18 +103,18 @@ export async function generateMetadata({
     title: { absolute: fitTitle(post.title) },
     description: post.excerpt || undefined,
     keywords: post.keywords || [],
-    authors: [{ name: post.author?.name || "Triarvon Club" }],
+    authors: [{ name: post.author?.name || "Triarvon" }],
     openGraph: {
       title: fitTitle(post.title),
       description: post.excerpt || undefined,
       url: postUrl,
       type: "article",
       publishedTime: post.published_at,
-      authors: [post.author?.name || "Triarvon Club"],
+      authors: [post.author?.name || "Triarvon"],
       images: post.cover_image
         ? [{ url: post.cover_image, alt: post.title }]
         : [],
-      siteName: "Triarvon Club",
+      siteName: "Triarvon",
     },
     twitter: {
       card: "summary_large_image",
@@ -164,7 +164,7 @@ export default async function BlogPostPage({ params }: PageProps) {
   // Generate schema
   const schema = generateBlogPostingSchema(post, {
     baseUrl: BASE_URL,
-    siteName: "Triarvon Club",
+    siteName: "Triarvon",
     siteImage: `${BASE_URL}/Triarvon/triarvon-favicon-512.png`,
   });
 
@@ -271,10 +271,10 @@ export default async function BlogPostPage({ params }: PageProps) {
               <div className="flex items-center gap-2">
                 <User className="w-4 h-4" />
                 <Link
-                  href={`/autor/${AUTHOR_SLUG(post.author?.name || "Triarvon Club")}`}
+                  href={`/autor/${AUTHOR_SLUG(post.author?.name || "Triarvon")}`}
                   rel="author"
                 >
-                  {post.author?.name || "Triarvon Club"}
+                  {post.author?.name || "Triarvon"}
                 </Link>
               </div>
               {post.published_at && (

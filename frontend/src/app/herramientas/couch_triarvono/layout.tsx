@@ -39,7 +39,7 @@ export const metadata: Metadata = {
         alt: "Coach Triarvon - Coaching con IA",
       },
     ],
-    siteName: "Triarvon Club",
+    siteName: "Triarvon",
   },
   twitter: {
     card: "summary_large_image",
@@ -96,7 +96,7 @@ export default function CoachTriarvonLayout({
     ],
     publisher: {
       "@type": "Organization",
-      name: "Triarvon Club",
+      name: "Triarvon",
       url: BASE_URL,
     },
   };

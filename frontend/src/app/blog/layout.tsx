@@ -1,7 +1,7 @@
 import React from "react";
 
 export const metadata = {
-  title: "Blog - Triarvon Club",
+  title: "Blog - Triarvon",
 };
 
 export default function BlogLayout({ children }: { children: React.ReactNode }) {

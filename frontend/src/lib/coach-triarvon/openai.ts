@@ -96,7 +96,7 @@ export async function processOnboardingMessage(message: string): Promise<{
 }> {
     const client = getOpenAIClient();
 
-    const systemPrompt = `Eres un analizador de perfiles para el Triarvon Club. 
+    const systemPrompt = `Eres un analizador de perfiles para Triarvon. 
 El usuario acaba de describir su vida ideal y qué quiere cambiar.
 Tu tarea es extraer información estructurada de su mensaje.
 
@@ -175,7 +175,7 @@ export async function runStrategistAnalysis(
 }> {
     const client = getOpenAIClient();
 
-    const systemPrompt = `Eres el Estratega Oculto del Triarvon Club.
+    const systemPrompt = `Eres el Estratega Oculto de Triarvon.
 Tu rol es analizar conversaciones y generar guías internas para los coaches.
 Esta información NO se muestra al usuario, es para orientar al coach.
 
@@ -218,7 +218,7 @@ export async function generateCommunityReport(
 ): Promise<string> {
     const client = getOpenAIClient();
 
-    const systemPrompt = `Eres el Analista de Comunidad del Triarvon Club.
+    const systemPrompt = `Eres el Analista de Comunidad de Triarvon.
 Recibes resúmenes anonimizados de conversaciones de múltiples usuarios.
 Tu tarea es identificar patrones y generar un reporte para el administrador.
 

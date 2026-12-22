@@ -352,7 +352,7 @@ function getStaticArticles(): BlogArticle[] {
     category_name: getCategoryEpicName(post.category_slug),
     keywords: post.keywords || [],
     author: {
-      name: post.author?.name || "Triarvon Club",
+      name: post.author?.name || "Triarvon",
       avatar: post.author?.avatar,
     },
     published_at: post.published_at,

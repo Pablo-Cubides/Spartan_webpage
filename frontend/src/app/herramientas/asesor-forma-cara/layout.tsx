@@ -15,15 +15,15 @@ export const metadata: Metadata = {
     "estilos de barba",
     "analisis facial IA",
     "grooming hombre",
-    "triarvon club",
+    "triarvon",
   ],
   openGraph: {
-    title: "Análisis de Barba y Corte de Cabello con IA | Triarvon Club",
+    title: "Análisis de Barba y Corte de Cabello con IA | Triarvon",
     description:
       "Descubre la forma de tu rostro y aprende a destacar tus mejores características con recomendaciones personalizadas.",
     type: "website",
     url: `${BASE_URL}/herramientas/asesor-forma-cara`,
-    siteName: "Triarvon Club",
+    siteName: "Triarvon",
     images: [
       {
         url: `${BASE_URL}/og/asesor-forma-cara.jpg`,
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Análisis de Barba y Corte de Cabello con IA | Triarvon Club",
+    title: "Análisis de Barba y Corte de Cabello con IA | Triarvon",
     description:
       "Descubre la forma de tu rostro y optimiza tu corte de pelo y barba con IA.",
     images: [`${BASE_URL}/og/asesor-forma-cara.jpg`],
@@ -78,7 +78,7 @@ export default function AsesorFormaCaraLayout({
       "Herramienta con IA para clasificar la forma de rostro masculino y sugerir cortes de cabello, barba y accesorios que potencian la simetría facial.",
     publisher: {
       "@type": "Organization",
-      name: "Triarvon Club",
+      name: "Triarvon",
       url: BASE_URL,
     },
   };

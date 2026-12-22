@@ -139,7 +139,7 @@ export async function processOnboardingMessage(message: string): Promise<{
   enabledCoaches: CoachType[];
   summaryResponse: string;
 }> {
-  const systemPrompt = `Eres un analizador de perfiles para el Triarvon Club. 
+  const systemPrompt = `Eres un analizador de perfiles para Triarvon. 
 El usuario acaba de describir su vida ideal y qué quiere cambiar.
 Tu tarea es extraer información estructurada de su mensaje.
 
@@ -226,7 +226,7 @@ export async function runStrategistAnalysis(
   toneAdjustments: string;
   boundaries: string[];
 }> {
-  const systemPrompt = `Eres el Estratega Oculto del Triarvon Club.
+  const systemPrompt = `Eres el Estratega Oculto de Triarvon.
 Tu rol es analizar conversaciones y generar guías internas para los coaches.
 Esta información NO se muestra al usuario, es para orientar al coach.
 
@@ -279,7 +279,7 @@ Responde SOLO con un JSON válido:
 export async function generateCommunityReport(
   anonymizedSummaries: string[],
 ): Promise<string> {
-  const systemPrompt = `Eres el Analista de Comunidad del Triarvon Club.
+  const systemPrompt = `Eres el Analista de Comunidad de Triarvon.
 Recibes resúmenes anonimizados de conversaciones de múltiples usuarios.
 Tu tarea es identificar patrones y generar un reporte para el administrador.
 

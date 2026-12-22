@@ -1,7 +1,7 @@
 
 # Test Suite
 
-This directory contains integration tests for the Triarvon Club application.
+This directory contains integration tests for the Triarvon application.
 
 ## Structure
 

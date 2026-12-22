@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     "desarrollo personal masculino",
   ],
   openGraph: {
-    title: "Blog Triarvon Club | Desarrollo Masculino",
+    title: "Blog Triarvon | Desarrollo Masculino",
     description:
       "Artículos sobre entrenamiento, estilo, mentalidad y productividad para hombres.",
     type: "website",
@@ -48,13 +48,13 @@ export const metadata: Metadata = {
         url: "https://res.cloudinary.com/lv3hwy1f/image/upload/v1793677557/articulos/triarvon/blog-hero.jpg",
         width: 1200,
         height: 630,
-        alt: "Triarvon Club Blog",
+        alt: "Blog de Triarvon",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Blog Triarvon Club",
+    title: "Blog Triarvon",
     description: "Desarrollo masculino integral",
     images: [
       "https://res.cloudinary.com/lv3hwy1f/image/upload/v1793677557/articulos/triarvon/blog-hero.jpg",
@@ -94,7 +94,7 @@ export default async function BlogPage() {
   const blogSchema = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    name: "Blog Triarvon Club",
+    name: "Blog Triarvon",
     description: "Artículos sobre desarrollo masculino integral",
     url: `${BASE_URL}/blog`,
   };

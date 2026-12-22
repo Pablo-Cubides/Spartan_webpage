@@ -427,7 +427,7 @@ curl -X POST "${endpointUrl}" \\
               Gestor de Artículos del Blog
             </h1>
             <span className="px-3 py-1 text-xs font-semibold rounded-full bg-red-500/10 text-red-400 border border-red-500/20">
-              Triarvon Club
+              Triarvon
             </span>
           </div>
           <p className="text-gray-400 text-sm mt-1">
