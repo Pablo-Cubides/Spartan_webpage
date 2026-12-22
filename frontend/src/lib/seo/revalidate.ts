@@ -1,4 +1,5 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { BLOG_CACHE_TAG } from "@/lib/blog/cache-tag";
 
 /**
  * Rutas que sirven /sitemap.xml, /llms.txt y /llms-full.txt. Son el DESTINO de los rewrites de next.config.ts:
@@ -34,6 +35,15 @@ export function revalidateBlogSurfaces(
     paths.add(`/blog/${article.category_slug}`);
     if (article.slug)
       paths.add(`/blog/${article.category_slug}/${article.slug}`);
+  }
+  // Primero la caché de datos (listado y artículos por slug): si no, las páginas se regenerarían con datos viejos.
+  try {
+    revalidateTag(BLOG_CACHE_TAG);
+  } catch (error) {
+    console.error(
+      `[revalidateBlogSurfaces] No se pudo invalidar la etiqueta ${BLOG_CACHE_TAG}:`,
+      error,
+    );
   }
   for (const path of paths) {
     try {

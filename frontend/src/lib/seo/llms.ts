@@ -61,7 +61,10 @@ const oneLine = (text: string | undefined, max = 200) =>
 export async function buildLlmsTxt({
   full = false,
 }: { full?: boolean } = {}): Promise<string> {
-  const articles = await getPublicBlogArticles();
+  // llms-full.txt necesita el texto completo; llms.txt, solo el índice (listado en caché, sin contenido).
+  const articles = await getPublicBlogArticles(undefined, {
+    withContent: full,
+  });
   const lines: string[] = [
     "# Triarvon",
     "",

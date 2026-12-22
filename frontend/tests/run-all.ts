@@ -48,6 +48,8 @@ async function runAllTests() {
     // F3/A2 y A4: informe del coach sin mensajes y registros sin datos personales
     const privacyRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'privacy', 'a2-a4.test.ts')], { stdio: 'inherit', env: process.env });
     if (privacyRun.status !== 0) throw new Error('Privacy A2/A4 test failed');
+    const egressRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'egress.test.ts')], { stdio: 'inherit', env: process.env });
+    if (egressRun.status !== 0) throw new Error('Blog egress test failed');
     // F6/R0-a: el pre-commit no reformatea los archivos modificados
     const hookRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'hooks', 'r0a-format.test.ts')], { stdio: 'inherit', env: process.env });
     if (hookRun.status !== 0) throw new Error('R0-a hook test failed');
