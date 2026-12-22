@@ -85,6 +85,7 @@ Documentar cada variable de entorno: a qué feature pertenece, su nivel de criti
 | `CLOUDINARY_CLOUD_NAME` | `high` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | Subida y transformación de imágenes |
 | `CLOUDINARY_API_KEY` | `high` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | |
 | `CLOUDINARY_API_SECRET` | `critical` | server | [docs/specs/ia-tools/spec.md](ia-tools/spec.md) | **Never log or expose** |
+| `CRON_SECRET` | `critical` | server | [docs/specs/api-contracts/cron.md](api-contracts/cron.md) | Cron de Vercel: borra las fotos de los asesores de más de 24 h (F3/A3). **Never log or expose** |
 
 ---
 
