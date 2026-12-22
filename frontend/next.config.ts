@@ -126,6 +126,8 @@ const nextConfig: NextConfig = {
       { source: "/sitemap.xml", destination: "/seo/sitemap" },
       { source: "/llms.txt", destination: "/seo/llms" },
       { source: "/llms-full.txt", destination: "/seo/llms-full" },
+      // F4/T6: URL canonica del coach servida por la carpeta couch_triarvono (ver redirects).
+      { source: "/herramientas/coach-triarvon", destination: "/herramientas/couch_triarvono" },
     ],
   }),
 
@@ -134,26 +136,14 @@ const nextConfig: NextConfig = {
     ...ARTICLE_REDIRECTS.map((entry) => ({ source: entry.from, destination: entry.to, permanent: true })),
     ...ARTICLE_MOVES.map((entry) => ({ source: entry.from, destination: entry.to, permanent: true })),
     ...TOOL_REDIRECTS.map((entry) => ({ source: entry.from, destination: entry.to, permanent: true })),
-    {
-      source: "/herramientas/couch_spartano",
-      destination: "/herramientas/couch_triarvono",
-      permanent: true,
-    },
-    {
-      source: "/herramientas/coach_spartano",
-      destination: "/herramientas/couch_triarvono",
-      permanent: true,
-    },
-    {
-      source: "/herramientas/coach_triarvono",
-      destination: "/herramientas/couch_triarvono",
-      permanent: true,
-    },
-    {
-      source: "/herramientas/coach-triarvon",
-      destination: "/herramientas/couch_triarvono",
-      permanent: true,
-    },
+    // F4/T6: la URL publica del coach es /herramientas/coach-triarvon. La carpeta sigue siendo couch_triarvono (de
+    // ella cuelgan las API del chat, /herramientas/couch_triarvono/api/*, que no cambian); la pagina vieja redirige.
+    ...[
+      "/herramientas/couch_spartano",
+      "/herramientas/coach_spartano",
+      "/herramientas/coach_triarvono",
+      "/herramientas/couch_triarvono",
+    ].map((source) => ({ source, destination: "/herramientas/coach-triarvon", permanent: true })),
   ],
 
   // Environment variables

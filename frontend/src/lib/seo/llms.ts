@@ -33,7 +33,7 @@ const CATEGORIES: Array<{ slug: string; name: string; description: string }> = [
 const TOOLS = [
   {
     name: "Coach Triarvon",
-    path: "/herramientas/couch_triarvono",
+    path: "/herramientas/coach-triarvon",
     description:
       "Asistente de inteligencia artificial personal para entrenamiento, nutrición, mentalidad y productividad masculina.",
   },

@@ -39,7 +39,7 @@ const HERRAMIENTAS = [
     status: "active",
   },
   {
-    id: "couch_triarvono",
+    id: "coach-triarvon",
     title: "Triarvon Personal Coach",
     description:
       "Un programa personalizado de coaching con IA para alcanzar tus metas en Triarvon. Cuerpo, mentalidad, estilo y productividad.",

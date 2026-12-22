@@ -206,7 +206,7 @@ export async function runF1bBackendTest() {
   const content = [
     '[Fuerza a los 40](/blog/entrenamiento-y-energia-fisica/entrenamiento-fuerza-hombres-40-anos)',
     '[Categoría](https://www.triarvon.com/blog/mentalidad-y-disciplina/)',
-    '[Coach](/herramientas/couch_triarvono#chat)',
+    '[Coach](/herramientas/coach-triarvon#chat)',
     '[Roto](/blog/mentalidad-y-disciplina/disciplina-masculina-habitos-guia-imparable)',
     '<a href="https://triarvon.com/blog/mentalidad-y-disciplina/como-ser-mas-disciplinado-en-la-vida">viejo</a>',
     '[Externo](https://example.com/blog/x) ![img](/images/foto.png) [Autor](/autor/andres-guerrero)',

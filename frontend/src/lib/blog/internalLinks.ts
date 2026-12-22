@@ -30,7 +30,7 @@ const STATIC_PATHS = new Set([
   "/herramientas",
   "/herramientas/asesor-estilo",
   "/herramientas/asesor-forma-cara",
-  "/herramientas/couch_triarvono",
+  "/herramientas/coach-triarvon",
   "/links",
   "/linktree",
   "/nosotros",
@@ -52,8 +52,8 @@ const EXTRA_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   "/herramientas/couch_spartano",
   "/herramientas/coach_spartano",
   "/herramientas/coach_triarvono",
-  "/herramientas/coach-triarvon",
-].map((from) => ({ from, to: "/herramientas/couch_triarvono" }));
+  "/herramientas/couch_triarvono",
+].map((from) => ({ from, to: "/herramientas/coach-triarvon" }));
 
 /** Devuelve las URL de enlaces Markdown `[texto](url)` y HTML `href="url"` del contenido. */
 export function extractLinks(content: string): string[] {

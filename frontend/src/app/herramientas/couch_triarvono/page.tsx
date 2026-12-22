@@ -215,7 +215,7 @@ export default function CoachTriarvonPage() {
             { label: "Herramientas", href: "/herramientas" },
             {
               label: "Coach Triarvon",
-              href: "/herramientas/couch_triarvono",
+              href: "/herramientas/coach-triarvon",
               current: true,
             },
           ]}

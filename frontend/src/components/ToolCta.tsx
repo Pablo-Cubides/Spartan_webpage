@@ -31,7 +31,7 @@ const STYLE: Tool = {
 };
 
 const COACH: Tool = {
-  href: "/herramientas/couch_triarvono",
+  href: "/herramientas/coach-triarvon",
   name: "Coach Triarvon",
   cta: "Hablar con el coach",
   heading: "Convierte esto en un plan para tu semana",

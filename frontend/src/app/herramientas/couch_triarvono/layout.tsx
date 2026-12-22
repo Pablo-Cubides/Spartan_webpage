@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     description:
       "5 coaches especializados: Cuerpo, Estilo, Mentalidad, Productividad. Transformación masculina con IA.",
     type: "website",
-    url: `${BASE_URL}/herramientas/couch_triarvono`,
+    url: `${BASE_URL}/herramientas/coach-triarvon`,
     images: [
       {
         url: `${BASE_URL}/og/triarvon-default.jpg`,
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
     images: [`${BASE_URL}/og/triarvon-default.jpg`],
   },
   alternates: {
-    canonical: `${BASE_URL}/herramientas/couch_triarvono`,
+    canonical: `${BASE_URL}/herramientas/coach-triarvon`,
   },
   robots: {
     index: true,
@@ -108,7 +108,7 @@ export default function CoachTriarvonLayout({
       <div className="bg-[#0a0a0a] min-h-screen">{children}</div>
       <ToolSeoContent
         name={"el Coach Triarvon"}
-        path={"/herramientas/couch_triarvono"}
+        path={"/herramientas/coach-triarvon"}
         baseUrl={BASE_URL}
         intro={
           "El Coach Triarvon es un asistente de inteligencia artificial para hombres de habla hispana que quieren mejorar su cuerpo, su estilo, su mentalidad y su productividad. Funciona como un chat: eliges el área en la que quieres trabajar y recibes orientación práctica, rutinas y hábitos para aplicar desde hoy."
