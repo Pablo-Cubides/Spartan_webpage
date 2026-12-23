@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 /**
@@ -43,7 +43,7 @@ async function run() {
     assert.ok(a.content.length > 2000, `${a.slug}: contenido completo`)
     assert.ok(!Number.isNaN(Date.parse(a.published_at)), `${a.slug}: fecha de publicación`)
     assert.ok(a.updated_at && Date.parse(a.updated_at) >= Date.parse(a.published_at), `${a.slug}: última modificación real, no anterior a la publicación`)
-    assert.ok(a.cover_image === undefined || a.cover_image.startsWith('https://res.cloudinary.com/'), `${a.slug}: portada en Cloudinary`)
+    assert.ok(a.cover_image && (a.cover_image.startsWith('https://res.cloudinary.com/') || a.cover_image === '/og/triarvon-default.jpg'), `${a.slug}: portada (la suya en Cloudinary o la por defecto)`)
     assert.equal(a.author.name, 'Andrés Guerrero')
   }
 
@@ -63,6 +63,13 @@ async function run() {
   const [category, slug] = EXPECTED[0].split('/')
   assert.equal((await service.getPublicBlogArticleBySlug(slug, category))?.slug, slug)
   assert.deepEqual(dbAccesses, [], 'Ninguna lectura pública consultó la BD')
+  // El artículo sin portada propia (decisión 23-dic): la por defecto, que existe, y en el schema como URL absoluta
+  const coach = posts.find((p) => p.slug.startsWith('coach-espartano-ia-'))!
+  assert.equal(coach.cover_image, service.DEFAULT_BLOG_COVER)
+  assert.ok(existsSync(path.join(process.cwd(), 'public', service.DEFAULT_BLOG_COVER)), 'la portada por defecto existe en public/')
+  const { generateBlogPostingSchema } = await import('../../src/lib/blog/schema-generator')
+  const coachSchema = generateBlogPostingSchema((await service.getPublicBlogArticleBySlug(coach.slug, coach.category_slug)) as unknown as Record<string, unknown>, { baseUrl: 'https://www.triarvon.com', siteName: 'Triarvon', siteImage: 'x' }) as unknown as { image: string[] }
+  assert.deepEqual(coachSchema.image, ['https://www.triarvon.com/og/triarvon-default.jpg'], 'schema: portada por defecto como URL absoluta')
 
   // 3. Fecha futura: fuera de todo hasta su fecha; al llegar, aparece solo (sin desplegar)
   const future = {
