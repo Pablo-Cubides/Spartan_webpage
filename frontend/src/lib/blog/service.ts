@@ -9,6 +9,7 @@ import { prisma } from "../server/prisma";
 import { isRetiredSlug } from "./retired";
 import { rewriteRetiredLinks } from "./rewriteLinks";
 import { BLOG_CACHE_TAG } from "./cache-tag";
+import { isBuildPhase } from "../server/db-availability";
 
 export interface BlogArticle {
   id: number | string;
@@ -106,10 +107,11 @@ const FULL_SELECT = { ...SUMMARY_SELECT, content: true } as const;
 function withBlogCache<A extends unknown[], R>(
   fn: (...args: A) => Promise<R>,
   key: string,
+  revalidate: number = REVALIDATE_SECONDS,
 ): (...args: A) => Promise<R> {
   const cached = unstable_cache(fn, [key], {
     tags: [BLOG_CACHE_TAG],
-    revalidate: REVALIDATE_SECONDS,
+    revalidate,
   });
   return async (...args: A) => {
     try {
@@ -143,6 +145,51 @@ function shouldPropagateDbError(): boolean {
   const production =
     process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
   return production && Boolean(process.env.DATABASE_URL);
+}
+
+/**
+ * Modo degradado sin BD (23-dic-2026; Supabase corta el tráfico hasta el 18-ene-2027).
+ *
+ * - Durante `next build`, si la BD no responde, lo público se construye con los artículos del código (static-data):
+ *   el build pasa y el blog, el sitemap y llms no dan 5xx. Lo degradado NO se guarda en la caché de datos (el error
+ *   sale de unstable_cache y se recoge fuera) y baja el revalidate de la página a DEGRADED_REVALIDATE_SECONDS, así que
+ *   en cuanto vuelva la BD la siguiente regeneración trae la versión completa.
+ * - En ejecución (regeneración ISR o petición), el error se propaga, como desde #44: Next sigue sirviendo la copia
+ *   buena que ya tenía y no la pisa; si no tenía copia (un artículo que solo está en la BD), responde 500 sin caché.
+ */
+export const DEGRADED_REVALIDATE_SECONDS = 60;
+
+/** Artículos del código, en una entrada de caché de 60 s: leerla baja el revalidate de la página que la usa. */
+const getDegradedStaticArticles = withBlogCache(
+  async () => sortByPublishedDesc(getStaticArticles()),
+  "blog-degraded-static-v1",
+  DEGRADED_REVALIDATE_SECONDS,
+);
+
+async function readOrDegrade<T>(
+  where: string,
+  load: () => Promise<T>,
+  degraded: () => Promise<T>,
+): Promise<{ value: T; degraded: boolean }> {
+  try {
+    return { value: await load(), degraded: false };
+  } catch (error) {
+    // En el build no hay copia buena que conservar: sin la versión del código, el build fallaría
+    if (!isBuildPhase()) throw error;
+    console.warn(
+      `[BlogService:${where}] BD no disponible durante el build: se usan los artículos del código (revalidate ${DEGRADED_REVALIDATE_SECONDS} s).`,
+      error instanceof Error ? error.message : error,
+    );
+    return { value: await degraded(), degraded: true };
+  }
+}
+
+function sortByPublishedDesc(articles: BlogArticle[]): BlogArticle[] {
+  return [...articles].sort((a, b) => {
+    const timeA = new Date(a.published_at || a.created_at).getTime();
+    const timeB = new Date(b.published_at || b.created_at).getTime();
+    return timeB - timeA;
+  });
 }
 
 const LOCAL_STORAGE_PATH = path.join(
@@ -482,13 +529,8 @@ export async function getAllUnifiedArticles({
     map.set(item.slug, item);
   }
 
-  const all = Array.from(map.values());
   // Sort: most recently published or created first
-  return all.sort((a, b) => {
-    const timeA = new Date(a.published_at || a.created_at).getTime();
-    const timeB = new Date(b.published_at || b.created_at).getTime();
-    return timeB - timeA;
-  });
+  return sortByPublishedDesc(Array.from(map.values()));
 }
 
 /**
@@ -529,11 +571,25 @@ export const getAdminArticles = withBlogCache(
  */
 export async function getPublicBlogArticles(
   categorySlug?: string,
-  { withContent = false }: { withContent?: boolean } = {},
+  options: { withContent?: boolean } = {},
 ): Promise<BlogArticle[]> {
-  const all = withContent
-    ? await getAllUnifiedArticles({ withContent: true })
-    : await getCachedPublicSummaries();
+  return (await getPublicBlogArticlesWithStatus(categorySlug, options))
+    .articles;
+}
+
+/** Como getPublicBlogArticles, y dice si la lista es la degradada (solo los del código, por no haber BD en el build). */
+export async function getPublicBlogArticlesWithStatus(
+  categorySlug?: string,
+  { withContent = false }: { withContent?: boolean } = {},
+): Promise<{ articles: BlogArticle[]; degraded: boolean }> {
+  const { value: all, degraded } = await readOrDegrade(
+    "getPublicBlogArticles",
+    () =>
+      withContent
+        ? getAllUnifiedArticles({ withContent: true })
+        : getCachedPublicSummaries(),
+    () => getDegradedStaticArticles(),
+  );
   const now = new Date().getTime();
 
   const visible = all.filter((article) => {
@@ -553,12 +609,13 @@ export async function getPublicBlogArticles(
     return true;
   });
   // llms-full.txt: los enlaces a URL retiradas salen ya apuntando al destino (ver rewriteLinks.ts)
-  return withContent
+  const articles = withContent
     ? visible.map((article) => ({
         ...article,
         content: rewriteRetiredLinks(article.content),
       }))
     : visible;
+  return { articles, degraded };
 }
 
 /**
@@ -576,9 +633,16 @@ export async function getPublicBlogArticleBySlug(
       "[BlogService:getPublicBlogArticleBySlug] Error al consultar el artículo en PostgreSQL (Prisma):",
       error,
     );
-    // Sin la BD no se sabe si hay una fila que sustituye al estático (p. ej. pausada): 5xx, ni 404 ni el estático
-    if (shouldPropagateDbError()) throw error;
-    found = readLocalArticles().find((p) => p.slug === slug);
+    if (isBuildPhase()) {
+      // Build sin BD: el artículo del código (si lo hay), con revalidate corto (ver readOrDegrade)
+      await getDegradedStaticArticles();
+      found = undefined;
+    } else {
+      // En ejecución: sin la BD no se sabe si hay una fila que sustituye al estático (p. ej. pausada). 5xx: Next
+      // conserva la copia buena que tuviera; nunca un 404 ni el estático en su lugar
+      if (shouldPropagateDbError()) throw error;
+      found = readLocalArticles().find((p) => p.slug === slug);
+    }
   }
   // La fila de la BD sustituye al estático con el mismo slug; si no hay fila, el estático.
   if (!found) found = getStaticArticles().find((p) => p.slug === slug);

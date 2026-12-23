@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/server/prisma";
 import { verifyIdToken } from "@/lib/server/firebaseAdmin";
 import { confirmMercadopagoReturn } from "@/lib/server/mercadopago-payments";
+import { withDbUnavailable } from "@/lib/api/error-handler";
 
 /**
  * Vuelta del comprador desde MercadoPago (/credits?status=success&payment_id=…). Confirma la compra con la misma
  * función que el webhook, consultando el pago en MercadoPago con el token del servidor; nada de lo que manda el
  * navegador decide el resultado salvo qué pago consultar. Idempotente: si el webhook ya la completó, responde igual.
  */
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   const authorization = request.headers.get("authorization") || "";
   if (!authorization.startsWith("Bearer "))
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -81,3 +82,6 @@ export async function POST(request: Request) {
     { headers: { "Cache-Control": "no-store" } },
   );
 }
+
+// BD no disponible (modo degradado): 503 con Retry-After, sin caché
+export const POST = withDbUnavailable(handlePOST);

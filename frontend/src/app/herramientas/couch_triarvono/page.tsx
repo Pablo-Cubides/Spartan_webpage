@@ -25,11 +25,27 @@ import {
 } from "./components";
 
 type PageState =
-  "loading" | "video" | "onboarding" | "profile-summary" | "chat";
+  | "loading"
+  | "video"
+  | "onboarding"
+  | "profile-summary"
+  | "chat"
+  | "unavailable";
 
 export default function CoachTriarvonPage() {
   const { user, loading: authLoading } = useAuth();
   const [pageState, setPageState] = useState<PageState>("loading");
+  // BD no disponible (503): mensaje en lugar de mandar al onboarding
+  const [unavailableMessage, setUnavailableMessage] = useState<string | null>(
+    null,
+  );
+  const showUnavailable = (message?: string) => {
+    setUnavailableMessage(
+      message ||
+        "El servicio no está disponible temporalmente. Vuelve a intentarlo en unos minutos.",
+    );
+    setPageState("unavailable");
+  };
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
   const [summaryResponse, setSummaryResponse] = useState("");
 
@@ -85,7 +101,12 @@ export default function CoachTriarvonPage() {
           headers: { Authorization: `Bearer ${token}` },
         });
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
+
+        if (res.status === 503) {
+          showUnavailable(data.message);
+          return;
+        }
 
         if (!data.hasProfile || !data.onboardingDone) {
           setPageState("onboarding");
@@ -166,7 +187,11 @@ export default function CoachTriarvonPage() {
       const res = await fetch("/herramientas/couch_triarvono/api/coaches", {
         headers: { Authorization: `Bearer ${token}` },
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 503) {
+        showUnavailable(data.message);
+        return;
+      }
       chatState.setCoaches(data.coaches || []);
       chatState.updateCredits({
         credits: data.credits || 5,
@@ -224,6 +249,18 @@ export default function CoachTriarvonPage() {
         <h1 className="sr-only">Coach Triarvon - Tu Entrenador IA Personal</h1>
 
         {/* Loading State */}
+        {pageState === "unavailable" && (
+          <div
+            role="alert"
+            className="flex flex-col items-center justify-center min-h-[60vh] p-8 text-center"
+          >
+            <h2 className="text-3xl font-black text-white mb-4">
+              Coach Triarvon no está disponible ahora
+            </h2>
+            <p className="max-w-xl text-gray-300">{unavailableMessage}</p>
+          </div>
+        )}
+
         {pageState === "loading" && (
           <div className="flex items-center justify-center min-h-[60vh]">
             <div className="animate-spin rounded-full h-12 w-12 border-t-4 border-[#D32F2F]" />

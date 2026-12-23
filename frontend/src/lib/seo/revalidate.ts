@@ -16,6 +16,10 @@ export const SEO_FEED_PATHS = [
 export const SEO_FEED_CACHE_CONTROL =
   "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400";
 
+/** Versión degradada (build sin BD, solo los artículos del código): caché de 60 s, para que vuelva sola la completa. */
+export const SEO_FEED_DEGRADED_CACHE_CONTROL =
+  "public, max-age=60, s-maxage=60";
+
 interface ArticleLocation {
   category_slug?: string | null;
   slug?: string | null;

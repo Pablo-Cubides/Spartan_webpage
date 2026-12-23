@@ -4,6 +4,7 @@ import { isBrevoConfigured } from "@/lib/brevo/config";
 import { verifyAdmin } from "@/lib/server/auth";
 import { prisma } from "@/lib/server/prisma";
 import { enforceSimpleRateLimit } from "@/lib/security/requestRateLimit";
+import { withDbUnavailable } from "@/lib/api/error-handler";
 
 function validEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -16,7 +17,7 @@ function maskEmail(email: string): string {
   return `${visible}${"*".repeat(Math.max(1, local.length - 2))}@${domain}`;
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   try {
     const forwardedFor = request.headers.get("x-forwarded-for");
     const ip =
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
   }
 }
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const admin = await verifyAdmin(request);
   if (!admin) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -104,3 +105,9 @@ export async function GET(request: Request) {
     count: data.length,
   });
 }
+
+// BD no disponible (modo degradado): 503 con Retry-After, sin caché
+export const POST = withDbUnavailable(handlePOST);
+
+// BD no disponible (modo degradado): 503 con Retry-After, sin caché
+export const GET = withDbUnavailable(handleGET);

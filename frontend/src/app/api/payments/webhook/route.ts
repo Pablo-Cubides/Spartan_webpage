@@ -8,6 +8,8 @@ import {
   paymentStatus,
   sendPurchaseConfirmationEmail,
 } from "@/lib/server/mercadopago-payments";
+import { dbUnavailableResponse } from "@/lib/api/error-handler";
+import { isDbDown } from "@/lib/server/db-availability";
 
 /**
  * Verify MercadoPago webhook signature
@@ -164,6 +166,8 @@ export async function POST(request: Request) {
       "[Webhook] Processing failed:",
       err instanceof Error ? err.message : "unknown error",
     );
+    // BD no disponible: 503 con Retry-After; cualquier 5xx hace que el proveedor reintente la notificación
+    if (isDbDown(err)) return dbUnavailableResponse(err);
     return NextResponse.json({ error: "webhook_error" }, { status: 500 });
   }
 }

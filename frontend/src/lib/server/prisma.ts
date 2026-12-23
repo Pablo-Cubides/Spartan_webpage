@@ -2,6 +2,11 @@ import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 import { config } from "dotenv";
+import {
+  DB_CONNECT_TIMEOUT_MS,
+  assertDbCircuitClosed,
+  toDbError,
+} from "./db-availability";
 import path from "path";
 
 // Load .env.local in development, sin override (F1/1c): un valor ya definido (shell, pruebas) siempre gana
@@ -38,14 +43,33 @@ function getPrismaClient(): PrismaClient {
     const pool = new Pool({
       connectionString: databaseUrl,
       max: isServerless ? 2 : 10,
-      connectionTimeoutMillis: 10000,
+      connectionTimeoutMillis: DB_CONNECT_TIMEOUT_MS,
     });
     const adapter = new PrismaPg(pool);
-    prismaInstance = global.__prisma ?? new PrismaClient({ adapter });
+    prismaInstance = global.__prisma ?? guardDb(new PrismaClient({ adapter }));
     global.__prisma = prismaInstance;
   }
 
   return prismaInstance;
+}
+
+/**
+ * Guardián de disponibilidad (modo degradado, ver db-availability.ts): con el circuito abierto, la consulta falla al
+ * instante; un fallo de conexión abre el circuito y sale como DbUnavailableError. Los errores de consulta no cambian.
+ */
+function guardDb(client: PrismaClient): PrismaClient {
+  return client.$extends({
+    query: {
+      async $allOperations({ args, query }) {
+        assertDbCircuitClosed();
+        try {
+          return await query(args);
+        } catch (error) {
+          throw toDbError(error);
+        }
+      },
+    },
+  }) as unknown as PrismaClient;
 }
 
 export const prisma = new Proxy({} as PrismaClient, {
