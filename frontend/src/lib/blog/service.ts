@@ -7,6 +7,7 @@ import {
 } from "./static-data";
 import { prisma } from "../server/prisma";
 import { isRetiredSlug } from "./retired";
+import { blogTime } from "./fecha";
 import { rewriteRetiredLinks } from "./rewriteLinks";
 import { BLOG_CACHE_TAG } from "./cache-tag";
 
@@ -157,7 +158,8 @@ function shouldPropagateDbError(): boolean {
  */
 
 /**
- * Si un artículo se ve en la web: publicado, con la fecha ya cumplida y sin ser una copia retirada (redirige).
+ * Si un artículo se ve en la web: «published» o «scheduled», con la fecha ya cumplida (sin zona horaria = hora de
+ * Bogotá, ver lib/blog/fecha.ts) y sin ser una copia retirada (redirige).
  * Uno con fecha futura queda fuera de generateStaticParams, el sitemap y llms, y aparece solo cuando llega su fecha
  * (las páginas se regeneran cada hora como mucho, con dynamicParams), sin desplegar.
  */
@@ -166,15 +168,24 @@ export function isLiveArticle(
   now: number = Date.now(),
 ): boolean {
   if (isRetiredSlug(article.slug)) return false;
-  if (article.status !== "published") return false;
-  const time = new Date(article.published_at).getTime();
+  return isOnlineByStatusAndDate(article, now);
+}
+
+/** «published» o «scheduled» con la fecha ya cumplida (hora de Bogotá si no lleva zona); «paused» y «draft», nunca. */
+function isOnlineByStatusAndDate(
+  article: Pick<BlogArticle, "status" | "published_at">,
+  now: number,
+): boolean {
+  if (article.status !== "published" && article.status !== "scheduled")
+    return false;
+  const time = blogTime(article.published_at);
   return !Number.isNaN(time) && time <= now;
 }
 
 function sortByPublishedDesc(articles: BlogArticle[]): BlogArticle[] {
   return [...articles].sort((a, b) => {
-    const timeA = new Date(a.published_at || a.created_at).getTime();
-    const timeB = new Date(b.published_at || b.created_at).getTime();
+    const timeA = blogTime(a.published_at || a.created_at);
+    const timeB = blogTime(b.published_at || b.created_at);
     return timeB - timeA;
   });
 }
@@ -595,13 +606,13 @@ export function computeBlogMetrics(articles: BlogArticle[]): BlogMetrics {
   let byAgent = 0;
 
   for (const art of articles) {
-    const pubTime = new Date(art.published_at).getTime();
+    // Un «scheduled» cuya fecha ya pasó está en línea: cuenta como publicado
     if (art.status === "paused" || art.status === "draft") {
       paused++;
-    } else if (art.status === "scheduled" || pubTime > now) {
-      scheduled++;
-    } else if (art.status === "published") {
+    } else if (isOnlineByStatusAndDate(art, now)) {
       published++;
+    } else {
+      scheduled++;
     }
 
     if (art.source === "agent") {
