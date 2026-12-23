@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verifyAdmin } from "@/lib/server/auth";
 import { enforceSimpleRateLimit } from "@/lib/security/requestRateLimit";
 import { prisma } from "@/lib/server/prisma";
+import { withDbUnavailable } from "@/lib/api/error-handler";
 
 function sanitizeText(value: string, maxLength: number): string {
   return value
@@ -11,7 +12,7 @@ function sanitizeText(value: string, maxLength: number): string {
     .slice(0, maxLength);
 }
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const url = new URL(request.url);
   const post = url.searchParams.get("post");
 
@@ -43,7 +44,7 @@ export async function GET(request: Request) {
   });
 }
 
-export async function POST(request: Request) {
+async function handlePOST(request: Request) {
   try {
     const forwardedFor = request.headers.get("x-forwarded-for");
     const ip =
@@ -105,7 +106,7 @@ export async function POST(request: Request) {
   }
 }
 
-export async function PATCH(request: Request) {
+async function handlePATCH(request: Request) {
   const admin = await verifyAdmin(request);
   if (!admin)
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -164,3 +165,12 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
   }
 }
+
+// BD no disponible (modo degradado): 503 con Retry-After, sin caché
+export const GET = withDbUnavailable(handleGET);
+
+// BD no disponible (modo degradado): 503 con Retry-After, sin caché
+export const POST = withDbUnavailable(handlePOST);
+
+// BD no disponible (modo degradado): 503 con Retry-After, sin caché
+export const PATCH = withDbUnavailable(handlePATCH);

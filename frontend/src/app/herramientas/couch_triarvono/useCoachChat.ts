@@ -199,7 +199,12 @@ export function useCoachChat(initialCoaches: Coach[]): UseCoachChatReturn {
         }
 
         if (!res.ok) {
-          throw new Error(data.error || "Chat error");
+          // 503: la BD no está disponible; se muestra el mensaje del servidor, no el código
+          throw new Error(
+            res.status === 503 && data.message
+              ? data.message
+              : data.error || "Chat error",
+          );
         }
 
         // Add assistant response

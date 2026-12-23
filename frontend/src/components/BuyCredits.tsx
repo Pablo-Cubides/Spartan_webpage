@@ -114,6 +114,12 @@ export default function BuyCredits() {
         if (res.ok) {
           const data = await res.json();
           setPackages(data.packages || []);
+        } else if (res.status === 503) {
+          const data = await res.json().catch(() => ({}));
+          setError(
+            data.message ||
+              "El servicio no está disponible temporalmente. Vuelve a intentarlo en unos minutos.",
+          );
         } else {
           setError("Error al cargar los paquetes");
         }
@@ -189,8 +195,12 @@ export default function BuyCredits() {
           setError("No se pudo obtener la URL de pago");
         }
       } else {
-        const errorData = await response.json();
-        setError(errorData.error || "Error al procesar la compra");
+        const errorData = await response.json().catch(() => ({}));
+        setError(
+          response.status === 503 && errorData.message
+            ? errorData.message
+            : errorData.error || "Error al procesar la compra",
+        );
       }
     } catch {
       setError("Error de conexión");

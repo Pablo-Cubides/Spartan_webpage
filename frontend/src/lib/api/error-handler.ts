@@ -5,6 +5,11 @@
 
 import { NextResponse, NextRequest } from "next/server";
 import { z } from "zod";
+import {
+  DB_UNAVAILABLE_HEADERS,
+  dbUnavailableBody,
+  isDbDown,
+} from "@/lib/server/db-availability";
 
 export interface ApiErrorResponse {
   error: string;
@@ -62,6 +67,36 @@ export class ConflictError extends ApiError {
 }
 
 /**
+ * Para rutas que no usan withErrorHandler: si la BD no está disponible, 503 con Retry-After y sin caché; cualquier
+ * otro error sigue como antes.
+ */
+export function withDbUnavailable<A extends unknown[]>(
+  handler: (...args: A) => Promise<Response>,
+): (...args: A) => Promise<Response> {
+  return async (...args: A): Promise<Response> => {
+    try {
+      return await handler(...args);
+    } catch (error) {
+      if (isDbDown(error)) return dbUnavailableResponse(error);
+      throw error;
+    }
+  };
+}
+
+/** Respuesta 503 de «BD no disponible». */
+export function dbUnavailableResponse(
+  error?: unknown,
+): NextResponse<ApiErrorResponse> {
+  logError("Database Unavailable", {
+    message: error instanceof Error ? error.message : String(error ?? ""),
+  });
+  return NextResponse.json<ApiErrorResponse>(dbUnavailableBody(), {
+    status: 503,
+    headers: DB_UNAVAILABLE_HEADERS,
+  });
+}
+
+/**
  * Main error handler wrapper for route handlers
  */
 export function withErrorHandler(
@@ -84,6 +119,19 @@ export function handleError(
   req?: NextRequest,
 ): NextResponse<ApiErrorResponse> {
   const timestamp = new Date().toISOString();
+
+  // BD no disponible (modo degradado): 503 con Retry-After y sin caché. Va primero: el mensaje de un fallo de
+  // conexión dice «timeout» (daba 408) o «not found» (el pooler de Supabase; daba 404).
+  if (isDbDown(error)) {
+    logError("Database Unavailable", {
+      message: error instanceof Error ? error.message : String(error),
+      path: req?.nextUrl.pathname,
+    });
+    return NextResponse.json<ApiErrorResponse>(dbUnavailableBody(), {
+      status: 503,
+      headers: DB_UNAVAILABLE_HEADERS,
+    });
+  }
 
   // Handle Zod validation errors
   if (error instanceof z.ZodError) {

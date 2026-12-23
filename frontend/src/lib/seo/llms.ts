@@ -1,4 +1,4 @@
-import { getPublicBlogArticles } from "@/lib/blog/service";
+import { getPublicBlogArticlesWithStatus } from "@/lib/blog/service";
 
 const BASE_URL = (
   process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com"
@@ -58,13 +58,30 @@ const oneLine = (text: string | undefined, max = 200) =>
     .slice(0, max);
 
 /** llms.txt generado desde los articulos publicados: lo lista cada vez, asi nunca queda desactualizado. */
-export async function buildLlmsTxt({
+export async function buildLlmsTxt(
+  options: { full?: boolean } = {},
+): Promise<string> {
+  return (await buildLlms(options)).text;
+}
+
+/** El texto y si es la versión degradada (build sin BD: solo los artículos del código). */
+export async function buildLlms({
   full = false,
-}: { full?: boolean } = {}): Promise<string> {
+}: { full?: boolean } = {}): Promise<{ text: string; degraded: boolean }> {
   // llms-full.txt necesita el texto completo; llms.txt, solo el índice (listado en caché, sin contenido).
-  const articles = await getPublicBlogArticles(undefined, {
-    withContent: full,
-  });
+  const { articles, degraded } = await getPublicBlogArticlesWithStatus(
+    undefined,
+    { withContent: full },
+  );
+  return { text: renderLlms(articles, full), degraded };
+}
+
+function renderLlms(
+  articles: Awaited<
+    ReturnType<typeof getPublicBlogArticlesWithStatus>
+  >["articles"],
+  full: boolean,
+): string {
   const lines: string[] = [
     "# Triarvon",
     "",

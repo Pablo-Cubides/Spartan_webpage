@@ -7,6 +7,8 @@ import {
 } from "@/lib/server/stripe";
 import sendTemplateEmail, { describeEmailError } from "@/lib/server/email";
 import type Stripe from "stripe";
+import { dbUnavailableResponse } from "@/lib/api/error-handler";
+import { isDbDown } from "@/lib/server/db-availability";
 
 export async function POST(request: Request) {
   try {
@@ -169,6 +171,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
   } catch (err: unknown) {
     console.error("[Stripe Webhook] Error:", err);
+    // BD no disponible: 503 con Retry-After; cualquier 5xx hace que el proveedor reintente la notificación
+    if (isDbDown(err)) return dbUnavailableResponse(err);
     return NextResponse.json({ error: "webhook_error" }, { status: 500 });
   }
 }

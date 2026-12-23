@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/server/prisma";
 import { verifyIdToken } from "@/lib/server/firebaseAdmin";
+import { withDbUnavailable } from "@/lib/api/error-handler";
 
-export async function GET(request: Request) {
+async function handleGET(request: Request) {
   const authorization = request.headers.get("authorization") || "";
   if (!authorization.startsWith("Bearer "))
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -34,3 +35,6 @@ export async function GET(request: Request) {
     { headers: { "Cache-Control": "no-store" } },
   );
 }
+
+// BD no disponible (modo degradado): 503 con Retry-After, sin caché
+export const GET = withDbUnavailable(handleGET);

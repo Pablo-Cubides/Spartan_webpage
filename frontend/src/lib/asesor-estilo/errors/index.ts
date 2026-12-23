@@ -2,6 +2,8 @@
  * Custom Error Classes for the Application
  */
 
+import { DB_UNAVAILABLE_MESSAGE, isDbDown } from "@/lib/server/db-availability";
+
 export class AppError extends Error {
   constructor(
     message: string,
@@ -140,6 +142,15 @@ export function extractErrorInfo(error: unknown): {
   code: string;
   details?: Record<string, unknown>;
 } {
+  // BD no disponible (modo degradado): 503 con un mensaje que la interfaz puede mostrar tal cual
+  if (isDbDown(error)) {
+    return {
+      message: DB_UNAVAILABLE_MESSAGE,
+      statusCode: 503,
+      code: "SERVICE_UNAVAILABLE",
+    };
+  }
+
   if (error instanceof AppError) {
     return {
       message: error.message,

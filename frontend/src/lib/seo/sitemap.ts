@@ -1,4 +1,7 @@
-import { getPublicBlogArticles, type BlogArticle } from "@/lib/blog/service";
+import {
+  getPublicBlogArticlesWithStatus,
+  type BlogArticle,
+} from "@/lib/blog/service";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
@@ -121,11 +124,20 @@ const latest = (dates: Date[]) =>
 
 /**
  * Mismas URL que el antiguo app/sitemap.ts: páginas fijas, artículos publicados y página del autor.
- * Si la BD falla, el error se propaga (lib/blog/service.ts): la ruta responde 5xx y se sigue sirviendo el sitemap
- * anterior de la caché, en vez de guardar uno con solo la portada.
+ * Si la BD falla en ejecución, el error se propaga (lib/blog/service.ts): la ruta responde 5xx y se sigue sirviendo
+ * el sitemap anterior de la caché, en vez de guardar uno con solo la portada. En el build sin BD, se construye con los
+ * artículos del código (`degraded`) y la ruta lo sirve con caché corta.
  */
 export async function getSitemapEntries(): Promise<SitemapEntry[]> {
-  const blogPosts = await getPublicBlogArticles();
+  return (await getSitemapEntriesWithStatus()).entries;
+}
+
+async function getSitemapEntriesWithStatus(): Promise<{
+  entries: SitemapEntry[];
+  degraded: boolean;
+}> {
+  const { articles: blogPosts, degraded } =
+    await getPublicBlogArticlesWithStatus();
   const postDates = blogPosts.map((post) => ({
     category: post.category_slug,
     date: articleLastModified(post),
@@ -146,7 +158,7 @@ export async function getSitemapEntries(): Promise<SitemapEntry[]> {
     changeFrequency: route.changeFrequency,
     priority: route.priority,
   }));
-  return [
+  const entries = [
     ...staticEntries,
     ...blogPosts.map((post) => ({
       url: `${BASE_URL}/blog/${post.category_slug}/${post.slug}`,
@@ -164,6 +176,7 @@ export async function getSitemapEntries(): Promise<SitemapEntry[]> {
       priority: 0.5,
     },
   ];
+  return { entries, degraded };
 }
 
 const escapeXml = (value: string) =>
@@ -175,12 +188,21 @@ const escapeXml = (value: string) =>
     .replace(/'/g, "&apos;");
 
 export async function buildSitemapXml(): Promise<string> {
-  const entries = await getSitemapEntries();
+  return (await buildSitemap()).xml;
+}
+
+/** El XML y si es la versión degradada (build sin BD: solo los artículos del código). */
+export async function buildSitemap(): Promise<{
+  xml: string;
+  degraded: boolean;
+}> {
+  const { entries, degraded } = await getSitemapEntriesWithStatus();
   const urls = entries.map((entry) => {
     const lastmod = Number.isNaN(entry.lastModified.getTime())
       ? ""
       : `<lastmod>${entry.lastModified.toISOString()}</lastmod>`;
     return `<url><loc>${escapeXml(entry.url)}</loc>${lastmod}<changefreq>${entry.changeFrequency}</changefreq><priority>${entry.priority}</priority></url>`;
   });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+  return { xml, degraded };
 }

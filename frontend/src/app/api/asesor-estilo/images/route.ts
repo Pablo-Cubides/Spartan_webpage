@@ -4,9 +4,10 @@ import {
   deleteUserPhotos,
   getCloudinaryAdmin,
 } from "@/lib/asesor-estilo/photoRetention";
+import { withDbUnavailable } from "@/lib/api/error-handler";
 
 /** «Borrar mis fotos» (F3/A3): borra todas las fotos del asesor con la etiqueta del usuario. Requiere sesión. */
-export async function DELETE(req: Request) {
+async function handleDELETE(req: Request) {
   const auth = req.headers.get("authorization") || "";
   const idToken = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   let uid: string | undefined;
@@ -27,3 +28,6 @@ export async function DELETE(req: Request) {
   const result = await deleteUserPhotos(cld, uid);
   return NextResponse.json(result, { status: result.failed ? 502 : 200 });
 }
+
+// BD no disponible (modo degradado): 503 con Retry-After, sin caché
+export const DELETE = withDbUnavailable(handleDELETE);
