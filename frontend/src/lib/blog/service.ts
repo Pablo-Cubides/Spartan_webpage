@@ -151,7 +151,7 @@ function shouldPropagateDbError(): boolean {
  * Lo público del blog sale del código (23-dic-2026; Supabase corta el tráfico hasta el 18-ene-2027).
  *
  * Los listados, el artículo, generateStaticParams, el sitemap, llms y la portada leen solo los artículos de
- * src/content/blog/articulos.json (vía static-data.ts): ninguna página pública del blog consulta la BD, así que el
+ * src/content/blog/*.md (vía static-data.ts): ninguna página pública del blog consulta la BD, así que el
  * build y las páginas funcionan igual con la BD caída, y el estado (publicado, pausado, fecha) sale del código: un
  * pausado no vuelve a verse aunque no haya BD. La BD queda para el panel y la API del agente (getAdminArticles), que
  * siguen escribiendo en ella, pero eso ya no cambia lo público.

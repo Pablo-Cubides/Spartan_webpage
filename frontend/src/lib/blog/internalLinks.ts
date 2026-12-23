@@ -22,10 +22,9 @@ export interface InternalLinkIssue {
 const SITE_HOSTS = new Set(["triarvon.com", "www.triarvon.com"]);
 
 /** Páginas fijas de src/app (sin las de admin). */
-const STATIC_PATHS = new Set([
+export const STATIC_PATHS = new Set([
   "/",
   "/blog",
-  "/autor",
   "/credits",
   "/herramientas",
   "/herramientas/asesor-estilo",
@@ -48,7 +47,7 @@ const CATEGORY_PATHS = [
 ].map((slug) => `/blog/${slug}`);
 
 /** Redirecciones de next.config.ts que no salen de retired.ts. */
-const EXTRA_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
+export const EXTRA_REDIRECTS: ReadonlyArray<{ from: string; to: string }> = [
   "/herramientas/couch_spartano",
   "/herramientas/coach_spartano",
   "/herramientas/coach_triarvono",

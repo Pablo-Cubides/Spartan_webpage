@@ -152,6 +152,12 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_APP_VERSION: process.env.npm_package_version || "1.0.0",
   },
 
+  // Los artículos del blog se leen de src/content/blog/*.md al generar y al regenerar las páginas (lib/blog/static-data.ts):
+  // tienen que ir dentro de las funciones, también las que regeneran el blog cada 6 h.
+  outputFileTracingIncludes: {
+    "/**/*": ["./src/content/blog/*.md"],
+  },
+
   // Vercel analytics
   experimental: {
     optimizePackageImports: ["@/components", "@/lib"],

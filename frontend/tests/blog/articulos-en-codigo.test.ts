@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 /**
  * Artículos en el código (23-dic-2026; Supabase corta el tráfico hasta el 18-ene-2027; docs/specs/blog-publish/spec.md):
- * - src/content/blog/articulos.json tiene los 30 publicados que estaban en el sitemap de producción, completos;
+ * - src/content/blog/ tiene un archivo .md por artículo: los 30 publicados que estaban en el sitemap de producción;
  * - generateStaticParams, los listados, el artículo, el sitemap y llms salen de ahí sin consultar la BD;
  * - el estado y la fecha salen del código: un artículo con fecha futura queda fuera y aparece solo al llegar su fecha
  *   (dynamicParams y revalidación de 6 h como mucho), sin desplegar.
@@ -29,10 +29,11 @@ async function run() {
   })
 
   // 1. El archivo: los 30 del sitemap, completos y coherentes
-  const file = JSON.parse(readFileSync(path.join(process.cwd(), 'src/content/blog/articulos.json'), 'utf8')) as Array<Record<string, unknown>>
-  const { categories, posts } = await import('../../src/lib/blog/static-data')
+  const { categories, posts, storedArticles: file } = await import('../../src/lib/blog/static-data')
   const { isRetiredSlug } = await import('../../src/lib/blog/retired')
   assert.deepEqual(file.map((a) => `${a.category_slug}/${a.slug}`).sort(), [...EXPECTED].sort(), 'Exactamente los 30 artículos del sitemap de producción')
+  // Y en el mismo orden que tenían en articulos.json (los 18 con fecha 2025-12-14 incluidos): listados, sitemap y llms no cambian
+  assert.deepEqual(file.map((a) => `${a.category_slug}/${a.slug}`), EXPECTED, 'Mismo orden que en articulos.json')
   assert.equal(new Set(file.map((a) => a.id)).size, 30, 'ids únicos (los de su fila en la BD)')
   const categorySlugs = new Set(categories.map((c) => c.slug))
   for (const a of posts) {
@@ -112,7 +113,7 @@ async function run() {
   posts.pop()
   assert.deepEqual(dbAccesses, [], 'Tampoco aquí se consultó la BD')
 
-  console.log(`Code articles: ${posts.length} published from src/content/blog/articulos.json; static params, lists, sitemap and llms without the DB; scheduled ones appear on their date`)
+  console.log(`Code articles: ${posts.length} published from src/content/blog/*.md; static params, lists, sitemap and llms without the DB; scheduled ones appear on their date`)
 }
 
 run().then(

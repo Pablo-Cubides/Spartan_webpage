@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /**
- * Artículos del código (src/content/blog/articulos.json vía static-data.ts): el estado sale del código, la BD ya no
+ * Artículos del código (src/content/blog/*.md vía static-data.ts): el estado sale del código, la BD ya no
  * cambia lo público, retirada con 308 y ediciones del panel que se suman en la BD (docs/specs/blog-publish/spec.md).
  *
  * Se ejecuta el código real del servicio, la página pública, el sitemap y llms. Lo único sustituido es la BD:
