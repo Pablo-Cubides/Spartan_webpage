@@ -23,7 +23,7 @@ Este proyecto incluye plantillas HTML personalizadas con los colores y estilo de
 3. Copia la key y guárdala en tu `.env.local`:
    ```
    BREVO_API_KEY=tu-api-key-aqui
-   BREVO_SENDER_EMAIL=triarvonmarketcol@gmail.com
+   BREVO_SENDER_EMAIL=contacto@triarvon.com
    ```
 
 ### 3. Configurar Dominio de Envío (Opcional pero recomendado)
@@ -92,7 +92,7 @@ Agrega estas variables a tu archivo `.env.local`:
 ```env
 # Brevo Configuration
 BREVO_API_KEY=tu-api-key-de-brevo
-BREVO_SENDER_EMAIL=triarvonmarketcol@gmail.com
+BREVO_SENDER_EMAIL=contacto@triarvon.com
 
 # Template IDs (obtener después de crear las plantillas)
 BREVO_TEMPLATE_WELCOME=1
@@ -171,4 +171,4 @@ Después de modificar, actualiza las plantillas en Brevo copiando el HTML genera
 ## 📞 Soporte
 
 - Documentación Brevo: https://developers.brevo.com
-- Email de soporte: triarvonmarketcol@gmail.com
+- Email de soporte: contacto@triarvon.com

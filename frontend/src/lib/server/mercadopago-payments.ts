@@ -1,5 +1,8 @@
 import { prisma } from "@/lib/server/prisma";
-import sendTemplateEmail, { describeEmailError } from "@/lib/server/email";
+import sendTemplateEmail, {
+  describeEmailError,
+  purchaseTemplateId,
+} from "@/lib/server/email";
 import { MERCADOPAGO_CURRENCY } from "@/lib/server/mercadopago";
 
 /**
@@ -106,8 +109,9 @@ export async function sendPurchaseConfirmationEmail(
     include: { user: true, package: true },
   });
   if (!purchase?.user?.email) return;
+  const templateId = purchaseTemplateId(source);
+  if (templateId === null) return;
   try {
-    const templateId = Number(process.env.BREVO_TEMPLATE_PURCHASE) || 2;
     await sendTemplateEmail(purchase.user.email, templateId, {
       NAME: purchase.user.name || "Triarvon",
       PACKAGE_NAME: purchase.package?.name || "Paquete de Créditos",

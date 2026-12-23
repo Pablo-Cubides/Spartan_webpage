@@ -45,7 +45,7 @@ Stripe sends a `Stripe.Event` object. Raw body (string) must be used for signatu
 3. If `purchase.status !== 'completed'`:
    - Update `status = completed`, `payment_id = session.id`, `completed_at = now`.
    - Increment `user.credits` by `purchase.credits_received`.
-   - Send Brevo email (template `1`).
+   - Send Brevo email with template `BREVO_TEMPLATE_PURCHASE` (no default: when unset, no email and a warning is logged).
 
 ### Payment state machine
 
@@ -104,7 +104,7 @@ Model: Purchase  (frontend/prisma/schema.prisma:~60)
 | Signature verification | `verifyWebhookSignature()` in `lib/server/stripe.ts` |
 | Event dispatch | `switch (event.type)` in route handler |
 | Credit grant | `prisma.user.update({ credits: { increment } })` |
-| Email notification | `lib/server/email.ts` — Brevo template `1` |
+| Email notification | `lib/server/email.ts` — Brevo template `BREVO_TEMPLATE_PURCHASE`, sender «Triarvon» `BREVO_SENDER_EMAIL` |
 
 ## Environment Variables Required
 

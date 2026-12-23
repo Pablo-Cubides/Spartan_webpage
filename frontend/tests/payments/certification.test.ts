@@ -194,14 +194,18 @@ async function main() {
       const url = String(input)
       if (url === 'https://api.brevo.com/v3/smtp/email') {
         brevoCalls++
-        const to = JSON.parse(String(init?.body)).to[0].email
+        const sentBody = JSON.parse(String(init?.body))
+        const to = sentBody.to[0].email
         assert.equal(to, buyer.email, 'el correo de compra va al comprador')
+        assert.equal(sentBody.templateId, 9, 'usa BREVO_TEMPLATE_PURCHASE, sin plantilla fija')
+        assert.equal(sentBody.sender?.name, 'Triarvon', 'remitente explícito')
         return brevoStatus < 300 ? Response.json({ messageId: 'm1' }, { status: brevoStatus }) : new Response(`{"code":"invalid_parameter","message":"email ${to} is not valid"}`, { status: brevoStatus })
       }
       assert.equal(url, 'https://api.mercadopago.com/v1/payments/777777')
       return Response.json({ status: 'approved', external_reference: String(mpPurchaseId), currency_id: 'COP', transaction_amount: 4000 })
     }
     process.env.BREVO_API_KEY = 'brevo_test_local_only'
+    process.env.BREVO_TEMPLATE_PURCHASE = '9'
     console.log = capture; console.error = capture; console.warn = capture
     try {
       const l1Hash = crypto.createHmac('sha256', process.env.MERCADOPAGO_WEBHOOK_SECRET!).update('id:777777;request-id:request-l1;ts:123;').digest('hex')
@@ -218,13 +222,21 @@ async function main() {
       const l1Event = JSON.stringify({ id: `evt_l1_${suffix}`, object: 'event', type: 'checkout.session.completed', data: { object: { id: `cs_l1_${suffix}`, object: 'checkout.session', payment_status: 'paid', currency: 'usd', amount_total: 100, metadata: { purchase_id: String(l1Stripe.id), amount_cents: '100' } } } })
       const l1Signature = stripe.webhooks.generateTestHeaderString({ payload: l1Event, secret: process.env.STRIPE_WEBHOOK_SECRET! })
       assert.equal((await stripeRoute.POST(new Request('http://localhost/api/payments/stripe/webhook', { method: 'POST', headers: { 'stripe-signature': l1Signature }, body: l1Event }))).status, 200)
+      // Sin BREVO_TEMPLATE_PURCHASE no hay plantilla fija: Stripe abona y no llama a Brevo
+      delete process.env.BREVO_TEMPLATE_PURCHASE
+      const l1NoTemplate = await prisma.purchase.create({ data: { user_id: buyer.id, package_id: pack.id, amount_paid: 4000, credits_received: 10, payment_method: 'stripe', payment_id: `cs_l1b_${suffix}`, status: 'pending' } })
+      const l1NoTemplateEvent = JSON.stringify({ id: `evt_l1b_${suffix}`, object: 'event', type: 'checkout.session.completed', data: { object: { id: `cs_l1b_${suffix}`, object: 'checkout.session', payment_status: 'paid', currency: 'usd', amount_total: 100, metadata: { purchase_id: String(l1NoTemplate.id), amount_cents: '100' } } } })
+      const l1NoTemplateSignature = stripe.webhooks.generateTestHeaderString({ payload: l1NoTemplateEvent, secret: process.env.STRIPE_WEBHOOK_SECRET! })
+      assert.equal((await stripeRoute.POST(new Request('http://localhost/api/payments/stripe/webhook', { method: 'POST', headers: { 'stripe-signature': l1NoTemplateSignature }, body: l1NoTemplateEvent }))).status, 200)
     } finally {
       console.log = originalLog; console.error = originalError; console.warn = originalWarn
       globalThis.fetch = fetchBefore
       delete process.env.BREVO_API_KEY
+      delete process.env.BREVO_TEMPLATE_PURCHASE
     }
-    assert.equal(brevoCalls, 3, 'se intentaron los 3 correos de compra')
-    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: buyer.id } })).credits, 30)
+    assert.equal(brevoCalls, 3, 'se intentaron los 3 correos de compra con plantilla, y ninguno sin ella')
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: buyer.id } })).credits, 40)
+    assert.ok(lines.some(l => l.includes('[Stripe Webhook] BREVO_TEMPLATE_PURCHASE no está configurada')), 'sin plantilla queda el aviso')
     assert.ok(lines.some(l => l.includes('email sent for purchase')), 'se registra el envío (por id de compra)')
     assert.ok(lines.some(l => l.includes('Failed to send email for purchase') && l.includes('[email]')), 'se registra el fallo, con la dirección limpia')
     const leaked = lines.filter(l => l.includes(buyer.email))

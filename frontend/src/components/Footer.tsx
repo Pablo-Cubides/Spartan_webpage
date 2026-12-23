@@ -176,6 +176,15 @@ export default function Footer() {
               </svg>
             </a>
           </div>
+          <p className="text-gray-200 text-sm mt-3">
+            Escríbenos a{" "}
+            <a
+              href="mailto:contacto@triarvon.com"
+              className="text-white underline-offset-2 hover:underline"
+            >
+              contacto@triarvon.com
+            </a>
+          </p>
         </div>
       </div>
       <div className="border-t border-[#303030] py-4 text-center text-gray-300 text-xs bg-[#141414]">

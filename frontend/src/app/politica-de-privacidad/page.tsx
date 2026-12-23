@@ -40,7 +40,7 @@ export default function PrivacidadPage() {
           <strong className="text-white">Responsable del Tratamiento:</strong>{" "}
           Andrés Guerrero / Triarvon •{" "}
           <strong className="text-white">Correo Oficial de Privacidad:</strong>{" "}
-          triarvonmarket@gmail.com
+          contacto@triarvon.com
         </p>
 
         <div className="bg-[#181a1d] p-6 rounded-lg border border-gray-800">
@@ -102,8 +102,8 @@ export default function PrivacidadPage() {
           <li>
             <strong>Compras:</strong> importe, créditos recibidos, método de
             pago, identificador del pago y su estado. Los datos de tu tarjeta
-            los gestiona la pasarela de pago (MercadoPago); nosotros no
-            los recibimos.
+            los gestiona la pasarela de pago (MercadoPago); nosotros no los
+            recibimos.
           </li>
         </ul>
 
@@ -151,10 +151,10 @@ export default function PrivacidadPage() {
             exista.
           </li>
           <li>
-            <strong>Fotos de los asesores:</strong> se borran solas en 24
-            horas (la limpieza se hace una vez al día, así que pueden durar
-            hasta 48 horas). Con la sesión iniciada puedes borrarlas antes con
-            «Borrar mis fotos ahora», en cada asesor.
+            <strong>Fotos de los asesores:</strong> se borran solas en 24 horas
+            (la limpieza se hace una vez al día, así que pueden durar hasta 48
+            horas). Con la sesión iniciada puedes borrarlas antes con «Borrar
+            mis fotos ahora», en cada asesor.
           </li>
           <li>
             <strong>Datos enviados a Google Gemini:</strong> según las
@@ -203,8 +203,7 @@ export default function PrivacidadPage() {
             solo si aceptas las cookies analíticas.
           </li>
           <li>
-            <strong>MercadoPago:</strong> cobra las
-            compras de créditos.
+            <strong>MercadoPago:</strong> cobra las compras de créditos.
           </li>
           <li>
             <strong>Brevo:</strong> envía los correos de compra y la newsletter.
@@ -269,7 +268,7 @@ export default function PrivacidadPage() {
           Para cualquier consulta, aclaración o solicitud relacionada con esta
           Política de Privacidad o el tratamiento de tus datos personales,
           puedes escribirnos directamente a:{" "}
-          <strong className="text-white">triarvonmarket@gmail.com</strong>.
+          <strong className="text-white">contacto@triarvon.com</strong>.
           Respondemos en los plazos indicados en la sección 6.
         </p>
 
