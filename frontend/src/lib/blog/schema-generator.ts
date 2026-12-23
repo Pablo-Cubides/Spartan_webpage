@@ -37,7 +37,14 @@ export function generateBlogPostingSchema(
     "@type": "BlogPosting",
     headline: typedPost.meta_title || typedPost.title,
     description: typedPost.meta_description || typedPost.excerpt,
-    image: typedPost.cover_image ? [typedPost.cover_image] : [],
+    // Una portada local (p. ej. la por defecto, /og/triarvon-default.jpg) se da como URL absoluta
+    image: typedPost.cover_image
+      ? [
+          String(typedPost.cover_image).startsWith("/")
+            ? `${options.baseUrl}${typedPost.cover_image}`
+            : typedPost.cover_image,
+        ]
+      : [],
     datePublished: pubDate.toISOString(),
     dateModified: modDate.toISOString(),
     ...((typedPost.author as Record<string, unknown> | null) && {

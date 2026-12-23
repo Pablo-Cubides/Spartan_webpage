@@ -16,7 +16,8 @@ import {
 } from "@/lib/blog/service";
 
 export const dynamicParams = true;
-export const revalidate = 60;
+// Sin BD: el contenido sale del código. Cada hora como mucho, para que un artículo con fecha futura aparezca solo.
+export const revalidate = 3600;
 
 interface PageProps {
   params: Promise<{
@@ -149,7 +150,8 @@ export default async function BlogPostPage({ params }: PageProps) {
     meta_title: foundPost.title,
     meta_description: foundPost.excerpt,
     published_at: new Date(foundPost.published_at),
-    updated_at: new Date(foundPost.published_at),
+    // Fecha real de la última modificación (dateModified del schema); sin ella, la de publicación
+    updated_at: new Date(foundPost.updated_at || foundPost.published_at),
     is_published: true,
     author: { name: foundPost.author.name, avatar_id: null },
   };

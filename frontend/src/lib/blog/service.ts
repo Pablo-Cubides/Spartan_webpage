@@ -9,7 +9,6 @@ import { prisma } from "../server/prisma";
 import { isRetiredSlug } from "./retired";
 import { rewriteRetiredLinks } from "./rewriteLinks";
 import { BLOG_CACHE_TAG } from "./cache-tag";
-import { isBuildPhase } from "../server/db-availability";
 
 export interface BlogArticle {
   id: number | string;
@@ -148,40 +147,28 @@ function shouldPropagateDbError(): boolean {
 }
 
 /**
- * Modo degradado sin BD (23-dic-2026; Supabase corta el tráfico hasta el 18-ene-2027).
+ * Lo público del blog sale del código (23-dic-2026; Supabase corta el tráfico hasta el 18-ene-2027).
  *
- * - Durante `next build`, si la BD no responde, lo público se construye con los artículos del código (static-data):
- *   el build pasa y el blog, el sitemap y llms no dan 5xx. Lo degradado NO se guarda en la caché de datos (el error
- *   sale de unstable_cache y se recoge fuera) y baja el revalidate de la página a DEGRADED_REVALIDATE_SECONDS, así que
- *   en cuanto vuelva la BD la siguiente regeneración trae la versión completa.
- * - En ejecución (regeneración ISR o petición), el error se propaga, como desde #44: Next sigue sirviendo la copia
- *   buena que ya tenía y no la pisa; si no tenía copia (un artículo que solo está en la BD), responde 500 sin caché.
+ * Los listados, el artículo, generateStaticParams, el sitemap, llms y la portada leen solo los artículos de
+ * src/content/blog/articulos.json (vía static-data.ts): ninguna página pública del blog consulta la BD, así que el
+ * build y las páginas funcionan igual con la BD caída, y el estado (publicado, pausado, fecha) sale del código: un
+ * pausado no vuelve a verse aunque no haya BD. La BD queda para el panel y la API del agente (getAdminArticles), que
+ * siguen escribiendo en ella, pero eso ya no cambia lo público.
  */
-export const DEGRADED_REVALIDATE_SECONDS = 60;
 
-/** Artículos del código, en una entrada de caché de 60 s: leerla baja el revalidate de la página que la usa. */
-const getDegradedStaticArticles = withBlogCache(
-  async () => sortByPublishedDesc(getStaticArticles()),
-  "blog-degraded-static-v1",
-  DEGRADED_REVALIDATE_SECONDS,
-);
-
-async function readOrDegrade<T>(
-  where: string,
-  load: () => Promise<T>,
-  degraded: () => Promise<T>,
-): Promise<{ value: T; degraded: boolean }> {
-  try {
-    return { value: await load(), degraded: false };
-  } catch (error) {
-    // En el build no hay copia buena que conservar: sin la versión del código, el build fallaría
-    if (!isBuildPhase()) throw error;
-    console.warn(
-      `[BlogService:${where}] BD no disponible durante el build: se usan los artículos del código (revalidate ${DEGRADED_REVALIDATE_SECONDS} s).`,
-      error instanceof Error ? error.message : error,
-    );
-    return { value: await degraded(), degraded: true };
-  }
+/**
+ * Si un artículo se ve en la web: publicado, con la fecha ya cumplida y sin ser una copia retirada (redirige).
+ * Uno con fecha futura queda fuera de generateStaticParams, el sitemap y llms, y aparece solo cuando llega su fecha
+ * (las páginas se regeneran cada hora como mucho, con dynamicParams), sin desplegar.
+ */
+export function isLiveArticle(
+  article: Pick<BlogArticle, "slug" | "status" | "published_at">,
+  now: number = Date.now(),
+): boolean {
+  if (isRetiredSlug(article.slug)) return false;
+  if (article.status !== "published") return false;
+  const time = new Date(article.published_at).getTime();
+  return !Number.isNaN(time) && time <= now;
 }
 
 function sortByPublishedDesc(articles: BlogArticle[]): BlogArticle[] {
@@ -368,8 +355,9 @@ async function staticOverrideBase(
 
 /** «static-N» (id del artículo en static-data.ts) → su slug; null si no es un id de estático. */
 export function staticSlugForId(id: string): string | null {
-  if (!/^static-\d+$/.test(id)) return null;
-  return getStaticArticles().find((s) => s.id === id)?.slug ?? null;
+  const match = /^static-(\d+)$/.exec(id);
+  if (!match) return null;
+  return staticPosts.find((s) => s.id === Number(match[1]))?.slug ?? null;
 }
 
 /**
@@ -389,7 +377,7 @@ export function findAdminArticle(
 // Transform static posts to unified BlogArticle format
 function getStaticArticles(): BlogArticle[] {
   return staticPosts.map((post) => ({
-    id: `static-${post.id}`,
+    id: post.id,
     slug: post.slug,
     title: post.title,
     content: post.content,
@@ -404,7 +392,8 @@ function getStaticArticles(): BlogArticle[] {
     },
     published_at: post.published_at,
     created_at: post.published_at,
-    status: "published",
+    ...(post.updated_at ? { updated_at: post.updated_at } : {}),
+    status: post.status,
     source: "static",
     reading_time: calculateReadingTime(post.content),
   }));
@@ -534,27 +523,6 @@ export async function getAllUnifiedArticles({
 }
 
 /**
- * Get PUBLIC articles (only status === 'published' and date <= NOW)
- */
-/** Listado público en caché: sin `content` en los artículos de la BD (los estáticos lo traen de memoria, sin BD). */
-const getCachedPublicSummaries = withBlogCache(
-  () => getAllUnifiedArticles({ withContent: false }),
-  "blog-public-summaries-v2",
-);
-
-/** Artículo de la BD por slug, en caché: una fila con su contenido, o null si no está en la BD. */
-const getCachedDbArticleBySlug = withBlogCache(
-  async (slug: string): Promise<BlogArticle | null> => {
-    const row = await prismaBlog.blogPost.findUnique({
-      where: { slug },
-      select: FULL_SELECT,
-    });
-    return row ? dbRowToArticle(row) : null;
-  },
-  "blog-article-by-slug-v2",
-);
-
-/**
  * Lista COMPLETA (con contenido, todos los estados) para el panel y la API del agente, en caché con la misma etiqueta
  * BLOG_CACHE_TAG: N llamadas = 0 consultas hasta la siguiente escritura (POST/PATCH/DELETE llaman a
  * revalidateBlogSurfaces → revalidateTag). Nada de lo guardado depende de quién llama: la autenticación la hace cada
@@ -577,37 +545,20 @@ export async function getPublicBlogArticles(
     .articles;
 }
 
-/** Como getPublicBlogArticles, y dice si la lista es la degradada (solo los del código, por no haber BD en el build). */
+/**
+ * Como getPublicBlogArticles. `degraded` se mantiene por compatibilidad (sitemap y llms eligen la caché con él): desde
+ * que lo público sale del código siempre es false.
+ */
 export async function getPublicBlogArticlesWithStatus(
   categorySlug?: string,
   { withContent = false }: { withContent?: boolean } = {},
 ): Promise<{ articles: BlogArticle[]; degraded: boolean }> {
-  const { value: all, degraded } = await readOrDegrade(
-    "getPublicBlogArticles",
-    () =>
-      withContent
-        ? getAllUnifiedArticles({ withContent: true })
-        : getCachedPublicSummaries(),
-    () => getDegradedStaticArticles(),
+  const now = Date.now();
+  const visible = sortByPublishedDesc(getStaticArticles()).filter(
+    (article) =>
+      isLiveArticle(article, now) &&
+      (!categorySlug || article.category_slug === categorySlug),
   );
-  const now = new Date().getTime();
-
-  const visible = all.filter((article) => {
-    // Copias retiradas (redirigen con 301 a la version que se conserva)
-    if (isRetiredSlug(article.slug)) return false;
-
-    // Status must be published
-    if (article.status !== "published") return false;
-
-    // Published date must be past or present
-    const pubTime = new Date(article.published_at).getTime();
-    if (pubTime > now) return false;
-
-    // Optional category filter
-    if (categorySlug && article.category_slug !== categorySlug) return false;
-
-    return true;
-  });
   // llms-full.txt: los enlaces a URL retiradas salen ya apuntando al destino (ver rewriteLinks.ts)
   const articles = withContent
     ? visible.map((article) => ({
@@ -615,48 +566,20 @@ export async function getPublicBlogArticlesWithStatus(
         content: rewriteRetiredLinks(article.content),
       }))
     : visible;
-  return { articles, degraded };
+  return { articles, degraded: false };
 }
 
 /**
- * Get a single public article by slug
+ * Un artículo público por slug, del código (sin BD).
  */
 export async function getPublicBlogArticleBySlug(
   slug: string,
   categorySlug?: string,
 ): Promise<BlogArticle | null> {
-  let found: BlogArticle | null | undefined;
-  try {
-    found = await getCachedDbArticleBySlug(slug);
-  } catch (error: unknown) {
-    console.error(
-      "[BlogService:getPublicBlogArticleBySlug] Error al consultar el artículo en PostgreSQL (Prisma):",
-      error,
-    );
-    if (isBuildPhase()) {
-      // Build sin BD: el artículo del código (si lo hay), con revalidate corto (ver readOrDegrade)
-      await getDegradedStaticArticles();
-      found = undefined;
-    } else {
-      // En ejecución: sin la BD no se sabe si hay una fila que sustituye al estático (p. ej. pausada). 5xx: Next
-      // conserva la copia buena que tuviera; nunca un 404 ni el estático en su lugar
-      if (shouldPropagateDbError()) throw error;
-      found = readLocalArticles().find((p) => p.slug === slug);
-    }
-  }
-  // La fila de la BD sustituye al estático con el mismo slug; si no hay fila, el estático.
-  if (!found) found = getStaticArticles().find((p) => p.slug === slug);
-
-  if (!found) return null;
-  if (isRetiredSlug(found.slug)) return null;
-  if (found.status !== "published") return null;
-
-  const now = new Date().getTime();
-  if (new Date(found.published_at).getTime() > now) return null;
-
+  const found = getStaticArticles().find((p) => p.slug === slug);
+  if (!found || !isLiveArticle(found)) return null;
   if (categorySlug && found.category_slug !== categorySlug) return null;
-
-  // Enlaces a URL retiradas, reescritos al destino al pintar (la BD no cambia; ver rewriteLinks.ts)
+  // Enlaces a URL retiradas, reescritos al destino al pintar (ver rewriteLinks.ts)
   return { ...found, content: rewriteRetiredLinks(found.content) };
 }
 
@@ -935,7 +858,10 @@ export async function updateBlogArticle(
   // Artículo estático: su estado se guarda en la BD (ver persistStaticOverride)
   const statics = getStaticArticles();
   const foundStatic = statics.find(
-    (s) => s.id === idOrSlug || s.slug === idOrSlug,
+    (s) =>
+      s.id === idOrSlug ||
+      s.slug === idOrSlug ||
+      `static-${s.id}` === String(idOrSlug),
   );
   if (foundStatic) {
     try {
@@ -1016,7 +942,10 @@ export async function deleteBlogArticle(
   // Artículo estático: no se puede borrar del código; se pausa en la BD (ver persistStaticOverride)
   const statics = getStaticArticles();
   const foundStatic = statics.find(
-    (s) => s.id === idOrSlug || s.slug === idOrSlug,
+    (s) =>
+      s.id === idOrSlug ||
+      s.slug === idOrSlug ||
+      `static-${s.id}` === String(idOrSlug),
   );
   if (foundStatic) {
     try {
