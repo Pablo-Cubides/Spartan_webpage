@@ -1,0 +1,2 @@
+# Artículos del blog: el texto se publica tal cual (formatearlo cambiaría las páginas). Ver src/lib/blog/articulo-md.ts
+src/content/blog/*.md

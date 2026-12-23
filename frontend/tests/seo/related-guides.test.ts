@@ -4,7 +4,7 @@ import path from 'node:path'
 
 /**
  * «Guías relacionadas» de las 3 herramientas (docs/specs/ia-tools/spec.md). Se ejecuta el componente real con la lista
- * pública real del servicio, que sale del código (src/content/blog/articulos.json); la BD es un objeto que falla si
+ * pública real del servicio, que sale del código (src/content/blog/*.md); la BD es un objeto que falla si
  * alguien la consulta. Proceso aparte (run-all) porque fija global.__prisma.
  */
 

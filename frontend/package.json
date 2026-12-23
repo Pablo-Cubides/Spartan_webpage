@@ -18,6 +18,7 @@
     "format": "prettier --write \"src/**/*.{ts,tsx,json,md}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,json,md}\"",
     "test": "npx tsx tests/run-all.ts",
+    "blog:validate": "tsx scripts/validar-articulos.ts",
     "test:payments": "npx tsx tests/payments/flow.test.ts",
     "test:payments:certification": "tsx tests/payments/certification.test.ts && tsx tests/payments/return-confirmation.test.ts && tsx tests/payments/back-urls.test.ts",
     "test:payments:mp-only": "npx tsx tests/payments/mercadopago-only.test.ts",

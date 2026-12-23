@@ -50,6 +50,10 @@ async function runAllTests() {
     if (imagesRun.status !== 0) throw new Error('Cloudinary images test failed');
     const headerProfileRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'perf', 'perfil-cabecera.test.ts')], { stdio: 'inherit', env: process.env });
     if (headerProfileRun.status !== 0) throw new Error('Header profile cache test failed');
+    const articleValidatorRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'validar-articulos.test.ts')], { stdio: 'inherit', env: process.env });
+    if (articleValidatorRun.status !== 0) throw new Error('Article validator test failed');
+    const scheduledArticleRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'articulo-programado.test.ts')], { stdio: 'inherit', env: process.env });
+    if (scheduledArticleRun.status !== 0) throw new Error('Scheduled article test failed');
     const coverRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'portada-lastmod-5xx.test.ts')], { stdio: 'inherit', env: process.env });
     if (coverRun.status !== 0) throw new Error('Blog cover/lastmod/5xx test failed');
     // F1: alcance de la clave del agente y seguridad del backend (BD en memoria; procesos aparte porque fijan global.__prisma)
