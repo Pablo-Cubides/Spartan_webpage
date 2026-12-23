@@ -16,8 +16,9 @@ import {
 } from "@/lib/blog/service";
 
 export const dynamicParams = true;
-// Sin BD: el contenido sale del código. Cada hora como mucho, para que un artículo con fecha futura aparezca solo.
-export const revalidate = 3600;
+// Sin BD: el contenido sale del código y llega con cada despliegue. Cada 6 h como mucho (CPU de Vercel), para que
+// un artículo con fecha futura aparezca solo: programado a las 00:00 de Bogotá, sale como tarde a las 06:00.
+export const revalidate = 21600;
 
 interface PageProps {
   params: Promise<{

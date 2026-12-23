@@ -161,7 +161,7 @@ function shouldPropagateDbError(): boolean {
  * Si un artículo se ve en la web: «published» o «scheduled», con la fecha ya cumplida (sin zona horaria = hora de
  * Bogotá, ver lib/blog/fecha.ts) y sin ser una copia retirada (redirige).
  * Uno con fecha futura queda fuera de generateStaticParams, el sitemap y llms, y aparece solo cuando llega su fecha
- * (las páginas se regeneran cada hora como mucho, con dynamicParams), sin desplegar.
+ * (las páginas se regeneran cada 6 h como mucho, con dynamicParams), sin desplegar.
  */
 export function isLiveArticle(
   article: Pick<BlogArticle, "slug" | "status" | "published_at">,
@@ -546,7 +546,7 @@ export const getAdminArticles = withBlogCache(
 
 /**
  * Artículos públicos. Sin opciones, los de la BD llegan SIN `content` (los listados no lo usan).
- * `withContent: true` solo para llms-full.txt (lee todo, sin caché; su ruta ya se revalida cada hora).
+ * `withContent: true` solo para llms-full.txt (lee todo, sin caché; su ruta ya se revalida cada 6 h).
  */
 export async function getPublicBlogArticles(
   categorySlug?: string,

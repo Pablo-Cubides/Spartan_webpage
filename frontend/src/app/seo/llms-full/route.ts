@@ -6,7 +6,8 @@ import {
 
 // Se sirve en /llms-full.txt por un rewrite (next.config.ts), con el mismo patron que el sitemap para poder invalidarla.
 export const dynamic = "force-static";
-export const revalidate = 3600;
+// Cada 6 h como mucho (ver la página del artículo); publicar desde el panel invalida al momento.
+export const revalidate = 21600;
 
 export async function GET() {
   const { text: body, degraded } = await buildLlms({ full: true });

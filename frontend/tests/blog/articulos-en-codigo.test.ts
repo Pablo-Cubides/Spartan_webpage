@@ -7,7 +7,7 @@ import path from 'node:path'
  * - src/content/blog/articulos.json tiene los 30 publicados que estaban en el sitemap de producción, completos;
  * - generateStaticParams, los listados, el artículo, el sitemap y llms salen de ahí sin consultar la BD;
  * - el estado y la fecha salen del código: un artículo con fecha futura queda fuera y aparece solo al llegar su fecha
- *   (dynamicParams y revalidación de 1 h como mucho), sin desplegar.
+ *   (dynamicParams y revalidación de 6 h como mucho), sin desplegar.
  * La BD es un objeto que falla en cualquier acceso: si algo público la consultara, el test fallaría.
  */
 const EXPECTED = ["mentalidad-y-disciplina/como-usar-la-prima-de-diciembre","entrenamiento-y-energia-fisica/entrenar-en-diciembre-fiestas","mentalidad-y-disciplina/como-proyectar-liderazgo-primeros-90-dias","estilo-y-presencia/barba-segun-forma-de-rostro","mentalidad-y-disciplina/como-mejorar-la-postura-hombre","entrenamiento-y-energia-fisica/entrenamiento-de-fuerza-en-casa-sin-gimnasio","estilo-y-presencia/disfraces-halloween-hombre-ideas","estilo-y-presencia/estilo-masculino-bogota","estilo-y-presencia/guia-moda-masculina-colombia-estilo-elegancia-clima","mentalidad-y-disciplina/regla-7-38-55-comunicacion-seguridad-voz","entrenamiento-y-energia-fisica/entrenamiento-fuerza-hombres-40-anos","entrenamiento-y-energia-fisica/rutina-corta-ejercicios-hombres-sin-tiempo","entrenamiento-y-energia-fisica/mejores-suplementos-gimnasio-hombres-principiantes","estilo-y-presencia/ropa-oficina-hombre-casual-elegante","estilo-y-presencia/como-combinar-zapatillas-con-ropa-formal-hombre","productividad-y-gestion-del-tiempo/trabajo-profundo-deep-work-como-lograr-en-2-horas-lo-que-antes-hacias-en-8","productividad-y-gestion-del-tiempo/rutina-de-noche-para-dormir-mejor-el-protocolo-para-apagar-tu-cerebro","mentalidad-y-disciplina/la-soledad-masculina-por-que-necesitas-un-circulo-de-hierro-y-como-crearlo","mentalidad-y-disciplina/la-regla-de-los-5-segundos-para-controlar-la-ira-y-el-estres-en-el-trabajo","productividad-y-gestion-del-tiempo/como-usar-chatgpt-o-ia-para-hacer-tu-trabajo-aburrido-en-la-mitad-de-tiempo","estilo-y-presencia/barba-de-3-dias-vs-barba-completa-cual-te-favorece-segun-tu-tipo-de-cara","productividad-y-gestion-del-tiempo/rutina-matutina-inquebrantable","productividad-y-gestion-del-tiempo/productivo-trabajando-desde-casa","mentalidad-y-disciplina/habitos-diarios-hombres-exitosos","productividad-y-gestion-del-tiempo/gestion-del-tiempo-como-ceo","mentalidad-y-disciplina/disciplina-mental-como-espartano","mentalidad-y-disciplina/desarrollar-resiliencia-mental","mentalidad-y-disciplina/como-vencer-procrastinacion-hombres","estilo-y-presencia/color-cabello-hombre-segun-tono-piel","mentalidad-y-disciplina/coach-espartano-ia-coaching-personalizado-transformacion-masculina-mentalidad-y-disciplina"] as const
@@ -88,7 +88,7 @@ async function run() {
   assert.deepEqual(await live(), { params: false, page: false, list: false, sitemap: false, llms: false }, 'Antes de su fecha no está en ningún sitio (la URL da 404)')
   future.published_at = new Date(Date.now() - 1000).toISOString()
   assert.deepEqual(await live(), { params: true, page: true, list: true, sitemap: true, llms: true }, 'Al llegar su fecha está en todas partes')
-  // Sin desplegar: la URL nueva se genera a la primera petición (dynamicParams) y las páginas se regeneran en ≤ 1 h
+  // Sin desplegar: la URL nueva se genera a la primera petición (dynamicParams) y las páginas se regeneran en ≤ 6 h
   assert.equal(articlePage.dynamicParams, true, 'artículo: dynamicParams (una URL que no estaba en el build se genera al pedirla)')
   const pages = {
     'artículo': articlePage.revalidate,
@@ -99,7 +99,13 @@ async function run() {
     llms: (await import('../../src/app/seo/llms/route')).revalidate,
     'llms-full': (await import('../../src/app/seo/llms-full/route')).revalidate,
   }
-  for (const [name, seconds] of Object.entries(pages)) assert.ok(typeof seconds === 'number' && seconds > 0 && seconds <= 3600, `${name}: se regenera en ≤ 1 h (${seconds})`)
+  for (const [name, seconds] of Object.entries(pages)) assert.ok(typeof seconds === 'number' && seconds === 21600, `${name}: se regenera cada 6 h (${seconds})`)
+  // /autor: ISR (antes dinámica, se renderizaba en cada visita); se generan en el build las páginas de AUTHORS
+  const authorPage = await import('../../src/app/autor/[slug]/page')
+  const { AUTHORS } = await import('../../src/lib/seo/authors')
+  assert.equal(authorPage.revalidate, 21600, '/autor: se regenera cada 6 h')
+  assert.equal(typeof authorPage.generateStaticParams, 'function', '/autor: generateStaticParams (sin él Next la renderiza en cada visita)')
+  assert.deepEqual(await authorPage.generateStaticParams(), Object.keys(AUTHORS).map((slug) => ({ slug })), '/autor: una página por autor')
   // Pausado o borrador en el código: fuera
   future.status = 'paused' as never
   assert.equal((await live()).page, false, 'Pausado en el código: fuera')

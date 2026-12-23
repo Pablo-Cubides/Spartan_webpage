@@ -10,8 +10,9 @@ import { pageOpenGraph } from "@/lib/seo/metadata";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
 // Canonical y og:url de la portada (F4/T2, T5): antes venían del layout raíz y los heredaban todas las páginas.
-// Los artículos salen del código: cada hora como mucho, para que uno con fecha futura aparezca solo.
-export const revalidate = 3600;
+// Sin BD: el contenido sale del código y llega con cada despliegue. Cada 6 h como mucho (CPU de Vercel), para que
+// un artículo con fecha futura aparezca solo: programado a las 00:00 de Bogotá, sale como tarde a las 06:00.
+export const revalidate = 21600;
 
 export const metadata: Metadata = {
   alternates: { canonical: SITE_URL },
