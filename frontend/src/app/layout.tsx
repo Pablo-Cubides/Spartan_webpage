@@ -210,7 +210,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" className={`${inter.variable} ${notoSans.variable} ${anton.variable}`}>
+    <html
+      lang="es"
+      className={`${inter.variable} ${notoSans.variable} ${anton.variable}`}
+    >
       <head>
         {/* Google Analytics (F3/A1): el id sigue en el HTML, pero gtag.js solo se pide y solo envía datos si la persona
             acepta las cookies analíticas (cookie_consent = "accepted"). Con "rejected" o sin elección, ninguna petición
