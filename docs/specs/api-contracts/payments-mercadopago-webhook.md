@@ -121,4 +121,4 @@ Model: Purchase  (frontend/prisma/schema.prisma:~60)
 |----------|---------|
 | `MERCADOPAGO_WEBHOOK_SECRET` | HMAC signing secret |
 | `MERCADOPAGO_ACCESS_TOKEN` | Bearer token for MP API |
-| `BREVO_TEMPLATE_PURCHASE` | Brevo email template ID (default: 2) |
+| `BREVO_TEMPLATE_PURCHASE` | Brevo email template ID. No default: when unset, no purchase email is sent and a warning is logged {@test: frontend/tests/payments/correo-compra.test.ts} |

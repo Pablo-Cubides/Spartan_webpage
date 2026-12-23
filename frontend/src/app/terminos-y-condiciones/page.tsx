@@ -43,7 +43,7 @@ export default function TerminosPage() {
           <strong className="text-white">Titular de la Plataforma:</strong>{" "}
           Andrés Guerrero / Triarvon •{" "}
           <strong className="text-white">Contacto Legal y Soporte:</strong>{" "}
-          triarvonmarket@gmail.com
+          contacto@triarvon.com
         </p>
 
         <h2 className="text-2xl font-bold text-white pt-4">
@@ -203,7 +203,7 @@ export default function TerminosPage() {
           Para formular cualquier duda, reclamo o solicitud relacionada con
           estos Términos y Condiciones de Uso, puedes ponerte en contacto con
           nuestro equipo directivo en el correo electrónico:{" "}
-          <strong className="text-white">triarvonmarket@gmail.com</strong>.
+          <strong className="text-white">contacto@triarvon.com</strong>.
         </p>
 
         <h2 className="text-2xl font-bold text-white pt-4">

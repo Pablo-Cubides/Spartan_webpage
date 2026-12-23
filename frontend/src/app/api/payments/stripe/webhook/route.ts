@@ -5,7 +5,10 @@ import {
   verifyWebhookSignature,
   copToUsdCents,
 } from "@/lib/server/stripe";
-import sendTemplateEmail, { describeEmailError } from "@/lib/server/email";
+import sendTemplateEmail, {
+  describeEmailError,
+  purchaseTemplateId,
+} from "@/lib/server/email";
 import type Stripe from "stripe";
 import { dbUnavailableResponse } from "@/lib/api/error-handler";
 import { isDbDown } from "@/lib/server/db-availability";
@@ -126,17 +129,17 @@ export async function POST(request: Request) {
         });
 
         // Send confirmation email
-        if (completed && purchase.user?.email) {
+        const templateId =
+          completed && purchase.user?.email
+            ? purchaseTemplateId("Stripe Webhook")
+            : null;
+        if (templateId !== null && purchase.user?.email) {
           try {
-            await sendTemplateEmail(
-              purchase.user.email,
-              1, // Template ID for purchase confirmation
-              {
-                name: purchase.user.name || "Usuario",
-                amount: purchase.amount_paid,
-                credits: credits || String(purchase.credits_received),
-              },
-            );
+            await sendTemplateEmail(purchase.user.email, templateId, {
+              name: purchase.user.name || "Usuario",
+              amount: purchase.amount_paid,
+              credits: credits || String(purchase.credits_received),
+            });
           } catch (emailErr) {
             console.error(
               "[Stripe Webhook] Failed to send email for purchase",

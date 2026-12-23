@@ -182,6 +182,7 @@ const organizationSchema = {
   contactPoint: {
     "@type": "ContactPoint",
     contactType: "Customer Support",
+    email: "contacto@triarvon.com",
   },
   foundingDate: "2024",
   areaServed: {

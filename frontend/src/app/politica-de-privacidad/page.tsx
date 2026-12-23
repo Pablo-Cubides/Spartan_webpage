@@ -40,7 +40,7 @@ export default function PrivacidadPage() {
           <strong className="text-white">Responsable del Tratamiento:</strong>{" "}
           Andrés Guerrero / Triarvon •{" "}
           <strong className="text-white">Correo Oficial de Privacidad:</strong>{" "}
-          triarvonmarket@gmail.com
+          contacto@triarvon.com
         </p>
 
         <div className="bg-[#181a1d] p-6 rounded-lg border border-gray-800">
@@ -268,7 +268,7 @@ export default function PrivacidadPage() {
           Para cualquier consulta, aclaración o solicitud relacionada con esta
           Política de Privacidad o el tratamiento de tus datos personales,
           puedes escribirnos directamente a:{" "}
-          <strong className="text-white">triarvonmarket@gmail.com</strong>.
+          <strong className="text-white">contacto@triarvon.com</strong>.
           Respondemos en los plazos indicados en la sección 6.
         </p>
 

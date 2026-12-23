@@ -259,7 +259,7 @@ export const purchaseTemplate = (params: {
   
   <p style="margin: 30px 0 0; color: #9CA3AF; font-size: 14px; line-height: 1.6;">
     Si tienes alguna pregunta sobre tu compra, contacta a nuestro equipo en 
-    <a href="mailto:triarvonmarketcol@gmail.com" style="color: #C62828; text-decoration: none;">triarvonmarketcol@gmail.com</a>
+    <a href="mailto:contacto@triarvon.com" style="color: #C62828; text-decoration: none;">contacto@triarvon.com</a>
   </p>
 `);
 

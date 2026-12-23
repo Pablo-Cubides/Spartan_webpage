@@ -1,3 +1,5 @@
+import { BREVO_CONFIG } from "@/lib/brevo/config";
+
 // Correos sueltos en un texto (respuesta de Brevo, mensaje de error): nunca deben llegar a los registros.
 const EMAIL_IN_TEXT = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const MAX_ERROR_TEXT = 300;
@@ -6,6 +8,20 @@ const MAX_ERROR_TEXT = 300;
 export function describeEmailError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   return message.replace(EMAIL_IN_TEXT, "[email]").slice(0, MAX_ERROR_TEXT);
+}
+
+/**
+ * Plantilla de Brevo del correo de compra (BREVO_TEMPLATE_PURCHASE). Sin ella no hay plantilla por
+ * defecto: devuelve null y lo avisa en los registros, y quien llama no envía nada.
+ */
+export function purchaseTemplateId(source: string): number | null {
+  const raw = process.env.BREVO_TEMPLATE_PURCHASE?.trim();
+  const id = raw ? Number(raw) : NaN;
+  if (Number.isInteger(id) && id > 0) return id;
+  console.warn(
+    `[${source}] BREVO_TEMPLATE_PURCHASE no está configurada: no se envía el correo de compra`,
+  );
+  return null;
 }
 
 export async function sendTemplateEmail(
@@ -18,6 +34,7 @@ export async function sendTemplateEmail(
   if (!BREVO_API_KEY) throw new Error("BREVO_API_KEY not configured");
 
   const payload = {
+    sender: { name: "Triarvon", email: BREVO_CONFIG.sender.email },
     to: [{ email: to }],
     templateId,
     params,
