@@ -15,7 +15,8 @@ export const metadata: Metadata = {
   openGraph: pageOpenGraph({
     path: "",
     title: "Triarvon - Forja tu Potencial y Alto Rendimiento Masculino",
-    description: "Herramientas de IA y comunidad para tu desarrollo personal masculino.",
+    description:
+      "Herramientas de IA y comunidad para tu desarrollo personal masculino.",
   }),
 };
 
