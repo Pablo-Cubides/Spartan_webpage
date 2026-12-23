@@ -7,7 +7,8 @@ import {
 // Se sirve en /sitemap.xml por un rewrite (next.config.ts). Ruta normal y no app/sitemap.ts para poder invalidarla
 // con revalidatePath("/seo/sitemap") al publicar, pausar o borrar (ver lib/seo/revalidate.ts).
 export const dynamic = "force-static";
-export const revalidate = 3600;
+// Cada 6 h como mucho (ver la página del artículo); publicar desde el panel invalida al momento.
+export const revalidate = 21600;
 
 export async function GET() {
   const { xml: body, degraded } = await buildSitemap();

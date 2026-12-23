@@ -1,6 +1,7 @@
 // Server component: fetches home content server-side
 import Link from "next/link";
 import Image from "next/image";
+import SiteImage from "@/components/SiteImage";
 import { getPublicBlogArticles } from "@/lib/blog/service";
 import NewsletterForm from "@/components/NewsletterForm";
 import type { Metadata } from "next";
@@ -9,8 +10,9 @@ import { pageOpenGraph } from "@/lib/seo/metadata";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
 // Canonical y og:url de la portada (F4/T2, T5): antes venían del layout raíz y los heredaban todas las páginas.
-// Los artículos salen del código: cada hora como mucho, para que uno con fecha futura aparezca solo.
-export const revalidate = 3600;
+// Sin BD: el contenido sale del código y llega con cada despliegue. Cada 6 h como mucho (CPU de Vercel), para que
+// un artículo con fecha futura aparezca solo: programado a las 00:00 de Bogotá, sale como tarde a las 06:00.
+export const revalidate = 21600;
 
 export const metadata: Metadata = {
   alternates: { canonical: SITE_URL },
@@ -184,7 +186,7 @@ export default async function Home() {
                   <div className="h-48 overflow-hidden relative">
                     <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-all z-10"></div>
                     {p.cover_image && (
-                      <Image
+                      <SiteImage
                         src={p.cover_image}
                         alt={p.title || "Artículo editorial Triarvon"}
                         fill

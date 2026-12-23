@@ -1,12 +1,14 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
+import SiteImage from "@/components/SiteImage";
 import { Dumbbell, Shirt, Brain, Clock } from "lucide-react";
 import { categories as staticCategories } from "@/lib/blog/static-data";
 import { getPublicBlogArticles } from "@/lib/blog/service";
 
 // Sin BD: el contenido sale del código. Cada hora como mucho, para que un artículo con fecha futura aparezca solo.
-export const revalidate = 3600;
+// Sin BD: el contenido sale del código y llega con cada despliegue. Cada 6 h como mucho (CPU de Vercel), para que
+// un artículo con fecha futura aparezca solo: programado a las 00:00 de Bogotá, sale como tarde a las 06:00.
+export const revalidate = 21600;
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
@@ -179,7 +181,7 @@ export default async function BlogPage() {
                     {/* Background Image */}
                     <div className="absolute inset-0 opacity-30 group-hover:opacity-50 transition-opacity duration-500">
                       {cat.cover_image && (
-                        <Image
+                        <SiteImage
                           src={cat.cover_image}
                           alt={cat.epic_name || "Categoría editorial Triarvon"}
                           fill
@@ -247,7 +249,7 @@ export default async function BlogPage() {
                     {/* Image */}
                     <div className="relative aspect-video overflow-hidden bg-gray-900">
                       {post.cover_image ? (
-                        <Image
+                        <SiteImage
                           src={post.cover_image}
                           alt={post.title || "Artículo editorial Triarvon"}
                           fill

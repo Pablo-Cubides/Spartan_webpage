@@ -8,7 +8,7 @@
 Method:     GET
 Path:       /llms.txt
 Auth:       None (public)
-Rate:       none (cached, revalidate 3600 s; invalidated on publish/edit/pause/delete)
+Rate:       none (cached, revalidate 21600 s; invalidated on publish/edit/pause/delete)
 Idempotent: yes
 ```
 
@@ -33,7 +33,7 @@ Cache-Control: public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400
 Method:     GET
 Path:       /llms-full.txt
 Auth:       None (public)
-Rate:       none (cached, revalidate 3600 s; invalidated on publish/edit/pause/delete)
+Rate:       none (cached, revalidate 21600 s; invalidated on publish/edit/pause/delete)
 Idempotent: yes
 ```
 
@@ -57,7 +57,7 @@ Cache-Control: public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400
 ## Invalidacion
 
 `/sitemap.xml`, `/llms.txt` y `/llms-full.txt` son rewrites (`beforeFiles`) a `/seo/sitemap`, `/seo/llms` y
-`/seo/llms-full` (route handlers `force-static`, `revalidate = 3600`). Al publicar, editar, pausar o borrar un articulo
+`/seo/llms-full` (route handlers `force-static`, `revalidate = 21600`). Al publicar, editar, pausar o borrar un articulo
 (`/api/admin/blog/articles`, `/api/admin/blog/articles/[id]`, `/api/admin/blog`, `/api/admin/blog/[id]`) se llama a
 `revalidateBlogSurfaces` (`frontend/src/lib/seo/revalidate.ts`), que hace `revalidatePath` sobre esos DESTINOS, sobre
 `/blog` y sobre la categoria y la pagina del articulo (la ubicacion anterior y la nueva).

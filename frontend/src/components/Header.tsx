@@ -6,6 +6,11 @@ import Image from "next/image";
 import ModalLogin from "@/components/ModalLogin";
 import { useAuth, signOut } from "@/lib/firebase";
 import { removeTokenCookie, setTokenCookie } from "@/lib/api";
+import {
+  clearCachedHeaderProfiles,
+  readCachedHeaderProfile,
+  writeCachedHeaderProfile,
+} from "@/lib/client/header-profile-cache";
 
 interface UserProfile {
   role?: string;
@@ -38,6 +43,13 @@ export default function Header() {
         const token = await user.getIdToken();
         setTokenCookie(token);
 
+        // El perfil de la cabecera (nombre y rol) se guarda 10 min en la pestaña: no se pide en cada carga
+        const cached = readCachedHeaderProfile(user.uid);
+        if (cached) {
+          setUserProfile(cached);
+          return;
+        }
+
         const res = await fetch("/api/users/profile", {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -47,6 +59,7 @@ export default function Header() {
         if (res.ok) {
           const data = await res.json();
           setUserProfile(data.user);
+          if (data.user) writeCachedHeaderProfile(user.uid, data.user);
         }
       } catch (err) {
         console.error("Error fetching user role:", err);
@@ -93,6 +106,7 @@ export default function Header() {
   const handleSignOut = async () => {
     await signOut();
     removeTokenCookie();
+    clearCachedHeaderProfiles();
     setUserProfile(null);
     setMenuOpen(false);
   };

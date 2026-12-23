@@ -8,6 +8,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/firebase";
 import { setTokenCookie } from "@/lib/api";
+import { clearCachedHeaderProfiles } from "@/lib/client/header-profile-cache";
 
 interface UserProfile {
   name: string;
@@ -102,6 +103,8 @@ export default function EditProfilePage() {
       console.log("[profile edit] Response:", JSON.stringify(responseData));
 
       if (res.ok) {
+        // La cabecera guarda nombre y alias en la pestaña: que los vuelva a pedir
+        clearCachedHeaderProfiles();
         console.log("[profile edit] Update successful, redirecting...");
         router.push("/perfil");
         router.refresh(); // Force refresh to get updated data

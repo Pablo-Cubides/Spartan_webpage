@@ -6,7 +6,13 @@ import { getPublicBlogArticles } from "@/lib/blog/service";
 import { AUTHORS, AUTHOR_SLUG } from "@/lib/seo/authors";
 import { fitTitle } from "@/lib/seo/title";
 
-export const revalidate = 3600;
+// ISR: se generan en el build las páginas de AUTHORS y se regeneran cada 6 h como mucho. Sin generateStaticParams
+// Next la trataba como dinámica y la renderizaba en cada visita (~32 ms de CPU cada una).
+export const revalidate = 21600;
+
+export function generateStaticParams() {
+  return Object.keys(AUTHORS).map((slug) => ({ slug }));
+}
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 

@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 
 import { useRef, useState, useEffect } from "react";
 import Image from "next/image";
+import SiteImage from "@/components/SiteImage";
 import { Camera, Upload, X, SwitchCamera } from "lucide-react";
 import type { IteratePayload } from "@/lib/asesor-estilo/types/ai";
 import {
@@ -1169,7 +1170,7 @@ export default function Page() {
                 <p className="whitespace-pre-wrap">{m.text}</p>
                 {m.image && (
                   <div className="msg-image-container" aria-hidden={false}>
-                    <Image
+                    <SiteImage
                       src={m.image}
                       alt={
                         m.from === "user"
@@ -1231,7 +1232,7 @@ export default function Page() {
                   ¡Aquí está tu imagen editada! 🎨
                 </p>
                 <div className="msg-image-container">
-                  <Image
+                  <SiteImage
                     src={editedUrl}
                     alt="Propuesta de estilo generada por el asesor"
                     className="msg-image"

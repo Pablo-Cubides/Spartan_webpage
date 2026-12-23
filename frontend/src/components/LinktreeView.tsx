@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import SiteImage from "@/components/SiteImage";
 import Link from "next/link";
 import { SOCIAL_LINKS } from "@/lib/seo/social";
 import {
@@ -530,7 +531,7 @@ export default function LinktreeView() {
             </p>
 
             <div className="bg-white p-4 rounded-2xl border-4 border-neutral-800 shadow-inner">
-              <Image
+              <SiteImage
                 src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
                   linktreeUrl,
                 )}&color=000000&bgcolor=ffffff`}

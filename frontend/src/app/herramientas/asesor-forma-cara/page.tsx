@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, useEffect } from "react";
 import Image from "next/image";
+import SiteImage from "@/components/SiteImage";
 import { Camera, Upload, X, SwitchCamera } from "lucide-react";
 import type { IteratePayload } from "@/lib/asesor-estilo/types/ai";
 import { uploadImage } from "@/lib/asesor-estilo/api-client";
@@ -927,7 +928,7 @@ export default function Page() {
                 )}
                 {m.image && (
                   <div className="msg-image-container">
-                    <Image
+                    <SiteImage
                       src={m.image}
                       alt="Foto del usuario para análisis facial"
                       className="msg-image"
