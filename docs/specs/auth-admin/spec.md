@@ -1,8 +1,8 @@
 ---
-version: "1.6"
+version: "1.7"
 status: active
 owner: engineering
-last_changed: "2026-12-21"
+last_changed: "2026-12-23"
 ---
 
 # Spec: Auth & Admin
@@ -68,6 +68,8 @@ Proveer un sistema de autenticación basado en Firebase con roles en DB (user, e
 - Google Analytics solo se carga y envía datos si la persona pulsa «Aceptar» en el aviso de cookies (`localStorage.cookie_consent = "accepted"`). Con «Rechazar» (`"rejected"`) o sin elección no se pide gtag.js ni sale ninguna petición a Google. El valor antiguo `"true"` (el aviso solo tenía «Aceptar») cuenta como sin elección. Consent Mode v2: `analytics_storage` en denied hasta aceptar y las señales de publicidad siempre en denied. {@test: frontend/tests/privacy/consent.test.ts}
 - Al guardar «Rechazar» (también después de haber aceptado, desde «Preferencias de cookies» en el pie), se borran las cookies `_ga` y `_ga_*` en el host y en cada dominio padre (p. ej. `.triarvon.com`), con path `/`, después de pasar `analytics_storage` a denied si gtag ya estaba cargado. Como gtag puede reescribir `_ga_<id>` al descargar la página, el script de arranque las vuelve a borrar en cada carga con «rejected». Las demás cookies no se tocan. {@test: frontend/tests/privacy/ga-cookies.test.ts}
 - La CSP permite los dominios de GA4 sin funciones de publicidad de la guía de Google: `script-src` www.googletagmanager.com; `img-src` www.googletagmanager.com y `*.google-analytics.com`; `connect-src` los mismos más `*.google.com`. {@test: frontend/tests/privacy/consent.test.ts}
+- El middleware solo se ejecuta en las rutas que protege (`/admin/:path*` y `/dashboard/:path*`): ni en el blog, la portada, las herramientas, las API ni los archivos estáticos. Sin la cookie `__session`, `/admin` y `/dashboard` siguen redirigiendo a `/?auth=required`; el rol lo comprueba el layout de `/admin` en el servidor. {@test: frontend/tests/perf/middleware-matcher.test.ts}
+- La cabecera no pide `/api/users/profile` en cada carga de página: guarda nombre, alias y rol (nada más) en `sessionStorage` por uid durante 10 minutos, y los borra al cerrar sesión y al guardar el perfil. La cookie de sesión se sigue poniendo en cada carga. {@test: frontend/tests/perf/perfil-cabecera.test.ts}
 
 ## API Contracts
 

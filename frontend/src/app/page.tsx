@@ -1,6 +1,7 @@
 // Server component: fetches home content server-side
 import Link from "next/link";
 import Image from "next/image";
+import SiteImage from "@/components/SiteImage";
 import { getPublicBlogArticles } from "@/lib/blog/service";
 import NewsletterForm from "@/components/NewsletterForm";
 import type { Metadata } from "next";
@@ -184,7 +185,7 @@ export default async function Home() {
                   <div className="h-48 overflow-hidden relative">
                     <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-all z-10"></div>
                     {p.cover_image && (
-                      <Image
+                      <SiteImage
                         src={p.cover_image}
                         alt={p.title || "Artículo editorial Triarvon"}
                         fill

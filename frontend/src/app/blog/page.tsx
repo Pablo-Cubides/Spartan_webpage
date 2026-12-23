@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
+import SiteImage from "@/components/SiteImage";
 import { Dumbbell, Shirt, Brain, Clock } from "lucide-react";
 import { categories as staticCategories } from "@/lib/blog/static-data";
 import { getPublicBlogArticles } from "@/lib/blog/service";
@@ -179,7 +179,7 @@ export default async function BlogPage() {
                     {/* Background Image */}
                     <div className="absolute inset-0 opacity-30 group-hover:opacity-50 transition-opacity duration-500">
                       {cat.cover_image && (
-                        <Image
+                        <SiteImage
                           src={cat.cover_image}
                           alt={cat.epic_name || "Categoría editorial Triarvon"}
                           fill
@@ -247,7 +247,7 @@ export default async function BlogPage() {
                     {/* Image */}
                     <div className="relative aspect-video overflow-hidden bg-gray-900">
                       {post.cover_image ? (
-                        <Image
+                        <SiteImage
                           src={post.cover_image}
                           alt={post.title || "Artículo editorial Triarvon"}
                           fill

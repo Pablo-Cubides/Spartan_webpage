@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import SiteImage from "@/components/SiteImage";
 import { useAuth } from "@/lib/firebase";
 import { setTokenCookie } from "@/lib/api";
 
@@ -137,7 +137,7 @@ export default function PerfilPage() {
               <div className="flex flex-col items-center w-full gap-4">
                 <div className="flex flex-col items-center gap-4">
                   <div className="w-32 h-32 relative">
-                    <Image
+                    <SiteImage
                       src={displayProfile.avatar_url || '/icono triarvon club - sin fondo.png'}
                       alt={displayProfile.name || 'User Avatar'}
                       fill
