@@ -83,6 +83,10 @@ async function run() {
         fail()
         return packages
       },
+      async findUnique() {
+        fail()
+        return packages[0]
+      },
     },
     purchase: {
       async findUnique() {
@@ -96,8 +100,10 @@ async function run() {
     },
   }
   const originalFetch = globalThis.fetch
+  const mercadoPagoCalls: string[] = []
   globalThis.fetch = async (input: RequestInfo | URL) => {
-    const url = String(input)
+    const url = String(input instanceof Request ? input.url : input)
+    if (url.includes('mercadopago')) mercadoPagoCalls.push(url)
     if (url.startsWith('https://identitytoolkit.googleapis.com/')) return Response.json({ users: [{ localId: 'uid-1', email: user.email }] })
     if (url === 'https://api.mercadopago.com/v1/payments/123456') return Response.json({ status: 'approved', external_reference: '77', currency_id: 'COP', transaction_amount: 4000 })
     throw new Error(`fetch no esperado en la prueba: ${url}`)
@@ -132,6 +138,15 @@ async function run() {
     const webhook = await mpWebhook.POST(mpRequest())
     assert.ok(webhook.status >= 500, 'Webhook de MercadoPago con la BD caída: 5xx (MercadoPago reintenta)')
     await expect503('Webhook de MercadoPago', webhook)
+    // Compra con la BD caída: se para ANTES de crear la preferencia de MercadoPago (no se abre el checkout ni se cobra)
+    const buyRoute = await import('../../src/app/api/credits/buy/route')
+    mercadoPagoCalls.length = 0
+    await expect503('Compra de créditos', await buyRoute.POST(new NextRequest('http://localhost/api/credits/buy', {
+      method: 'POST',
+      headers: { authorization: 'Bearer token-de-prueba', 'content-type': 'application/json' },
+      body: JSON.stringify({ package_id: 1, back_urls: { success: 'http://localhost/credits?status=success', failure: 'http://localhost/credits?status=failure', cancel: 'http://localhost/credits?status=cancelled' } }),
+    })))
+    assert.deepEqual(mercadoPagoCalls, [], 'Con la BD caída la compra no llama a MercadoPago (ni preferencia ni checkout)')
 
     const { extractErrorInfo } = await import('../../src/lib/asesor-estilo/errors')
     const info = extractErrorInfo(new DbUnavailableError())
@@ -141,49 +156,37 @@ async function run() {
     await assert.rejects(withDbUnavailable(async () => { throw new Error('otro fallo') })(), /otro fallo/, 'Otros errores siguen como antes')
     down = false
 
-    // ---------- 5. Blog: build sin BD → artículos del código; en ejecución → error (Next conserva la copia buena) ----------
+    // ---------- 5. Blog: sale del código, así que con la BD caída (build o ejecución) todo sale igual y sin 5xx ----------
     env.NODE_ENV = 'production'
     const service = await import('../../src/lib/blog/service')
     const { buildSitemap } = await import('../../src/lib/seo/sitemap')
     const { buildLlms } = await import('../../src/lib/seo/llms')
-    // Con la BD arriba y vacía, la lista pública son exactamente los artículos publicados del código
-    const staticPublished = await service.getPublicBlogArticles()
-    assert.ok(staticPublished.length > 0 && staticPublished.every((a) => a.source === 'static'), 'Control: hay artículos del código publicados')
-    const staticSlug = staticPublished[0].slug
-    const staticCategory = staticPublished[0].category_slug
-
-    down = true
-    env.NEXT_PHASE = 'phase-production-build'
-    const degraded = await service.getPublicBlogArticlesWithStatus()
-    assert.equal(degraded.degraded, true, 'Build sin BD: lista marcada como degradada')
-    assert.ok(degraded.articles.length > 0, 'Build sin BD: la lista no está vacía')
-    assert.ok(degraded.articles.every((a) => a.source === 'static'), 'Build sin BD: solo artículos del código')
-    assert.deepEqual(degraded.articles.map((a) => a.slug), staticPublished.map((a) => a.slug), 'Build sin BD: exactamente los publicados del código')
-    const byCategory = await service.getPublicBlogArticles(staticCategory)
-    assert.ok(byCategory.length > 0 && byCategory.every((a) => a.category_slug === staticCategory), 'Build sin BD: la categoría se construye')
-    assert.equal((await service.getPublicBlogArticleBySlug(staticSlug, staticCategory))?.slug, staticSlug, 'Build sin BD: el artículo del código se sirve')
-    const sitemap = await buildSitemap()
-    assert.equal(sitemap.degraded, true, 'Build sin BD: sitemap degradado (la ruta lo sirve con caché corta)')
-    assert.ok(sitemap.xml.includes(`/blog/${staticCategory}/${staticSlug}</loc>`), 'Build sin BD: el sitemap lista los del código')
-    const llms = await buildLlms()
-    const llmsFull = await buildLlms({ full: true })
-    assert.ok(llms.degraded && llmsFull.degraded, 'Build sin BD: llms y llms-full degradados')
-    assert.ok(llms.text.includes(`/${staticSlug})`), 'Build sin BD: llms lista los del código')
-
+    const up = await service.getPublicBlogArticles()
+    assert.ok(up.length === 30 && up.every((a) => a.source === 'static'), 'Los 30 artículos públicos salen del código')
+    const sitemapUp = await buildSitemap()
+    const llmsUp = await buildLlms({ full: true })
+    const first = up[0]
+    for (const phase of ['phase-production-build', undefined]) {
+      down = true
+      if (phase) env.NEXT_PHASE = phase
+      else delete env.NEXT_PHASE
+      const where = phase ? 'Build sin BD' : 'En ejecución sin BD'
+      const list = await service.getPublicBlogArticlesWithStatus()
+      assert.equal(list.degraded, false, `${where}: la lista no está degradada (es la de siempre)`)
+      assert.deepEqual(list.articles.map((a) => a.slug), up.map((a) => a.slug), `${where}: la misma lista`)
+      assert.ok((await service.getPublicBlogArticles(first.category_slug)).every((a) => a.category_slug === first.category_slug), `${where}: la categoría`)
+      assert.equal((await service.getPublicBlogArticleBySlug(first.slug, first.category_slug))?.slug, first.slug, `${where}: el artículo`)
+      assert.equal(await service.getPublicBlogArticleBySlug('solo-en-la-bd', first.category_slug), null, `${where}: lo que solo estaba en la BD no existe (404)`)
+      assert.deepEqual(await buildSitemap(), sitemapUp, `${where}: el mismo sitemap, con su caché normal`)
+      assert.deepEqual(await buildLlms({ full: true }), llmsUp, `${where}: el mismo llms-full`)
+    }
     delete env.NEXT_PHASE
-    await assert.rejects(service.getPublicBlogArticles(), DbUnavailableError, 'En ejecución sin BD: error (Next conserva la copia buena de la lista)')
-    await assert.rejects(service.getPublicBlogArticleBySlug('solo-en-la-bd', staticCategory), DbUnavailableError, 'En ejecución, artículo solo de la BD: error (5xx sin caché), nunca null (404)')
-    await assert.rejects(buildSitemap(), DbUnavailableError, 'En ejecución sin BD: el sitemap da error, no uno a medias')
-
     down = false
-    const healthy = await service.getPublicBlogArticlesWithStatus()
-    assert.equal(healthy.degraded, false, 'Con la BD arriba: lista completa, no degradada')
-    assert.equal((await buildSitemap()).degraded, false, 'Con la BD arriba: sitemap normal (caché de 1 h)')
   } finally {
     globalThis.fetch = originalFetch
   }
 
-  console.log('Degraded mode: DB outage → APIs 503 with Retry-After (coach, credits, MP webhook), build serves code articles, runtime keeps erroring so Next keeps good copies')
+  console.log('Degraded mode: DB outage → APIs 503 with Retry-After (coach, credits, MP webhook); the blog comes from the code and is unaffected')
 }
 
 run().then(

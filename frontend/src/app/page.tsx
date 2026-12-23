@@ -1,7 +1,6 @@
 // Server component: fetches home content server-side
 import Link from "next/link";
 import Image from "next/image";
-import { getAllPosts } from "@/lib/blog/static-data";
 import { getPublicBlogArticles } from "@/lib/blog/service";
 import NewsletterForm from "@/components/NewsletterForm";
 import type { Metadata } from "next";
@@ -10,13 +9,15 @@ import { pageOpenGraph } from "@/lib/seo/metadata";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
 // Canonical y og:url de la portada (F4/T2, T5): antes venían del layout raíz y los heredaban todas las páginas.
+// Los artículos salen del código: cada hora como mucho, para que uno con fecha futura aparezca solo.
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   alternates: { canonical: SITE_URL },
   openGraph: pageOpenGraph({
     path: "",
     title: "Triarvon - Forja tu Potencial y Alto Rendimiento Masculino",
-    description:
-      "Herramientas de IA y comunidad para tu desarrollo personal masculino.",
+    description: "Herramientas de IA y comunidad para tu desarrollo personal masculino.",
   }),
 };
 
@@ -46,14 +47,8 @@ const HOME_TOOLS = [
 ];
 
 export default async function Home() {
-  // Use real posts from static data for articles section (ADR 003).
-  // Solo los que siguen públicos: fuera los retirados (retired.ts) y los pausados desde la API (estado en la BD).
-  const publicSlugs = new Set(
-    (await getPublicBlogArticles()).map((article) => article.slug),
-  );
-  const posts = getAllPosts()
-    .filter((post) => publicSlugs.has(post.slug))
-    .slice(0, 3);
+  // Los 3 artículos públicos más recientes, de la misma fuente que /blog, el sitemap y llms (el código)
+  const posts = (await getPublicBlogArticles()).slice(0, 3);
 
   return (
     <div className="bg-[#121212] text-[#F5F5F5] font-sans selection:bg-[#C62828] selection:text-white">

@@ -19,6 +19,10 @@ interface CreditPackage extends CheckoutPackage {
 
 type CheckoutStep = "package" | "confirm";
 
+// Con la BD caída (503) la compra se para en el servidor antes de crear la preferencia de MercadoPago: no hay cobro
+const PURCHASES_PAUSED_MESSAGE =
+  "Las compras están pausadas temporalmente. Vuelve a intentarlo más tarde: no se ha hecho ningún cobro.";
+
 export default function BuyCredits() {
   const { user: firebaseUser } = useAuth();
   const [packages, setPackages] = useState<CreditPackage[]>([]);
@@ -29,6 +33,7 @@ export default function BuyCredits() {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState("");
+  const [purchasesPaused, setPurchasesPaused] = useState(false);
   const [userCredits, setUserCredits] = useState<number>(0);
   const [paymentStatus, setPaymentStatus] = useState("");
 
@@ -115,11 +120,7 @@ export default function BuyCredits() {
           const data = await res.json();
           setPackages(data.packages || []);
         } else if (res.status === 503) {
-          const data = await res.json().catch(() => ({}));
-          setError(
-            data.message ||
-              "El servicio no está disponible temporalmente. Vuelve a intentarlo en unos minutos.",
-          );
+          setPurchasesPaused(true);
         } else {
           setError("Error al cargar los paquetes");
         }
@@ -151,7 +152,7 @@ export default function BuyCredits() {
   };
 
   const handleBuyCredits = async () => {
-    if (!selectedPackage) return;
+    if (!selectedPackage || purchasesPaused) return;
     if (!firebaseUser) {
       setError("Inicia sesión para comprar créditos");
       return;
@@ -194,13 +195,11 @@ export default function BuyCredits() {
         } else {
           setError("No se pudo obtener la URL de pago");
         }
+      } else if (response.status === 503) {
+        setPurchasesPaused(true);
       } else {
         const errorData = await response.json().catch(() => ({}));
-        setError(
-          response.status === 503 && errorData.message
-            ? errorData.message
-            : errorData.error || "Error al procesar la compra",
-        );
+        setError(errorData.error || "Error al procesar la compra");
       }
     } catch {
       setError("Error de conexión");
@@ -296,6 +295,17 @@ export default function BuyCredits() {
         </div>
       </div>
 
+      {purchasesPaused && (
+        <div
+          role="alert"
+          className="mb-6 p-4 bg-yellow-900/30 border border-yellow-500/50 rounded-xl"
+        >
+          <p className="text-yellow-200 text-center">
+            {PURCHASES_PAUSED_MESSAGE}
+          </p>
+        </div>
+      )}
+
       {/* Error Display */}
       {error && (
         <div className="mb-6 p-4 bg-red-900/30 border border-red-500/50 rounded-xl">
@@ -349,7 +359,7 @@ export default function BuyCredits() {
 
               <button
                 onClick={handleBuyCredits}
-                disabled={loading}
+                disabled={loading || purchasesPaused}
                 className="w-full bg-[#c20909] hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white py-4 px-6 rounded-xl font-bold text-lg transition-colors flex items-center justify-center gap-2"
               >
                 {loading ? (

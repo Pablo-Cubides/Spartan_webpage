@@ -3,7 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /**
- * Artículos estáticos (src/lib/blog/static-data.ts): retirada con 308 y estado de la BD (docs/specs/blog-publish/spec.md).
+ * Artículos del código (src/content/blog/articulos.json vía static-data.ts): el estado sale del código, la BD ya no
+ * cambia lo público, retirada con 308 y ediciones del panel que se suman en la BD (docs/specs/blog-publish/spec.md).
  *
  * Se ejecuta el código real del servicio, la página pública, el sitemap y llms. Lo único sustituido es la BD:
  * un almacén en memoria con la misma interfaz de prisma.blogPost (findMany, upsert, update, create, delete) que
@@ -98,35 +99,68 @@ export async function runStaticOverrideTest() {
     page: (await service.getPublicBlogArticleBySlug(slug, 'estilo-y-presencia')) !== null,
     sitemap: (await buildSitemapXml()).includes(`/${slug}<`),
     llms: (await buildLlmsTxt()).includes(`/${slug})`),
-    llmsFull: (await buildLlmsTxt({ full: true })).includes(`/${slug}`),
+    // Su propio bloque (otros artículos pueden enlazarlo en el texto)
+    llmsFull: new RegExp(`\nURL: \\S+/${slug}\n`).test(await buildLlmsTxt({ full: true })),
   })
   const allTrue = { list: true, category: true, page: true, sitemap: true, llms: true, llmsFull: true }
   const allFalse = { list: false, category: false, page: false, sitemap: false, llms: false, llmsFull: false }
 
-  // 1. Pausar un estático desde la API lo oculta en la página, los listados, el sitemap y llms
+  const { posts } = await import('../../src/lib/blog/static-data')
+  const codeArticle = (slug: string) => {
+    const found = posts.find((p) => p.slug === slug)
+    assert.ok(found, `${slug} está en el código`)
+    return found
+  }
+
+  // 1. El estado sale del código: pausado, borrador o con fecha futura, fuera de página, listados, sitemap y llms
   const pausedSlug = 'ropa-oficina-hombre-casual-elegante'
-  assert.deepEqual(await surfaces(pausedSlug), allTrue, 'Precondición: el estático está publicado en todas partes')
-  const paused = await service.updateBlogArticle('static-4', { status: 'paused' })
-  assert.ok(paused && typeof paused.id === 'number', 'El estado del estático se guarda en la BD (fila con id numérico)')
+  const pausedArticle = codeArticle(pausedSlug)
+  assert.deepEqual(await surfaces(pausedSlug), allTrue, 'Precondición: el artículo está publicado en todas partes')
+  pausedArticle.status = 'paused'
+  assert.deepEqual(await surfaces(pausedSlug), allFalse, 'Pausado en el código: desaparece de todas partes')
+  pausedArticle.status = 'draft'
+  assert.deepEqual(await surfaces(pausedSlug), allFalse, 'En borrador en el código: desaparece de todas partes')
+  pausedArticle.status = 'published'
+  const realDate = pausedArticle.published_at
+  pausedArticle.published_at = new Date(Date.now() + 60 * 60 * 1000).toISOString()
+  assert.deepEqual(await surfaces(pausedSlug), allFalse, 'Con fecha futura: todavía no se ve en ningún sitio')
+  pausedArticle.published_at = new Date(Date.now() - 1000).toISOString()
+  assert.deepEqual(await surfaces(pausedSlug), allTrue, 'Al llegar su fecha aparece solo, sin desplegar')
+  pausedArticle.published_at = realDate
+  // La frontera exacta: visible desde el instante de su fecha, no antes
+  const at = new Date('2027-01-11T05:00:00.000Z').getTime() // 11-ene-2027 00:00 en Bogotá
+  const scheduled = { slug: pausedSlug, status: 'published' as const, published_at: '2027-01-11T05:00:00.000Z' }
+  assert.equal(service.isLiveArticle(scheduled, at - 1), false, 'Un milisegundo antes de su fecha no se ve')
+  assert.equal(service.isLiveArticle(scheduled, at), true, 'Desde su fecha se ve')
+
+  // 2. Pausar, borrar o dejar en borrador desde el panel o la API guarda el estado en la BD (lo ve el panel), pero ya no
+  // cambia lo público: la fuente es el código (sin BD, un pausado no puede volver a verse)
+  const pausedViaApi = await service.updateBlogArticle(`static-${pausedArticle.id}`, { status: 'paused' })
+  assert.ok(pausedViaApi && typeof pausedViaApi.id === 'number', 'El estado se guarda en la BD (fila con id numérico)')
   assert.equal(store.rows.find((r) => r.slug === pausedSlug)?.status, 'paused')
   assert.equal(store.rows.find((r) => r.slug === pausedSlug)?.source, 'static')
-  assert.deepEqual(await surfaces(pausedSlug), allFalse, 'Pausado: desaparece de página, listados, sitemap y llms')
+  assert.equal(
+    (await service.getAdminArticles()).find((a) => a.slug === pausedSlug)?.status,
+    'paused',
+    'El panel ve el estado de la BD',
+  )
+  assert.deepEqual(await surfaces(pausedSlug), allTrue, 'Lo público no cambia: sale del código')
 
-  // Control: volver a publicar (ya por su id de la BD) lo devuelve
-  await service.updateBlogArticle((paused as { id: number }).id, { status: 'published' })
-  assert.deepEqual(await surfaces(pausedSlug), allTrue, 'Republicado: vuelve a todas partes')
-
-  // 2. Borrar un estático desde la API lo deja pausado en la BD
   const deletedSlug = 'como-combinar-zapatillas-con-ropa-formal-hombre'
-  assert.equal(await isPublic(deletedSlug), true, 'Precondición: publicado')
-  assert.equal(await service.deleteBlogArticle('static-6'), true)
-  assert.equal(store.rows.find((r) => r.slug === deletedSlug)?.status, 'paused')
-  assert.deepEqual(await surfaces(deletedSlug), allFalse, 'Borrado: desaparece de todas partes')
+  assert.equal(await service.deleteBlogArticle(`static-${codeArticle(deletedSlug).id}`), true)
+  assert.equal(store.rows.find((r) => r.slug === deletedSlug)?.status, 'paused', 'Borrar lo deja pausado en la BD')
+  assert.deepEqual(await surfaces(deletedSlug), allTrue, 'Lo público no cambia: sale del código')
 
-  // Un borrador (draft) tampoco se publica
-  assert.equal(await isPublic('entrenamiento-fuerza-hombres-40-anos'), true, 'Precondición: publicado')
-  await service.updateBlogArticle('static-3', { status: 'draft' })
-  assert.equal(await isPublic('entrenamiento-fuerza-hombres-40-anos'), false, 'En borrador no es público')
+  const draftSlug = 'entrenamiento-fuerza-hombres-40-anos'
+  await service.updateBlogArticle(`static-${codeArticle(draftSlug).id}`, { status: 'draft' })
+  assert.equal(store.rows.find((r) => r.slug === draftSlug)?.status, 'draft')
+  assert.equal(await isPublic(draftSlug), true, 'Un borrador en la BD no oculta el artículo del código')
+
+  // Ni una fila nueva publicada en la BD aparece en lo público
+  await service.createBlogArticle({ title: 'Solo en la BD', content: '## Hola\n\nTexto.', slug: 'solo-en-la-bd', category_slug: 'estilo-y-presencia', status: 'published', published_at: '2026-01-01T00:00:00.000Z' })
+  assert.ok(store.rows.some((r) => r.slug === 'solo-en-la-bd'), 'El panel sigue escribiendo en la BD')
+  assert.equal(await isPublic('solo-en-la-bd'), false, 'Un artículo que solo está en la BD no es público')
+  assert.equal(await service.getPublicBlogArticleBySlug('solo-en-la-bd', 'estilo-y-presencia'), null)
 
   assert.equal(
     fs.existsSync(localJson),
@@ -179,18 +213,19 @@ export async function runStaticOverrideTest() {
       return { status: res.status, json: (await res.json()) as Record<string, unknown> }
     }
     const slug = 'rutina-corta-ejercicios-hombres-sin-tiempo'
+    const staticId = `static-${codeArticle(slug).id}`
     const row = () => store.rows.find((r) => r.slug === slug) as Row
     assert.equal(row(), undefined, 'Precondición: el estático no tiene fila')
     const contenido = '## Rutina editada\n\nCONTENIDO EDITADO POR LA API. ' + 'palabra '.repeat(450)
 
-    assert.equal((await call('PATCH', 'static-1', { content: contenido })).status, 200)
+    assert.equal((await call('PATCH', staticId, { content: contenido })).status, 200)
     assert.equal(row().content, contenido, '1.º PATCH por static-1: se guarda el contenido')
     assert.equal(row().reading_time, '3 min', 'El tiempo de lectura se recalcula con el contenido nuevo')
-    const firstGet = await call('GET', 'static-1')
+    const firstGet = await call('GET', staticId)
     assert.equal(firstGet.status, 200, 'GET por static-1 sigue encontrando el artículo cuando ya tiene fila')
     assert.equal(firstGet.json.id, row().id, 'y devuelve la fila de la BD')
 
-    assert.equal((await call('PATCH', 'static-1', { title: 'Título editado por la API' })).status, 200)
+    assert.equal((await call('PATCH', staticId, { title: 'Título editado por la API' })).status, 200)
     assert.equal(row().title, 'Título editado por la API', '2.º PATCH por static-1: se guarda el título')
     assert.equal(row().content, contenido, '2.º PATCH por static-1: el contenido del 1.º NO se pierde')
 
@@ -199,10 +234,10 @@ export async function runStaticOverrideTest() {
     assert.equal(row().title, 'Título editado por la API', 'PATCH por id numérico: conserva el título')
 
     const page = await service.getPublicBlogArticleBySlug(slug, 'entrenamiento-y-energia-fisica')
-    assert.equal(page?.title, 'Título editado por la API', 'La página pública muestra el título editado')
-    assert.equal(page?.content, contenido, 'La página pública muestra el contenido editado')
+    assert.equal(page?.title, codeArticle(slug).title, 'La página pública sigue mostrando el título del código')
+    assert.notEqual(page?.content, contenido, 'La página pública sigue mostrando el contenido del código')
 
-    assert.equal((await call('DELETE', 'static-1')).status, 200)
+    assert.equal((await call('DELETE', staticId)).status, 200)
     assert.equal(row().status, 'paused', 'DELETE por static-1 lo pausa')
     assert.equal(row().content, contenido, 'DELETE por static-1 no devuelve el contenido al del código')
     assert.equal(row().title, 'Título editado por la API', 'DELETE por static-1 conserva el título')
@@ -210,7 +245,7 @@ export async function runStaticOverrideTest() {
     delete process.env.BLOG_AGENT_API_KEY
   }
 
-  console.log('Static blog articles: DB status hides them everywhere; the 2 retired ones redirect with 308; repeated API edits add up')
+  console.log('Code blog articles: status and date come from the code (DB changes no longer reach public pages); the 2 retired ones redirect with 308; repeated API edits add up in the DB')
 }
 
 runStaticOverrideTest().then(

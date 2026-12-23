@@ -11,7 +11,8 @@ interface PageProps {
 }
 
 export const dynamicParams = true;
-export const revalidate = 60;
+// Sin BD: el contenido sale del código. Cada hora como mucho, para que un artículo con fecha futura aparezca solo.
+export const revalidate = 3600;
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 

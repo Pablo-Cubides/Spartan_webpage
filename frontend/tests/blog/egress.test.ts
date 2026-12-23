@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { AsyncLocalStorage } from 'node:async_hooks'
 
 /**
- * Egress de la BD (21-dic-2026): el blog público no lee el contenido de todos los artículos, lee un artículo por slug
- * (una fila) y reutiliza la caché; el email del autor no se pide ni sale en ninguna respuesta pública.
+ * Egress de la BD: desde el 23-dic-2026 lo público del blog (listados, artículo, llms, sitemap y GET /api/blog) sale del
+ * código y no hace NINGUNA consulta; el panel y la API del agente leen la BD una vez y reutilizan la caché; el email del
+ * autor no sale en ninguna respuesta pública.
  *
  * Se ejecuta el código real (service.ts, llms.ts y la ruta GET /api/blog). Se sustituyen:
  * - la BD: un almacén en memoria con la interfaz de prisma.blogPost que respeta `select` y `where` y anota cada consulta;
@@ -142,50 +143,28 @@ async function main() {
   const adminBlog = await import('../../src/app/api/admin/blog/route')
   const adminById = await import('../../src/app/api/admin/blog/articles/[id]/route')
 
-  // 2) Listado: una consulta sin content ni email; el que no tiene extracto pide solo su contenido
+  // 2-5) Lo público sale del código: cero consultas a la BD, y lo que solo está en la BD no se publica
+  const { buildSitemapXml } = await import('../../src/lib/seo/sitemap')
   const list = await service.getPublicBlogArticles()
-  const listing = store.calls.filter((c) => c.op === 'findMany')
-  assert.equal(listing.length, 2, 'una consulta del resumen y otra solo para las filas sin extracto')
-  const select = listing[0].args.select as Record<string, unknown>
-  assert.ok(select && !('content' in select), 'el listado no pide content')
-  assert.ok(!('include' in listing[0].args), 'sin include completo del autor')
-  assert.deepEqual(select.author, { select: { name: true } }, 'del autor solo el nombre, nunca el email')
-  assert.deepEqual(listing[1].args, { where: { id: { in: [8] } }, select: { id: true, content: true } })
-  const listingBytes = store.bytes()
-  const fromDb = list.filter((a) => String(a.slug).startsWith('articulo-egress-'))
-  assert.equal(fromDb.length, 50)
-  assert.ok(fromDb.every((a) => a.slug === 'articulo-egress-8' || a.content === ''), 'los listados no llevan el contenido')
-  const eight = fromDb.find((a) => a.slug === 'articulo-egress-8')!
-  assert.ok(eight.excerpt && eight.excerpt.length > 20 && eight.reading_time.endsWith('min'), 'extracto y lectura calculados')
-
-  // 3) Caché: el resto de los listados del mismo build o regeneración no vuelve a la BD
-  store.reset()
-  await service.getPublicBlogArticles()
   await service.getPublicBlogArticles('estilo-y-presencia')
-  await buildLlmsTxt()
   const apiRes = await GET(new NextRequest('http://localhost/api/blog?limit=50'))
   assert.equal(apiRes.status, 200)
   const apiBody = await apiRes.text()
-  assert.equal(store.calls.length, 0, 'listados, llms.txt y /api/blog salen de la caché')
-
-  // 4) Un artículo: una fila por slug, con su contenido; metadatos y página comparten la caché
-  const post = await service.getPublicBlogArticleBySlug('articulo-egress-3', CATEGORIES[2])
-  assert.ok(post && post.content.length > 9000, 'el artículo trae su contenido completo')
-  assert.deepEqual(store.calls.map((c) => c.op), ['findUnique'])
-  assert.deepEqual(store.calls[0].args.where, { slug: 'articulo-egress-3' })
-  assert.ok('content' in (store.calls[0].args.select as object), 'pide content de esa fila')
-  const articleBytes = store.bytes()
-  await service.getPublicBlogArticleBySlug('articulo-egress-3', CATEGORIES[2])
-  assert.equal(store.calls.length, 1, 'la segunda llamada (página tras generateMetadata) no consulta')
-  assert.equal(await service.getPublicBlogArticleBySlug('articulo-egress-3', 'otra-categoria'), null, 'la categoría se sigue comprobando')
-  assert.equal(await service.getPublicBlogArticleBySlug('no-existe'), null)
-
-  // 5) llms-full.txt sí lee el contenido de todos
-  store.reset()
   const full = await buildLlmsTxt({ full: true })
-  assert.equal(store.calls.length, 1)
-  assert.ok('content' in (store.calls[0].args.select as object), 'llms-full pide el contenido')
-  assert.ok(full.includes('Texto largo de prueba'), 'llms-full incluye el texto')
+  const sitemap = await buildSitemapXml()
+  const codeSlug = list[0]?.slug
+  assert.ok(codeSlug, 'hay artículos públicos (los del código)')
+  const post = await service.getPublicBlogArticleBySlug(codeSlug, list[0].category_slug)
+  assert.ok(post && post.content.length > 1000, 'el artículo trae su contenido completo, del código')
+  assert.equal(await service.getPublicBlogArticleBySlug(codeSlug, 'otra-categoria'), null, 'la categoría se sigue comprobando')
+  assert.equal(await service.getPublicBlogArticleBySlug('no-existe'), null)
+  assert.equal(store.calls.length, 0, 'ninguna lectura pública consulta la BD (listados, artículo, llms, sitemap, /api/blog)')
+  assert.equal(list.filter((a) => String(a.slug).startsWith('articulo-egress-')).length, 0, 'un artículo solo de la BD no es público')
+  assert.equal(await service.getPublicBlogArticleBySlug('articulo-egress-3', CATEGORIES[2]), null)
+  assert.ok(!apiBody.includes('articulo-egress-') && !full.includes('articulo-egress-') && !sitemap.includes('articulo-egress-'))
+  assert.ok(full.includes(`/${codeSlug}`), 'llms-full incluye los del código')
+  const listingBytes = 0
+  const articleBytes = 0
 
   // 6) El email del autor no sale en ninguna respuesta pública
   const publicOutputs = [JSON.stringify(list), JSON.stringify(post), apiBody, await buildLlmsTxt(), full]
@@ -249,15 +228,15 @@ async function main() {
   delete process.env.BLOG_AGENT_API_KEY
   assert.deepEqual(outbound, [], 'ninguna petición a la red')
 
-  // 8) Sin caché de Next (scripts, tests antiguos): funciona igual, sin caché
+  // 8) Sin caché de Next (scripts, tests antiguos): lo público sigue sin consultar la BD
   delete (globalThis as { __incrementalCache?: unknown }).__incrementalCache
   store.reset()
-  assert.equal((await service.getPublicBlogArticles()).filter((a) => String(a.slug).startsWith('articulo-egress-')).length, 50)
-  assert.ok(store.calls.length >= 1, 'sin caché consulta la BD')
+  assert.ok((await service.getPublicBlogArticles()).length > 0)
+  assert.equal(store.calls.length, 0, 'sin caché, lo público tampoco consulta la BD')
 
   const kb = (n: number) => `${(n / 1024).toFixed(0)} KB`
   console.log(
-    `Blog egress tests passed (listing ${kb(listingBytes)} vs full table ${kb(fullReadBytes)}; article ${kb(articleBytes)}; cached listings 0 queries; admin/agent 9 calls = 1 query of ${kb(adminBytes)}; no author email)`,
+    `Blog egress tests passed (public pages: 0 queries, ${kb(listingBytes + articleBytes)} from the DB vs full table ${kb(fullReadBytes)}; admin/agent 9 calls = 1 query of ${kb(adminBytes)}; no author email)`,
   )
 }
 

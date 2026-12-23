@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 /**
  * Uniones del 22-dic-2026 (docs/specs/blog-publish/spec.md): 6 orígenes redirigen con 308 a su destino en un solo salto,
  * salen de listados, página, sitemap y llms, y los enlaces internos a URL retiradas se pintan ya apuntando al destino sin
- * tocar la BD. Se ejecuta el código real del servicio, el sitemap, llms y next.config; solo la BD es un almacén en
- * memoria con la interfaz de prisma.blogPost. Proceso aparte (run-all) porque fija global.__prisma.
+ * tocar el texto guardado. Se ejecuta el código real del servicio, el sitemap, llms y next.config; solo la BD es un
+ * almacén en memoria con la interfaz de prisma.blogPost (lo público ya no la lee: sale del código). Proceso aparte
+ * (run-all) porque fija global.__prisma.
  */
 
 type Row = Record<string, unknown> & { id: number; slug: string }
@@ -77,13 +78,19 @@ async function run() {
     'Externo con la misma ruta: [otro](https://ejemplo.com/blog/mentalidad-y-disciplina/rutina-matutina-hombres-productivos).',
     'Ancla local: [arriba](#enlaces).',
   ].join('\n\n')
-  addRow(frozenUrl, frozenContent)
   for (const [from, to] of MERGES) {
     if (!rows.some((r) => r.slug === split(from).slug)) addRow(from, `Origen ${from}`)
     if (!rows.some((r) => r.slug === split(to).slug) && split(to).slug !== 'entrenamiento-fuerza-hombres-40-anos') addRow(to, `Destino ${to}`)
   }
 
   const service = await import('../../src/lib/blog/service')
+  // El artículo congelado es uno del código (la fuente de lo público), añadido en memoria
+  const { posts } = await import('../../src/lib/blog/static-data')
+  posts.push({
+    id: 999999, slug: split(frozenUrl).slug, title: 'Artículo congelado', excerpt: 'Extracto', content: frozenContent,
+    published_at: '2026-01-10T00:00:00.000Z', category_slug: 'mentalidad-y-disciplina', keywords: [], status: 'published',
+    author: { name: 'Andrés Guerrero' },
+  })
   const { ARTICLE_REDIRECTS, isRetiredSlug } = await import('../../src/lib/blog/retired')
   const { buildSitemapXml } = await import('../../src/lib/seo/sitemap')
   const { buildLlmsTxt } = await import('../../src/lib/seo/llms')
@@ -139,7 +146,7 @@ async function run() {
   assert.ok(html.includes('[arriba](#enlaces)'), 'Ancla local sin cambios')
   for (const [from] of MERGES) assert.ok(!html.includes(`(${from})`), `La página no enlaza a ${from}`)
 
-  assert.equal(rows.find((r) => r.slug === frozenSlug)?.content, frozenContent, 'La fila de la BD no cambia')
+  assert.equal(posts.find((p) => p.slug === frozenSlug)?.content, frozenContent, 'El texto guardado en el código no cambia')
   const admin = await service.getAdminArticles()
   assert.equal(admin.find((a) => a.slug === frozenSlug)?.content, frozenContent, 'La API del agente devuelve el contenido guardado, sin reescribir')
   assert.ok(llmsFull.includes(`[rutina](${RM})`), 'llms-full.txt también lleva el enlace al destino')

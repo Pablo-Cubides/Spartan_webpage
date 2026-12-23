@@ -5,7 +5,8 @@ import { Dumbbell, Shirt, Brain, Clock } from "lucide-react";
 import { categories as staticCategories } from "@/lib/blog/static-data";
 import { getPublicBlogArticles } from "@/lib/blog/service";
 
-export const revalidate = 60;
+// Sin BD: el contenido sale del código. Cada hora como mucho, para que un artículo con fecha futura aparezca solo.
+export const revalidate = 3600;
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
