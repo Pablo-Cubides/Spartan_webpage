@@ -1,10 +1,11 @@
 import articles from "@/content/blog/articulos.json";
+import { toBlogInstant } from "@/lib/blog/fecha";
 
-interface StoredArticle {
+export interface StoredArticle {
   id: number;
   slug: string;
   category_slug: string;
-  status: "published" | "paused" | "draft";
+  status: "published" | "scheduled" | "paused" | "draft";
   published_at: string;
   updated_at?: string;
   title: string;
@@ -28,7 +29,8 @@ export interface BlogCategory {
  * Artículo del blog guardado en el código (src/content/blog/articulos.json). Desde el 23-dic-2026 el código es la
  * fuente de todo lo público del blog (Supabase corta el tráfico hasta el 18-ene-2027): los 30 artículos publicados
  * que había en el sitemap, copiados de la web pública (contenido, título, extracto, portada, fechas y keywords).
- * `id` es el de su fila en la BD; `status` decide si se ve (solo «published» y con la fecha ya cumplida);
+ * `id` es el de su fila en la BD; `status` decide si se ve («published» o «scheduled», con la fecha ya cumplida);
+ * las fechas sin zona horaria son hora de Bogotá (ver lib/blog/fecha.ts) y aquí se pasan a ISO en UTC;
  * `updated_at` es la última modificación real (la del lastmod del sitemap de producción el 23-dic-2026).
  */
 export interface BlogPost {
@@ -42,7 +44,7 @@ export interface BlogPost {
   updated_at?: string;
   category_slug: string;
   keywords: string[];
-  status: "published" | "paused" | "draft";
+  status: "published" | "scheduled" | "paused" | "draft";
   author: {
     name: string;
     avatar?: string;
@@ -88,22 +90,27 @@ export const categories: BlogCategory[] = [
   },
 ];
 
-export const posts: BlogPost[] = (articles as StoredArticle[]).map(
-  (article) => ({
+/** Un artículo de articulos.json tal como lo usa la web (fechas sin zona = hora de Bogotá, pasadas a ISO UTC). */
+export function toBlogPost(article: StoredArticle): BlogPost {
+  return {
     id: article.id,
     slug: article.slug,
     title: article.title,
     excerpt: article.excerpt,
     content: article.content,
     ...(article.cover_image ? { cover_image: article.cover_image } : {}),
-    published_at: article.published_at,
-    ...(article.updated_at ? { updated_at: article.updated_at } : {}),
+    published_at: toBlogInstant(article.published_at),
+    ...(article.updated_at
+      ? { updated_at: toBlogInstant(article.updated_at) }
+      : {}),
     category_slug: article.category_slug,
     keywords: article.keywords,
     status: article.status,
     author: { name: article.author },
-  }),
-);
+  };
+}
+
+export const posts: BlogPost[] = (articles as StoredArticle[]).map(toBlogPost);
 
 // Helper functions
 export function getPostsByCategory(categorySlug: string): BlogPost[] {

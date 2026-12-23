@@ -42,6 +42,8 @@ async function runAllTests() {
     if (degradedRun.status !== 0) throw new Error('Degraded mode (no DB) test failed');
     const codeArticlesRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'articulos-en-codigo.test.ts')], { stdio: 'inherit', env: process.env });
     if (codeArticlesRun.status !== 0) throw new Error('Code articles test failed');
+    const byDateRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'publicacion-por-fecha.test.ts')], { stdio: 'inherit', env: process.env });
+    if (byDateRun.status !== 0) throw new Error('Publish by date (Bogotá time) test failed');
     const coverRun = spawnSync(process.execPath, ['--import', 'tsx', path.join('tests', 'blog', 'portada-lastmod-5xx.test.ts')], { stdio: 'inherit', env: process.env });
     if (coverRun.status !== 0) throw new Error('Blog cover/lastmod/5xx test failed');
     // F1: alcance de la clave del agente y seguridad del backend (BD en memoria; procesos aparte porque fijan global.__prisma)
