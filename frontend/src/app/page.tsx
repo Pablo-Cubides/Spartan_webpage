@@ -11,7 +11,8 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.triarvon.com";
 
 // Canonical y og:url de la portada (F4/T2, T5): antes venían del layout raíz y los heredaban todas las páginas.
 // Sin BD: el contenido sale del código y llega con cada despliegue. Cada 6 h como mucho (CPU de Vercel), para que
-// un artículo con fecha futura aparezca solo: con solo la fecha sale a las 08:00 de Bogotá y, como tarde, a las 14:00.
+// un artículo con fecha futura aparezca solo (con solo la fecha, a las 08:00 de Bogotá). El cron diario
+// (/api/cron/publicar-programados) la regenera en cuanto sale.
 export const revalidate = 21600;
 
 export const metadata: Metadata = {

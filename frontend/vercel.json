@@ -10,7 +10,8 @@
     }
   },
   "crons": [
-    { "path": "/api/cron/purge-asesor-images", "schedule": "0 9 * * *" }
+    { "path": "/api/cron/purge-asesor-images", "schedule": "0 9 * * *" },
+    { "path": "/api/cron/publicar-programados", "schedule": "5 13 * * *" }
   ],
   "regions": [
     "iad1"
