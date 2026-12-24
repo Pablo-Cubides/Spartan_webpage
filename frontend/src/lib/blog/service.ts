@@ -594,6 +594,43 @@ export async function getPublicBlogArticleBySlug(
   return { ...found, content: rewriteRetiredLinks(found.content) };
 }
 
+/** Segundos que se guarda el 404 de un artículo que existe pero aún no ha salido (ver shortenUpcomingNotFoundCache). */
+export const UPCOMING_NOT_FOUND_REVALIDATE = 60;
+
+/**
+ * ¿Hay en el código un artículo con ese slug y esa categoría que saldrá más tarde (published o scheduled, fecha futura)?
+ */
+export function isUpcomingArticle(
+  slug: string,
+  categorySlug: string,
+  now: number = Date.now(),
+): boolean {
+  const found = getStaticArticles().find((p) => p.slug === slug);
+  if (!found || found.category_slug !== categorySlug) return false;
+  if (isRetiredSlug(found.slug)) return false;
+  if (found.status !== "published" && found.status !== "scheduled")
+    return false;
+  return blogTime(found.published_at) > now;
+}
+
+/**
+ * Llamar antes de notFound() en la página del artículo. El 404 de una página ISR se guarda como cualquier otra copia
+ * (revalidate de 6 h): si alguien visitaba la URL de un artículo programado antes de su hora, el 404 podía seguir
+ * sirviéndose horas después de que saliera. No se puede marcar como no-store: una página ISR que se vuelve dinámica
+ * al regenerarse da un 500 en Next 15 («Page changed from static to dynamic at runtime»). En su lugar, una entrada de
+ * unstable_cache con revalidate corto baja el revalidate de ESTA respuesta a UPCOMING_NOT_FOUND_REVALIDATE segundos.
+ * Solo para artículos que van a salir: el 404 de una URL que no existe se sigue guardando 6 h (ahorra CPU).
+ */
+export async function shortenUpcomingNotFoundCache(
+  slug: string,
+  categorySlug: string,
+): Promise<void> {
+  if (!isUpcomingArticle(slug, categorySlug)) return;
+  await unstable_cache(async () => true, ["blog-404-programado"], {
+    revalidate: UPCOMING_NOT_FOUND_REVALIDATE,
+  })();
+}
+
 /**
  * Métricas del panel, calculadas sobre una lista ya leída (sin otra consulta).
  */
