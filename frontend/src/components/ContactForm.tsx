@@ -52,6 +52,7 @@ export default function ContactForm() {
           onChange={(e) => setMessage(e.target.value)}
           className="w-full rounded-xl bg-gradient-to-br from-[#1a1a1a] to-[#0f0f0f] border border-gray-800 p-5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[#D32F2F] focus:border-transparent transition-all resize-none"
           placeholder="Escribe tu mensaje aquí..."
+          aria-label="Tu mensaje"
           rows={6}
           required
         />

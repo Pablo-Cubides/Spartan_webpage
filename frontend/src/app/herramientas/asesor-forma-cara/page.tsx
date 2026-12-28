@@ -973,6 +973,7 @@ export default function Page() {
                 ? "Describe los cambios que quieres..."
                 : "Carga una imagen primero"
             }
+            aria-label="Descripción de cambios a generar"
             className="input-textarea"
           />
           <div className="flex items-center gap-2">
