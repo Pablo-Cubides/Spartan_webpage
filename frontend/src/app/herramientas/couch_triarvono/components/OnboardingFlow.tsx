@@ -92,6 +92,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         onChange={(e) => setMessage(e.target.value)}
         className="w-full h-48 bg-[#1a1a1a] border border-gray-700 rounded-lg p-4 text-white resize-none focus:ring-2 focus:ring-[#D32F2F] focus:border-transparent"
         placeholder="Escribe aquí tu mensaje... (mínimo 10 caracteres)"
+        aria-label="Cuéntame sobre ti y tus metas"
       />
 
       <div className="flex justify-between items-center mt-4">

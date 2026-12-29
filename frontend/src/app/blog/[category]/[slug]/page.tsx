@@ -322,6 +322,13 @@ export default async function BlogPostPage({ params }: PageProps) {
                 remarkPlugins={[remarkGfm]}
                 components={{
                   h1: "h2",
+                  // Casillas de las listas «- [ ]»: son de solo lectura y sin nombre un lector de pantalla no las explica.
+                  input: ({ node: _node, ...props }) => (
+                    <input
+                      {...props}
+                      aria-label={props.checked ? "Completado" : "Pendiente"}
+                    />
+                  ),
                   img: ({ node: _node, ...props }) => (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
