@@ -27,6 +27,7 @@
     "/api/asesor-estilo/iterate": "docs/specs/api-contracts/asesor-estilo.md",
     "/api/asesor-estilo/images": "docs/specs/api-contracts/asesor-estilo.md",
     "/api/cron/purge-asesor-images": "docs/specs/api-contracts/cron.md",
+    "/api/cron/publicar-programados": "docs/specs/api-contracts/cron.md",
     "/api/avatar/upload": "docs/specs/api-contracts/avatar.md",
     "/api/users/profile": "docs/specs/api-contracts/users.md",
     "/api/comments": "docs/specs/api-contracts/comments.md",
